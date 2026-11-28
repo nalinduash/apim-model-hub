@@ -595,19 +595,27 @@ Publish a provider minor version with metadata, models and an icon. This is the 
 ```
 
 **Models JSON Structure:**
+
+The `ModelList` document gateway-controllers publishes. Its `provider` must match the provider name in the URL. A bare array of models is also accepted.
+
 ```json
-[
-  {
-    "name": "gpt-4o",
-    "status": "unverified",
-    "pricing": {
-      "provider": "openai",
-      "input_cost_per_token": 2.5e-06,
-      "output_cost_per_token": 1e-05,
-      "max_input_tokens": 128000
+{
+  "apiVersion": "modelhub.api-platform.wso2.com/v1alpha1",
+  "kind": "ModelList",
+  "provider": "openai",
+  "models": [
+    {
+      "name": "gpt-4o",
+      "status": "unverified",
+      "pricing": {
+        "provider": "openai",
+        "input_cost_per_token": 2.5e-06,
+        "output_cost_per_token": 1e-05,
+        "max_input_tokens": 128000
+      }
     }
-  }
-]
+  ]
+}
 ```
 
 ```bash

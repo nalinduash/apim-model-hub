@@ -14,6 +14,7 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
+	"strings"
 
 	"go.uber.org/zap"
 
@@ -320,13 +321,44 @@ func (s *Service) createFullUpdate(ctx context.Context, req *ProviderCreationReq
 	return result, nil
 }
 
-// parseModels parses models.json into the rows of the provider_models table
-func (s *Service) parseModels(req *ProviderCreationRequest) ([]provider.ProviderModel, *errs.AppError) {
-	var models []ProviderModelRequest
-	if err := json.Unmarshal([]byte(req.ModelsFile.Content), &models); err != nil {
+// decodeModels reads the models file: a ModelList document for this provider,
+// as gateway-controllers publishes it, or a bare array of models
+func decodeModels(providerName, content string) ([]ProviderModelRequest, *errs.AppError) {
+	if strings.HasPrefix(strings.TrimSpace(content), "[") {
+		var models []ProviderModelRequest
+		if err := json.Unmarshal([]byte(content), &models); err != nil {
+			return nil, errs.NewValidationError("invalid models JSON format", map[string]any{
+				"error": err.Error(),
+			})
+		}
+		return models, nil
+	}
+
+	var list ModelListRequest
+	if err := json.Unmarshal([]byte(content), &list); err != nil {
 		return nil, errs.NewValidationError("invalid models JSON format", map[string]any{
 			"error": err.Error(),
 		})
+	}
+	if list.Kind != ModelListKind {
+		return nil, errs.NewValidationError("models file must be a ModelList document or an array of models", map[string]any{
+			"kind": list.Kind,
+		})
+	}
+	if list.Provider != providerName {
+		return nil, errs.NewValidationError("models file provider must match URL parameter", map[string]any{
+			"url_name":         providerName,
+			"models_file_name": list.Provider,
+		})
+	}
+	return list.Models, nil
+}
+
+// parseModels parses models.json into the rows of the provider_models table
+func (s *Service) parseModels(req *ProviderCreationRequest) ([]provider.ProviderModel, *errs.AppError) {
+	models, appErr := decodeModels(req.ProviderName, req.ModelsFile.Content)
+	if appErr != nil {
+		return nil, appErr
 	}
 
 	providerModels := make([]provider.ProviderModel, 0, len(models))

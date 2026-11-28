@@ -67,6 +67,17 @@ type ProviderModelRequest struct {
 	Pricing         map[string]any `json:"pricing"` // The gateway's model_prices.json entry
 }
 
+// ModelListKind is the kind of the models.json document gateway-controllers publishes
+const ModelListKind = "ModelList"
+
+// ModelListRequest represents models.json as gateway-controllers writes it: a
+// ModelList document naming its provider
+type ModelListRequest struct {
+	Kind     string                 `json:"kind"`
+	Provider string                 `json:"provider"`
+	Models   []ProviderModelRequest `json:"models"`
+}
+
 // SyncResult represents the result of a sync operation
 type SyncResult struct {
 	ProviderName string

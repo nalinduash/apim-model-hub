@@ -1240,11 +1240,31 @@ components:
         models:
           type: string
           format: binary
-          description: Models JSON file holding an array of ProviderModel objects (may be empty)
+          description: >-
+            Models JSON file: a ModelList document for this provider, as gateway-controllers
+            publishes it, or an array of ProviderModel objects. The model list may be empty
           x-json-schema:
-            type: array
-            items:
-              $ref: '#/components/schemas/ProviderModel'
+            oneOf:
+              - type: object
+                required: [kind, provider, models]
+                properties:
+                  apiVersion:
+                    type: string
+                    example: modelhub.api-platform.wso2.com/v1alpha1
+                  kind:
+                    type: string
+                    enum: [ModelList]
+                  provider:
+                    type: string
+                    description: Must match the provider name in the URL
+                    example: openai
+                  models:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/ProviderModel'
+              - type: array
+                items:
+                  $ref: '#/components/schemas/ProviderModel'
         icon:
           type: string
           format: binary

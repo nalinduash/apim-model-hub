@@ -9,7 +9,7 @@ A modern React 19 application for browsing the LLM providers and models the WSO2
 
 ## ✨ Features
 
-- 🔍 **Provider Discovery** - Search and filter LLM providers by hosting and wire format
+- 🔍 **Provider Discovery** - Search and filter LLM providers by hosting and outbound template
 - 💲 **Models and Pricing** - Browse, sort, and compare the models of every provider
 - 📄 **Definitions and Templates** - View provider definitions and templates with syntax highlighting
 - 🔄 **Version Management** - Browse different provider versions

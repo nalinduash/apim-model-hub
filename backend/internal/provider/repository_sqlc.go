@@ -94,13 +94,13 @@ func rowToProviderVersion(row sqlc.GetProviderVersionRow) (*ProviderVersion, err
 		IsLatest:     row.IsLatest.Bool,
 
 		// All metadata fields
-		DisplayName: row.DisplayName,
-		Provider:    row.Provider,
-		Description: description,
-		Hosting:     row.Hosting,
-		WireFormat:  row.WireFormat,
-		HasIcon:     row.HasIcon,
-		ModelCount:  int(row.ModelCount),
+		DisplayName:      row.DisplayName,
+		Provider:         row.Provider,
+		Description:      description,
+		Hosting:          row.Hosting,
+		OutboundTemplate: row.OutboundTemplate,
+		HasIcon:          row.HasIcon,
+		ModelCount:       int(row.ModelCount),
 
 		// Connection details and certification
 		DefaultURL:         pgtypeTextToPtr(row.DefaultUrl),
@@ -130,13 +130,13 @@ func latestRowToProviderVersion(row sqlc.GetLatestProviderVersionRow) (*Provider
 		IsLatest:     row.IsLatest.Bool,
 
 		// All metadata fields
-		DisplayName: row.DisplayName,
-		Provider:    row.Provider,
-		Description: description,
-		Hosting:     row.Hosting,
-		WireFormat:  row.WireFormat,
-		HasIcon:     row.HasIcon,
-		ModelCount:  int(row.ModelCount),
+		DisplayName:      row.DisplayName,
+		Provider:         row.Provider,
+		Description:      description,
+		Hosting:          row.Hosting,
+		OutboundTemplate: row.OutboundTemplate,
+		HasIcon:          row.HasIcon,
+		ModelCount:       int(row.ModelCount),
 
 		// Connection details and certification
 		DefaultURL:         pgtypeTextToPtr(row.DefaultUrl),
@@ -166,13 +166,13 @@ func listRowToProviderVersion(row sqlc.ListProviderVersionsRow) (*ProviderVersio
 		IsLatest:     row.IsLatest.Bool,
 
 		// All metadata fields
-		DisplayName: row.DisplayName,
-		Provider:    row.Provider,
-		Description: description,
-		Hosting:     row.Hosting,
-		WireFormat:  row.WireFormat,
-		HasIcon:     row.HasIcon,
-		ModelCount:  int(row.ModelCount),
+		DisplayName:      row.DisplayName,
+		Provider:         row.Provider,
+		Description:      description,
+		Hosting:          row.Hosting,
+		OutboundTemplate: row.OutboundTemplate,
+		HasIcon:          row.HasIcon,
+		ModelCount:       int(row.ModelCount),
 
 		// Connection details and certification
 		DefaultURL:         pgtypeTextToPtr(row.DefaultUrl),
@@ -229,13 +229,13 @@ func filterRowToProviderVersion(row sqlc.FilterProvidersByMultipleRow) (*Provide
 		IsLatest:     row.IsLatest.Bool,
 
 		// All metadata fields
-		DisplayName: row.DisplayName,
-		Provider:    row.Provider,
-		Description: description,
-		Hosting:     row.Hosting,
-		WireFormat:  row.WireFormat,
-		HasIcon:     row.HasIcon,
-		ModelCount:  int(row.ModelCount),
+		DisplayName:      row.DisplayName,
+		Provider:         row.Provider,
+		Description:      description,
+		Hosting:          row.Hosting,
+		OutboundTemplate: row.OutboundTemplate,
+		HasIcon:          row.HasIcon,
+		ModelCount:       int(row.ModelCount),
 
 		// Connection details and certification
 		DefaultURL:         pgtypeTextToPtr(row.DefaultUrl),
@@ -259,7 +259,7 @@ func (r *SQLCRepository) ListProviders(ctx context.Context, filters ProviderFilt
 	var providers []*ProviderVersion
 	var total int
 
-	if filters.Search == "" && len(filters.HostingTypes) == 0 && len(filters.WireFormats) == 0 {
+	if filters.Search == "" && len(filters.HostingTypes) == 0 && len(filters.OutboundTemplates) == 0 {
 		// Simple pagination only - use optimized combined query
 		sqlcProviders, err := q.ListProvidersSimpleWithCount(ctx, sqlc.ListProvidersSimpleWithCountParams{
 			Limit:  limit,
@@ -279,7 +279,7 @@ func (r *SQLCRepository) ListProviders(ctx context.Context, filters ProviderFilt
 				Provider:           sp.Provider,
 				Description:        sp.Description,
 				Hosting:            sp.Hosting,
-				WireFormat:         sp.WireFormat,
+				OutboundTemplate:   sp.OutboundTemplate,
 				DefaultUrl:         sp.DefaultUrl,
 				Auth:               sp.Auth,
 				Links:              sp.Links,
@@ -299,10 +299,10 @@ func (r *SQLCRepository) ListProviders(ctx context.Context, filters ProviderFilt
 			total = int(sqlcProviders[0].TotalCount)
 		}
 	} else if filters.Search == "" {
-		// Filtered by hosting types/wire formats only - use optimized combined query
+		// Filtered by hosting types/outbound templates only - use optimized combined query
 		sqlcProviders, err := q.ListProvidersFilteredWithCount(ctx, sqlc.ListProvidersFilteredWithCountParams{
 			Column1: filters.HostingTypes,
-			Column2: filters.WireFormats,
+			Column2: filters.OutboundTemplates,
 			Limit:   limit,
 			Offset:  offset,
 		})
@@ -320,7 +320,7 @@ func (r *SQLCRepository) ListProviders(ctx context.Context, filters ProviderFilt
 				Provider:           sp.Provider,
 				Description:        sp.Description,
 				Hosting:            sp.Hosting,
-				WireFormat:         sp.WireFormat,
+				OutboundTemplate:   sp.OutboundTemplate,
 				DefaultUrl:         sp.DefaultUrl,
 				Auth:               sp.Auth,
 				Links:              sp.Links,
@@ -345,7 +345,7 @@ func (r *SQLCRepository) ListProviders(ctx context.Context, filters ProviderFilt
 		sqlcProviders, err := q.FilterProvidersByMultiple(ctx, sqlc.FilterProvidersByMultipleParams{
 			ToTsquery: search,
 			Column2:   filters.HostingTypes,
-			Column3:   filters.WireFormats,
+			Column3:   filters.OutboundTemplates,
 			Limit:     limit,
 			Offset:    offset,
 		})
@@ -380,14 +380,14 @@ func (r *SQLCRepository) GetDistinctHostingTypes(ctx context.Context) ([]string,
 	return hostingTypes, nil
 }
 
-func (r *SQLCRepository) GetDistinctWireFormats(ctx context.Context) ([]string, error) {
+func (r *SQLCRepository) GetDistinctOutboundTemplates(ctx context.Context) ([]string, error) {
 	q := r.queries
-	wireFormats, err := q.GetDistinctWireFormats(ctx)
+	outboundTemplates, err := q.GetDistinctOutboundTemplates(ctx)
 	if err != nil {
-		return nil, errs.NewDatabaseError("failed to get distinct wire formats", map[string]any{"error": err.Error()})
+		return nil, errs.NewDatabaseError("failed to get distinct outbound templates", map[string]any{"error": err.Error()})
 	}
 
-	return wireFormats, nil
+	return outboundTemplates, nil
 }
 
 // ProviderVersion operations
@@ -671,12 +671,12 @@ func upsertRowToProviderMinorVersion(row sqlc.UpsertProviderMinorVersionRow) (*P
 		IsLatest:     row.IsLatest.Bool,
 
 		// All metadata fields
-		DisplayName: row.DisplayName,
-		Provider:    row.Provider,
-		Description: description,
-		Hosting:     row.Hosting,
-		WireFormat:  row.WireFormat,
-		HasIcon:     row.HasIcon,
+		DisplayName:      row.DisplayName,
+		Provider:         row.Provider,
+		Description:      description,
+		Hosting:          row.Hosting,
+		OutboundTemplate: row.OutboundTemplate,
+		HasIcon:          row.HasIcon,
 
 		// Connection details and certification
 		DefaultURL:         pgtypeTextToPtr(row.DefaultUrl),
@@ -992,7 +992,7 @@ func (r *SQLCRepository) UpsertProviderMinorVersionTx(ctx context.Context, tx pg
 		Provider:           version.Provider,
 		Description:        ptrToPgtypeText(version.Description),
 		Hosting:            version.Hosting,
-		WireFormat:         version.WireFormat,
+		OutboundTemplate:   version.OutboundTemplate,
 		DefaultUrl:         ptrToPgtypeText(version.DefaultURL),
 		Auth:               version.Auth,
 		Links:              version.Links,

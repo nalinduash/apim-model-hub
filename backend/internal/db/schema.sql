@@ -50,7 +50,7 @@ CREATE TABLE IF NOT EXISTS provider_minor_version (
     provider VARCHAR(100) NOT NULL,
     description TEXT,
     hosting VARCHAR(100) NOT NULL,
-    wire_format VARCHAR(100) NOT NULL,
+    outbound_template VARCHAR(100) NOT NULL,
     icon BYTEA,
 
     -- Connection Details (auth and links are passed through as published)
@@ -219,8 +219,8 @@ CREATE INDEX IF NOT EXISTS idx_provider_minor_version_created_at
 CREATE INDEX IF NOT EXISTS idx_provider_minor_version_hosting
     ON provider_minor_version (hosting) WHERE is_latest = TRUE;
 
-CREATE INDEX IF NOT EXISTS idx_provider_minor_version_wire_format
-    ON provider_minor_version (wire_format) WHERE is_latest = TRUE;
+CREATE INDEX IF NOT EXISTS idx_provider_minor_version_outbound_template
+    ON provider_minor_version (outbound_template) WHERE is_latest = TRUE;
 
 -- Full-text search indexes
 CREATE INDEX IF NOT EXISTS idx_provider_minor_version_display_name_search

@@ -98,16 +98,16 @@ describe('model references', () => {
 });
 
 describe('provider filters', () => {
-  it('reads hosting types and wire formats from the URL', () => {
+  it('reads hosting types and outbound templates from the URL', () => {
     const filters = paramsToFilterState(
       new URLSearchParams(
-        'search=open&hostingTypes=hosted,self-hosted&wireFormats=openai&offset=20'
+        'search=open&hostingTypes=hosted,self-hosted&outboundTemplates=openai&offset=20'
       )
     );
     expect(filters).toEqual({
       search: 'open',
       hostingTypes: ['hosted', 'self-hosted'],
-      wireFormats: ['openai'],
+      outboundTemplates: ['openai'],
       offset: 20,
       limit: 20,
     });
@@ -118,7 +118,7 @@ describe('provider filters', () => {
       filterStateToParams({
         search: ' open ',
         hostingTypes: ['hosted'],
-        wireFormats: [],
+        outboundTemplates: [],
         offset: 0,
         limit: 20,
       })

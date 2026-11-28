@@ -106,17 +106,17 @@ func TestValidateHostingTypes(t *testing.T) {
 	}
 }
 
-func TestValidateHostingAndWireFormat(t *testing.T) {
+func TestValidateHostingAndOutboundTemplate(t *testing.T) {
 	if err := ValidateHosting(""); err == nil {
 		t.Error("empty hosting accepted")
 	}
-	if err := ValidateWireFormat(""); err == nil {
-		t.Error("empty wire format accepted")
+	if err := ValidateOutboundTemplate(""); err == nil {
+		t.Error("empty outbound template accepted")
 	}
-	if err := ValidateWireFormat(strings.Repeat("a", 101)); err == nil {
-		t.Error("long wire format accepted")
+	if err := ValidateOutboundTemplate(strings.Repeat("a", 101)); err == nil {
+		t.Error("long outbound template accepted")
 	}
-	if err := ValidateWireFormat("openai"); err != nil {
-		t.Errorf("ValidateWireFormat(openai) = %v", err)
+	if err := ValidateOutboundTemplate("openai"); err != nil {
+		t.Errorf("ValidateOutboundTemplate(openai) = %v", err)
 	}
 }

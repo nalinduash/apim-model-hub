@@ -31,7 +31,7 @@ import { TIMING } from '@/lib/constants';
 
 interface AppDataState {
   hostingTypes: string[];
-  wireFormats: string[];
+  outboundTemplates: string[];
   totalProviders: number;
   loading: boolean;
   error: string | null;
@@ -75,7 +75,7 @@ interface AppDataProviderProps {
 export function AppDataProvider({ children }: AppDataProviderProps) {
   const [state, setState] = useState<AppDataState>({
     hostingTypes: [],
-    wireFormats: [],
+    outboundTemplates: [],
     totalProviders: 0,
     loading: false,
     error: null,
@@ -102,16 +102,16 @@ export function AppDataProvider({ children }: AppDataProviderProps) {
 
       try {
         // Load all shared data in parallel
-        const [hostingTypesRes, wireFormatsRes, providersRes] =
+        const [hostingTypesRes, outboundTemplatesRes, providersRes] =
           await Promise.all([
             apiClient.getHostingTypes(),
-            apiClient.getWireFormats(),
+            apiClient.getOutboundTemplates(),
             apiClient.listProviders({ limit: 1 }), // Minimal data to get total count
           ]);
 
         setState({
           hostingTypes: hostingTypesRes.data ?? [],
-          wireFormats: wireFormatsRes.data ?? [],
+          outboundTemplates: outboundTemplatesRes.data ?? [],
           totalProviders: providersRes.pagination.total,
           loading: false,
           error: null,

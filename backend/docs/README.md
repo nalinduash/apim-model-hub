@@ -183,7 +183,7 @@ make dev                # Run with hot reload (requires air)
 | GET | `/api/v1/providers` | List all providers (paginated) |
 | POST | `/api/v1/providers/resolve` | Batch resolve providers with strategies |
 | GET | `/api/v1/providers/hosting-types` | Get available hosting types |
-| GET | `/api/v1/providers/wire-formats` | Get available wire formats |
+| GET | `/api/v1/providers/outbound-templates` | Get available outbound templates |
 | GET | `/api/v1/providers/{name}` | Get provider summary with latest version |
 | GET | `/api/v1/providers/{name}/versions` | List provider versions (paginated) |
 | GET | `/api/v1/providers/{name}/versions/{version}` | Get version metadata |
@@ -212,7 +212,7 @@ make dev                # Run with hot reload (requires air)
 **Filtering** (`/api/v1/providers`):
 - `search` - Free text search across name and description
 - `hostingTypes` - Filter by hosting type (comma-separated)
-- `wireFormats` - Filter by wire format (comma-separated)
+- `outboundTemplates` - Filter by outbound template (comma-separated)
 
 **Filtering and sorting** (`/api/v1/models`):
 - `search` - Case-insensitive match on the model name
@@ -231,7 +231,7 @@ All JSON endpoints use a standardized response envelope:
   "data": {
     "providers": [...],
     "hosting": "hosted",
-    "wireFormat": "openai",
+    "outboundTemplate": "openai",
     "modelCount": 224
   },
   "meta": {
@@ -303,7 +303,7 @@ curl -X POST http://localhost:8080/api/v1/internal/providers/openai/versions/1.0
 ```
 
 This creates the provider minor version with:
-- Metadata (name, description, hosting, wire format, connection details, certification)
+- Metadata (name, description, hosting, outbound template, connection details, certification)
 - Models (an array of models with their status and pricing)
 - Icon (optional; when left out the stored icon is kept)
 
@@ -330,7 +330,7 @@ Stores provider metadata with minor version information.
 | provider | VARCHAR(100) | Provider (e.g., WSO2) |
 | description | TEXT | Provider description |
 | hosting | VARCHAR(100) | Hosting type (e.g., hosted) |
-| wire_format | VARCHAR(100) | Wire format (e.g., openai) |
+| outbound_template | VARCHAR(100) | Outbound template (e.g., openai) |
 | icon | BYTEA | Provider icon |
 | default_url | VARCHAR(1000) | Default upstream URL |
 | auth | JSONB | Authentication, as published |

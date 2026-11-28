@@ -196,12 +196,12 @@ func ValidateHosting(hosting string) *errs.AppError {
 	)
 }
 
-// ValidateWireFormat validates wire format
-func ValidateWireFormat(wireFormat string) *errs.AppError {
+// ValidateOutboundTemplate validates outbound template
+func ValidateOutboundTemplate(outboundTemplate string) *errs.AppError {
 	return validateNonEmptyMaxLen(
-		wireFormat,
-		"wire format",
-		constants.MaxWireFormatLength,
+		outboundTemplate,
+		"outbound template",
+		constants.MaxOutboundTemplateLength,
 	)
 }
 

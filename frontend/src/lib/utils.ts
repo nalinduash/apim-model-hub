@@ -33,8 +33,8 @@ export function filterStateToParams(filters: FilterState): ProvidersListParams {
     params.hostingTypes = filters.hostingTypes.join(',');
   }
 
-  if (filters.wireFormats.length > 0) {
-    params.wireFormats = filters.wireFormats.join(',');
+  if (filters.outboundTemplates.length > 0) {
+    params.outboundTemplates = filters.outboundTemplates.join(',');
   }
 
   // Convert offset/limit to API parameters
@@ -69,7 +69,7 @@ export function paramsToFilterState(
   return {
     search: searchParams.get('search') || '',
     hostingTypes: parseArrayParam(searchParams.get('hostingTypes')),
-    wireFormats: parseArrayParam(searchParams.get('wireFormats')),
+    outboundTemplates: parseArrayParam(searchParams.get('outboundTemplates')),
     offset: Math.max(0, offset),
     limit: Math.max(1, Math.min(limit, PAGINATION_DEFAULTS.MAX_LIMIT)),
   };
@@ -93,8 +93,8 @@ export function updateUrlParams(
     params.set('hostingTypes', filters.hostingTypes.join(','));
   }
 
-  if (filters.wireFormats.length > 0) {
-    params.set('wireFormats', filters.wireFormats.join(','));
+  if (filters.outboundTemplates.length > 0) {
+    params.set('outboundTemplates', filters.outboundTemplates.join(','));
   }
 
   // Use offset/limit directly in URLs

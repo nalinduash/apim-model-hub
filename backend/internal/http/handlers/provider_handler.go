@@ -46,11 +46,11 @@ func (h *ProviderHandler) ListProviders(c *gin.Context) {
 		zap.String("path", c.Request.URL.Path))
 
 	filters := provider.ProviderFilters{
-		Search:       c.Query("search"),
-		HostingTypes: parseCommaSeparatedValues(c, "hosting", "hostingTypes"),
-		WireFormats:  parseCommaSeparatedValues(c, "wireFormat", "wireFormats"),
-		Offset:       getIntQuery(c, "offset", 0),
-		Limit:        getIntQuery(c, "limit", constants.DefaultPageSize),
+		Search:            c.Query("search"),
+		HostingTypes:      parseCommaSeparatedValues(c, "hosting", "hostingTypes"),
+		OutboundTemplates: parseCommaSeparatedValues(c, "outboundTemplate", "outboundTemplates"),
+		Offset:            getIntQuery(c, "offset", 0),
+		Limit:             getIntQuery(c, "limit", constants.DefaultPageSize),
 	}
 
 	providers, pagination, err := h.service.ListProviders(c.Request.Context(), filters)
@@ -321,24 +321,24 @@ func (h *ProviderHandler) GetHostingTypes(c *gin.Context) {
 	middleware.SendSuccess(c, hostingTypes)
 }
 
-// GetWireFormats handles GET /providers/wire-formats
-func (h *ProviderHandler) GetWireFormats(c *gin.Context) {
-	h.logger.Info("Get wire formats request received",
+// GetOutboundTemplates handles GET /providers/outbound-templates
+func (h *ProviderHandler) GetOutboundTemplates(c *gin.Context) {
+	h.logger.Info("Get outbound templates request received",
 		zap.String("method", c.Request.Method),
 		zap.String("path", c.Request.URL.Path))
 
-	wireFormats, err := h.service.GetDistinctWireFormats(c.Request.Context())
+	outboundTemplates, err := h.service.GetDistinctOutboundTemplates(c.Request.Context())
 	if err != nil {
-		h.logger.Error("Failed to get wire formats",
+		h.logger.Error("Failed to get outbound templates",
 			zap.Error(err))
 		_ = c.Error(err)
 		return
 	}
 
-	h.logger.Info("Get wire formats completed successfully",
-		zap.Int("count", len(wireFormats)))
+	h.logger.Info("Get outbound templates completed successfully",
+		zap.Int("count", len(outboundTemplates)))
 
-	middleware.SendSuccess(c, wireFormats)
+	middleware.SendSuccess(c, outboundTemplates)
 }
 
 // ResolveProviders handles POST /providers/resolve
@@ -439,20 +439,20 @@ func (h *ProviderHandler) toProviderDTO(v *provider.ProviderVersion) dto.Provide
 	}
 
 	return dto.ProviderDTO{
-		Name:          v.ProviderName,
-		Version:       v.Version,
-		DisplayName:   v.DisplayName,
-		Description:   desc,
-		Provider:      v.Provider,
-		Hosting:       v.Hosting,
-		WireFormat:    v.WireFormat,
-		DefaultURL:    defaultURL,
-		Auth:          v.Auth,
-		Links:         v.Links,
-		Certification: certification,
-		ModelCount:    v.ModelCount,
-		IconURL:       iconURL,
-		IsLatest:      v.IsLatest,
+		Name:             v.ProviderName,
+		Version:          v.Version,
+		DisplayName:      v.DisplayName,
+		Description:      desc,
+		Provider:         v.Provider,
+		Hosting:          v.Hosting,
+		OutboundTemplate: v.OutboundTemplate,
+		DefaultURL:       defaultURL,
+		Auth:             v.Auth,
+		Links:            v.Links,
+		Certification:    certification,
+		ModelCount:       v.ModelCount,
+		IconURL:          iconURL,
+		IsLatest:         v.IsLatest,
 	}
 }
 

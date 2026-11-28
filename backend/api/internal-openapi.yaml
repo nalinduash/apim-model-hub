@@ -288,7 +288,7 @@ components:
           description: Hosting type; must be one of the allowed hosting types
           example: hosted
           maxLength: 100
-        wireFormat:
+        outboundTemplate:
           type: string
           example: openai
           maxLength: 100
@@ -311,7 +311,7 @@ components:
         - displayName
         - provider
         - hosting
-        - wireFormat
+        - outboundTemplate
 
     Certification:
       type: object
@@ -360,7 +360,7 @@ components:
         metadata:
           type: string
           description: JSON string representation of ProviderMetadata schema (required for multipart form data)
-          example: '{"name":"openai","displayName":"OpenAI","provider":"WSO2","hosting":"hosted","wireFormat":"openai"}'
+          example: '{"name":"openai","displayName":"OpenAI","provider":"WSO2","hosting":"hosted","outboundTemplate":"openai"}'
           x-json-schema:
             $ref: '#/components/schemas/ProviderMetadata'
         models:

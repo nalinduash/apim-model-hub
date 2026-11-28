@@ -59,7 +59,7 @@ func SetupRouter(
 
 	// Metadata routes (must come before parameterized routes)
 	apiV1.GET("/providers/hosting-types", providerHandler.GetHostingTypes)
-	apiV1.GET("/providers/wire-formats", providerHandler.GetWireFormats)
+	apiV1.GET("/providers/outbound-templates", providerHandler.GetOutboundTemplates)
 
 	// Parameterized provider routes
 	apiV1.GET("/providers/:name", validationMW.ValidateProviderName(), providerHandler.GetProviderSummary)

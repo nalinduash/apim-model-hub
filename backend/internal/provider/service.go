@@ -56,8 +56,8 @@ func (s *Service) ListProviders(ctx context.Context, filters ProviderFilters) ([
 	if err := ValidateHostingTypes(filters.HostingTypes, allowedHostingTypes); err != nil {
 		return nil, nil, err
 	}
-	for _, wireFormat := range filters.WireFormats {
-		if err := ValidateWireFormat(wireFormat); err != nil {
+	for _, outboundTemplate := range filters.OutboundTemplates {
+		if err := ValidateOutboundTemplate(outboundTemplate); err != nil {
 			return nil, nil, err
 		}
 	}
@@ -203,14 +203,14 @@ func (s *Service) GetDistinctHostingTypes(ctx context.Context) ([]string, error)
 	return s.getAllowedHostingTypes(), nil
 }
 
-// GetDistinctWireFormats retrieves all unique wire formats from providers
-func (s *Service) GetDistinctWireFormats(ctx context.Context) ([]string, error) {
-	wireFormats, err := s.repo.GetDistinctWireFormats(ctx)
+// GetDistinctOutboundTemplates retrieves all unique outbound templates from providers
+func (s *Service) GetDistinctOutboundTemplates(ctx context.Context) ([]string, error) {
+	outboundTemplates, err := s.repo.GetDistinctOutboundTemplates(ctx)
 	if err != nil {
-		return nil, errs.NewDatabaseError("Failed to get distinct wire formats", map[string]any{"error": err.Error()})
+		return nil, errs.NewDatabaseError("Failed to get distinct outbound templates", map[string]any{"error": err.Error()})
 	}
 
-	return wireFormats, nil
+	return outboundTemplates, nil
 }
 
 // ResolveProviderVersions resolves provider versions based on the provided requests

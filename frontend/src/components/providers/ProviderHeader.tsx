@@ -105,7 +105,7 @@ export function ProviderHeader({
               </Typography>
             )}
 
-            {/* Hosting and Wire Format */}
+            {/* Hosting and Outbound Template */}
             <Stack
               direction="row"
               spacing={1}
@@ -114,7 +114,7 @@ export function ProviderHeader({
                 alignItems: 'center',
               }}
             >
-              {[display.hosting, display.wireFormat].map(tag => (
+              {[display.hosting, display.outboundTemplate].map(tag => (
                 <Tag key={tag} label={tag} />
               ))}
             </Stack>

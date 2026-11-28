@@ -53,11 +53,11 @@ type PaginationDTO struct {
 
 // ProviderMetadataDTO represents provider metadata
 type ProviderMetadataDTO struct {
-	DisplayName string `json:"displayName" binding:"required"`
-	Provider    string `json:"provider" binding:"required"`
-	Description string `json:"description"`
-	Hosting     string `json:"hosting" binding:"required"`
-	WireFormat  string `json:"wireFormat" binding:"required"`
+	DisplayName      string `json:"displayName" binding:"required"`
+	Provider         string `json:"provider" binding:"required"`
+	Description      string `json:"description"`
+	Hosting          string `json:"hosting" binding:"required"`
+	OutboundTemplate string `json:"outboundTemplate" binding:"required"`
 }
 
 // SyncResponseDTO represents the sync response payload
@@ -98,20 +98,20 @@ type ResolveProviderVersionResponse struct {
 // ProviderDTO represents the standardized provider object
 // Used across all GET endpoints for consistent response structure
 type ProviderDTO struct {
-	Name          string            `json:"name"`
-	Version       string            `json:"version"`
-	DisplayName   string            `json:"displayName"`
-	Description   string            `json:"description,omitempty"`
-	Provider      string            `json:"provider"`
-	Hosting       string            `json:"hosting"`
-	WireFormat    string            `json:"wireFormat"`
-	DefaultURL    string            `json:"defaultUrl,omitempty"`
-	Auth          json.RawMessage   `json:"auth,omitempty"`
-	Links         json.RawMessage   `json:"links,omitempty"`
-	Certification *CertificationDTO `json:"certification,omitempty"`
-	ModelCount    int               `json:"modelCount"`
-	IconURL       string            `json:"iconUrl,omitempty"` // Relative to the API's base URL
-	IsLatest      bool              `json:"isLatest"`
+	Name             string            `json:"name"`
+	Version          string            `json:"version"`
+	DisplayName      string            `json:"displayName"`
+	Description      string            `json:"description,omitempty"`
+	Provider         string            `json:"provider"`
+	Hosting          string            `json:"hosting"`
+	OutboundTemplate string            `json:"outboundTemplate"`
+	DefaultURL       string            `json:"defaultUrl,omitempty"`
+	Auth             json.RawMessage   `json:"auth,omitempty"`
+	Links            json.RawMessage   `json:"links,omitempty"`
+	Certification    *CertificationDTO `json:"certification,omitempty"`
+	ModelCount       int               `json:"modelCount"`
+	IconURL          string            `json:"iconUrl,omitempty"` // Relative to the API's base URL
+	IsLatest         bool              `json:"isLatest"`
 }
 
 // CertificationDTO represents the certification level a provider version holds

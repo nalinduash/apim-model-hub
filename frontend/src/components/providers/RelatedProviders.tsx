@@ -34,23 +34,27 @@ interface RelatedProvidersProps {
   provider: Provider;
 }
 
-/** Suggests other providers that share the wire format of the current one. */
+/** Suggests other providers that share the outbound template of the current one. */
 export function RelatedProviders({ provider }: RelatedProvidersProps) {
-  const wireFormat = provider.wireFormat;
+  const outboundTemplate = provider.outboundTemplate;
 
   const { data, loading } = useAsyncData(
-    () => apiClient.listProviders({ wireFormats: wireFormat, limit: 50 }),
-    [provider.name, wireFormat],
+    () =>
+      apiClient.listProviders({
+        outboundTemplates: outboundTemplate,
+        limit: 50,
+      }),
+    [provider.name, outboundTemplate],
     {
-      immediate: !!wireFormat,
-      cacheKey: `related-${provider.name}-${wireFormat}`,
+      immediate: !!outboundTemplate,
+      cacheKey: `related-${provider.name}-${outboundTemplate}`,
     }
   );
 
   const related = useMemo(() => {
     return (data?.data ?? [])
       .filter(p => p.name !== provider.name)
-      .map(p => ({ provider: p, shared: [p.wireFormat] }))
+      .map(p => ({ provider: p, shared: [p.outboundTemplate] }))
       .sort((a, b) =>
         a.provider.displayName.localeCompare(b.provider.displayName)
       )

@@ -161,10 +161,10 @@ class ModelHubApiClient {
   }
 
   /**
-   * Get all available wire formats
+   * Get all available outbound templates
    */
-  async getWireFormats(): Promise<BaseResponse<string[]>> {
-    return this.fetchWithError('/providers/wire-formats');
+  async getOutboundTemplates(): Promise<BaseResponse<string[]>> {
+    return this.fetchWithError('/providers/outbound-templates');
   }
 
   /**

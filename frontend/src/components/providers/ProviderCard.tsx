@@ -182,7 +182,7 @@ export function ProviderCard({
             </Box>
           )}
 
-          {/* Models, Hosting and Wire Format Section */}
+          {/* Models, Hosting and Outbound Template Section */}
           <Box sx={{ mt: 'auto' }}>
             <Typography
               sx={{
@@ -195,7 +195,7 @@ export function ProviderCard({
               {`${provider.modelCount} models`}
             </Typography>
             <CategoryChips
-              categories={[provider.hosting, provider.wireFormat]}
+              categories={[provider.hosting, provider.outboundTemplate]}
             />
           </Box>
         </CardContent>

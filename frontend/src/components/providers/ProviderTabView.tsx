@@ -148,7 +148,7 @@ function ProviderOverview({ provider }: { provider: Provider }) {
           'None'
         )}
       </Field>
-      <Field label="Wire format">{provider.wireFormat}</Field>
+      <Field label="Outbound template">{provider.outboundTemplate}</Field>
       <Field label="Hosting">{capitalize(provider.hosting)}</Field>
       {provider.certification && (
         <Field label="Certification">

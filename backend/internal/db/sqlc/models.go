@@ -17,7 +17,7 @@ type ProviderMinorVersion struct {
 	Provider            string             `json:"provider"`
 	Description         pgtype.Text        `json:"description"`
 	Hosting             string             `json:"hosting"`
-	WireFormat          string             `json:"wire_format"`
+	OutboundTemplate    string             `json:"outbound_template"`
 	Icon                []byte             `json:"icon"`
 	DefaultUrl          pgtype.Text        `json:"default_url"`
 	Auth                []byte             `json:"auth"`

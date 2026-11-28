@@ -91,7 +91,7 @@ WITH search_context AS (
 scored AS (
     SELECT
         pmv.id, pmv.provider_name, pmv.minor_version, pmv.is_latest, pmv.display_name,
-        pmv.provider, pmv.description, pmv.hosting, pmv.wire_format, pmv.default_url, pmv.auth, pmv.links,
+        pmv.provider, pmv.description, pmv.hosting, pmv.outbound_template, pmv.default_url, pmv.auth, pmv.links,
         pmv.certification_level, pmv.certification_since, (pmv.icon IS NOT NULL)::BOOLEAN AS has_icon,
         (SELECT COUNT(*) FROM provider_models pm WHERE pm.provider_minor_version_id = pmv.id)::INT AS model_count,
         pmv.created_at, pmv.updated_at,
@@ -110,11 +110,11 @@ scored AS (
            pmv.display_name_tsvector @@ sc.query OR
            pmv.description_tsvector @@ sc.query)
       AND ($2::text[] IS NULL OR pmv.hosting = ANY($2::text[]))
-      AND ($3::text[] IS NULL OR pmv.wire_format = ANY($3::text[]))
+      AND ($3::text[] IS NULL OR pmv.outbound_template = ANY($3::text[]))
 )
 SELECT
     id, provider_name, minor_version, is_latest, display_name, provider, description,
-    hosting, wire_format, default_url, auth, links, certification_level, certification_since,
+    hosting, outbound_template, default_url, auth, links, certification_level, certification_since,
     has_icon, model_count, created_at, updated_at, total_count
 FROM scored
 ORDER BY
@@ -140,7 +140,7 @@ type FilterProvidersByMultipleRow struct {
 	Provider           string             `json:"provider"`
 	Description        pgtype.Text        `json:"description"`
 	Hosting            string             `json:"hosting"`
-	WireFormat         string             `json:"wire_format"`
+	OutboundTemplate   string             `json:"outbound_template"`
 	DefaultUrl         pgtype.Text        `json:"default_url"`
 	Auth               []byte             `json:"auth"`
 	Links              []byte             `json:"links"`
@@ -177,7 +177,7 @@ func (q *Queries) FilterProvidersByMultiple(ctx context.Context, arg FilterProvi
 			&i.Provider,
 			&i.Description,
 			&i.Hosting,
-			&i.WireFormat,
+			&i.OutboundTemplate,
 			&i.DefaultUrl,
 			&i.Auth,
 			&i.Links,
@@ -231,27 +231,27 @@ func (q *Queries) GetDistinctHostingTypes(ctx context.Context) ([]string, error)
 	return items, nil
 }
 
-const getDistinctWireFormats = `-- name: GetDistinctWireFormats :many
-SELECT DISTINCT wire_format
+const getDistinctOutboundTemplates = `-- name: GetDistinctOutboundTemplates :many
+SELECT DISTINCT outbound_template
 FROM provider_minor_version
-WHERE wire_format IS NOT NULL
-  AND wire_format != ''
-ORDER BY wire_format
+WHERE outbound_template IS NOT NULL
+  AND outbound_template != ''
+ORDER BY outbound_template
 `
 
-func (q *Queries) GetDistinctWireFormats(ctx context.Context) ([]string, error) {
-	rows, err := q.db.Query(ctx, getDistinctWireFormats)
+func (q *Queries) GetDistinctOutboundTemplates(ctx context.Context) ([]string, error) {
+	rows, err := q.db.Query(ctx, getDistinctOutboundTemplates)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
 	items := []string{}
 	for rows.Next() {
-		var wire_format string
-		if err := rows.Scan(&wire_format); err != nil {
+		var outbound_template string
+		if err := rows.Scan(&outbound_template); err != nil {
 			return nil, err
 		}
-		items = append(items, wire_format)
+		items = append(items, outbound_template)
 	}
 	if err := rows.Err(); err != nil {
 		return nil, err
@@ -309,7 +309,7 @@ func (q *Queries) GetLatestPatchVersionForMinorVersion(ctx context.Context, arg 
 
 const getLatestProviderVersion = `-- name: GetLatestProviderVersion :one
 SELECT id, provider_name, minor_version, is_latest, display_name, provider, description,
-       hosting, wire_format, default_url, auth, links, certification_level, certification_since,
+       hosting, outbound_template, default_url, auth, links, certification_level, certification_since,
        (icon IS NOT NULL)::BOOLEAN AS has_icon,
        (SELECT COUNT(*) FROM provider_models pm WHERE pm.provider_minor_version_id = provider_minor_version.id)::INT AS model_count,
        models_checksum, metadata_checksum,
@@ -327,7 +327,7 @@ type GetLatestProviderVersionRow struct {
 	Provider           string             `json:"provider"`
 	Description        pgtype.Text        `json:"description"`
 	Hosting            string             `json:"hosting"`
-	WireFormat         string             `json:"wire_format"`
+	OutboundTemplate   string             `json:"outbound_template"`
 	DefaultUrl         pgtype.Text        `json:"default_url"`
 	Auth               []byte             `json:"auth"`
 	Links              []byte             `json:"links"`
@@ -353,7 +353,7 @@ func (q *Queries) GetLatestProviderVersion(ctx context.Context, providerName str
 		&i.Provider,
 		&i.Description,
 		&i.Hosting,
-		&i.WireFormat,
+		&i.OutboundTemplate,
 		&i.DefaultUrl,
 		&i.Auth,
 		&i.Links,
@@ -472,7 +472,7 @@ const getProviderVersion = `-- name: GetProviderVersion :one
 
 
 SELECT id, provider_name, minor_version, is_latest, display_name, provider, description,
-       hosting, wire_format, default_url, auth, links, certification_level, certification_since,
+       hosting, outbound_template, default_url, auth, links, certification_level, certification_since,
        (icon IS NOT NULL)::BOOLEAN AS has_icon,
        (SELECT COUNT(*) FROM provider_models pm WHERE pm.provider_minor_version_id = provider_minor_version.id)::INT AS model_count,
        models_checksum, metadata_checksum,
@@ -495,7 +495,7 @@ type GetProviderVersionRow struct {
 	Provider           string             `json:"provider"`
 	Description        pgtype.Text        `json:"description"`
 	Hosting            string             `json:"hosting"`
-	WireFormat         string             `json:"wire_format"`
+	OutboundTemplate   string             `json:"outbound_template"`
 	DefaultUrl         pgtype.Text        `json:"default_url"`
 	Auth               []byte             `json:"auth"`
 	Links              []byte             `json:"links"`
@@ -525,7 +525,7 @@ func (q *Queries) GetProviderVersion(ctx context.Context, arg GetProviderVersion
 		&i.Provider,
 		&i.Description,
 		&i.Hosting,
-		&i.WireFormat,
+		&i.OutboundTemplate,
 		&i.DefaultUrl,
 		&i.Auth,
 		&i.Links,
@@ -606,7 +606,7 @@ func (q *Queries) InsertProviderPatchVersion(ctx context.Context, arg InsertProv
 const listProviderVersions = `-- name: ListProviderVersions :many
 
 SELECT id, provider_name, minor_version, is_latest, display_name, provider, description,
-       hosting, wire_format, default_url, auth, links, certification_level, certification_since,
+       hosting, outbound_template, default_url, auth, links, certification_level, certification_since,
        (icon IS NOT NULL)::BOOLEAN AS has_icon,
        (SELECT COUNT(*) FROM provider_models pm WHERE pm.provider_minor_version_id = provider_minor_version.id)::INT AS model_count,
        models_checksum, metadata_checksum,
@@ -632,7 +632,7 @@ type ListProviderVersionsRow struct {
 	Provider           string             `json:"provider"`
 	Description        pgtype.Text        `json:"description"`
 	Hosting            string             `json:"hosting"`
-	WireFormat         string             `json:"wire_format"`
+	OutboundTemplate   string             `json:"outbound_template"`
 	DefaultUrl         pgtype.Text        `json:"default_url"`
 	Auth               []byte             `json:"auth"`
 	Links              []byte             `json:"links"`
@@ -667,7 +667,7 @@ func (q *Queries) ListProviderVersions(ctx context.Context, arg ListProviderVers
 			&i.Provider,
 			&i.Description,
 			&i.Hosting,
-			&i.WireFormat,
+			&i.OutboundTemplate,
 			&i.DefaultUrl,
 			&i.Auth,
 			&i.Links,
@@ -696,13 +696,13 @@ WITH filtered_providers AS (
     FROM provider_minor_version
     WHERE is_latest = TRUE
       AND ($1::text[] IS NULL OR hosting = ANY($1::text[]))
-      AND ($2::text[] IS NULL OR wire_format = ANY($2::text[]))
+      AND ($2::text[] IS NULL OR outbound_template = ANY($2::text[]))
 ),
 provider_counts AS (
     SELECT COUNT(*) as total_count FROM filtered_providers
 )
 SELECT pmv.id, pmv.provider_name, pmv.minor_version, pmv.is_latest, pmv.display_name,
-       pmv.provider, pmv.description, pmv.hosting, pmv.wire_format, pmv.default_url, pmv.auth, pmv.links,
+       pmv.provider, pmv.description, pmv.hosting, pmv.outbound_template, pmv.default_url, pmv.auth, pmv.links,
        pmv.certification_level, pmv.certification_since, (pmv.icon IS NOT NULL)::BOOLEAN AS has_icon,
        (SELECT COUNT(*) FROM provider_models pm WHERE pm.provider_minor_version_id = pmv.id)::INT AS model_count,
        pmv.created_at, pmv.updated_at, pc.total_count
@@ -710,7 +710,7 @@ FROM provider_minor_version pmv
 CROSS JOIN provider_counts pc
 WHERE pmv.is_latest = TRUE
   AND ($1::text[] IS NULL OR pmv.hosting = ANY($1::text[]))
-  AND ($2::text[] IS NULL OR pmv.wire_format = ANY($2::text[]))
+  AND ($2::text[] IS NULL OR pmv.outbound_template = ANY($2::text[]))
 ORDER BY display_name ASC
 LIMIT $3 OFFSET $4
 `
@@ -731,7 +731,7 @@ type ListProvidersFilteredWithCountRow struct {
 	Provider           string             `json:"provider"`
 	Description        pgtype.Text        `json:"description"`
 	Hosting            string             `json:"hosting"`
-	WireFormat         string             `json:"wire_format"`
+	OutboundTemplate   string             `json:"outbound_template"`
 	DefaultUrl         pgtype.Text        `json:"default_url"`
 	Auth               []byte             `json:"auth"`
 	Links              []byte             `json:"links"`
@@ -767,7 +767,7 @@ func (q *Queries) ListProvidersFilteredWithCount(ctx context.Context, arg ListPr
 			&i.Provider,
 			&i.Description,
 			&i.Hosting,
-			&i.WireFormat,
+			&i.OutboundTemplate,
 			&i.DefaultUrl,
 			&i.Auth,
 			&i.Links,
@@ -796,7 +796,7 @@ WITH provider_counts AS (
     WHERE is_latest = TRUE
 )
 SELECT pmv.id, pmv.provider_name, pmv.minor_version, pmv.is_latest, pmv.display_name,
-       pmv.provider, pmv.description, pmv.hosting, pmv.wire_format, pmv.default_url, pmv.auth, pmv.links,
+       pmv.provider, pmv.description, pmv.hosting, pmv.outbound_template, pmv.default_url, pmv.auth, pmv.links,
        pmv.certification_level, pmv.certification_since, (pmv.icon IS NOT NULL)::BOOLEAN AS has_icon,
        (SELECT COUNT(*) FROM provider_models pm WHERE pm.provider_minor_version_id = pmv.id)::INT AS model_count,
        pmv.created_at, pmv.updated_at, pc.total_count
@@ -821,7 +821,7 @@ type ListProvidersSimpleWithCountRow struct {
 	Provider           string             `json:"provider"`
 	Description        pgtype.Text        `json:"description"`
 	Hosting            string             `json:"hosting"`
-	WireFormat         string             `json:"wire_format"`
+	OutboundTemplate   string             `json:"outbound_template"`
 	DefaultUrl         pgtype.Text        `json:"default_url"`
 	Auth               []byte             `json:"auth"`
 	Links              []byte             `json:"links"`
@@ -852,7 +852,7 @@ func (q *Queries) ListProvidersSimpleWithCount(ctx context.Context, arg ListProv
 			&i.Provider,
 			&i.Description,
 			&i.Hosting,
-			&i.WireFormat,
+			&i.OutboundTemplate,
 			&i.DefaultUrl,
 			&i.Auth,
 			&i.Links,
@@ -1068,7 +1068,7 @@ INSERT INTO provider_minor_version (
     provider,
     description,
     hosting,
-    wire_format,
+    outbound_template,
     default_url,
     auth,
     links,
@@ -1088,7 +1088,7 @@ DO UPDATE SET
     provider = CASE WHEN EXCLUDED.provider IS NOT NULL THEN EXCLUDED.provider ELSE provider_minor_version.provider END,
     description = CASE WHEN EXCLUDED.description IS NOT NULL THEN EXCLUDED.description ELSE provider_minor_version.description END,
     hosting = CASE WHEN EXCLUDED.hosting IS NOT NULL THEN EXCLUDED.hosting ELSE provider_minor_version.hosting END,
-    wire_format = CASE WHEN EXCLUDED.wire_format IS NOT NULL THEN EXCLUDED.wire_format ELSE provider_minor_version.wire_format END,
+    outbound_template = CASE WHEN EXCLUDED.outbound_template IS NOT NULL THEN EXCLUDED.outbound_template ELSE provider_minor_version.outbound_template END,
     default_url = EXCLUDED.default_url,
     auth = EXCLUDED.auth,
     links = EXCLUDED.links,
@@ -1099,7 +1099,7 @@ DO UPDATE SET
     metadata_checksum = CASE WHEN EXCLUDED.metadata_checksum IS NOT NULL THEN EXCLUDED.metadata_checksum ELSE provider_minor_version.metadata_checksum END,
     updated_at = NOW()
 RETURNING id, provider_name, minor_version, is_latest, display_name, provider, description,
-         hosting, wire_format, default_url, auth, links, certification_level, certification_since,
+         hosting, outbound_template, default_url, auth, links, certification_level, certification_since,
          (icon IS NOT NULL)::BOOLEAN AS has_icon,
          models_checksum, metadata_checksum,
          created_at, updated_at
@@ -1113,7 +1113,7 @@ type UpsertProviderMinorVersionParams struct {
 	Provider           string      `json:"provider"`
 	Description        pgtype.Text `json:"description"`
 	Hosting            string      `json:"hosting"`
-	WireFormat         string      `json:"wire_format"`
+	OutboundTemplate   string      `json:"outbound_template"`
 	DefaultUrl         pgtype.Text `json:"default_url"`
 	Auth               []byte      `json:"auth"`
 	Links              []byte      `json:"links"`
@@ -1133,7 +1133,7 @@ type UpsertProviderMinorVersionRow struct {
 	Provider           string             `json:"provider"`
 	Description        pgtype.Text        `json:"description"`
 	Hosting            string             `json:"hosting"`
-	WireFormat         string             `json:"wire_format"`
+	OutboundTemplate   string             `json:"outbound_template"`
 	DefaultUrl         pgtype.Text        `json:"default_url"`
 	Auth               []byte             `json:"auth"`
 	Links              []byte             `json:"links"`
@@ -1155,7 +1155,7 @@ func (q *Queries) UpsertProviderMinorVersion(ctx context.Context, arg UpsertProv
 		arg.Provider,
 		arg.Description,
 		arg.Hosting,
-		arg.WireFormat,
+		arg.OutboundTemplate,
 		arg.DefaultUrl,
 		arg.Auth,
 		arg.Links,
@@ -1175,7 +1175,7 @@ func (q *Queries) UpsertProviderMinorVersion(ctx context.Context, arg UpsertProv
 		&i.Provider,
 		&i.Description,
 		&i.Hosting,
-		&i.WireFormat,
+		&i.OutboundTemplate,
 		&i.DefaultUrl,
 		&i.Auth,
 		&i.Links,

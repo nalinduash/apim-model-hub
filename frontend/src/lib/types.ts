@@ -57,7 +57,7 @@ export interface Provider {
   description?: string;
   provider: string;
   hosting: string;
-  wireFormat: string;
+  outboundTemplate: string;
   defaultUrl?: string;
   auth?: ProviderAuth;
   links?: Record<string, string>;
@@ -117,8 +117,8 @@ export interface ProvidersListParams {
   search?: string;
   hosting?: string;
   hostingTypes?: string;
-  wireFormat?: string;
-  wireFormats?: string;
+  outboundTemplate?: string;
+  outboundTemplates?: string;
   offset?: number;
   limit?: number;
 }
@@ -142,7 +142,7 @@ export interface ProviderVersionsParams {
 export interface FilterState {
   search: string;
   hostingTypes: string[];
-  wireFormats: string[];
+  outboundTemplates: string[];
   offset: number;
   limit: number;
 }

@@ -19,7 +19,7 @@
 // UI limits for filter components
 export const UI_LIMITS = {
   MAX_HOSTING_TYPES_VISIBLE: 10,
-  MAX_WIRE_FORMATS_VISIBLE: 5,
+  MAX_OUTBOUND_TEMPLATES_VISIBLE: 5,
 } as const;
 
 // Timing constants

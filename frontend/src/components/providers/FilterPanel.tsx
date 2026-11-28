@@ -38,7 +38,7 @@ import { UI_LIMITS } from '@/lib/constants';
 interface FilterPanelProps {
   filters: FilterState;
   availableHostingTypes?: string[];
-  availableWireFormats?: string[];
+  availableOutboundTemplates?: string[];
   onChange: (filters: Partial<FilterState>) => void;
   isLoading?: boolean;
 }
@@ -46,7 +46,7 @@ interface FilterPanelProps {
 function FilterPanel({
   filters,
   availableHostingTypes = [],
-  availableWireFormats = [],
+  availableOutboundTemplates = [],
   onChange,
   isLoading = false,
 }: FilterPanelProps) {
@@ -55,14 +55,15 @@ function FilterPanel({
 
   // State for collapsible sections
   const [isShowAllHostingTypes, setIsShowAllHostingTypes] = useState(false);
-  const [isShowAllWireFormats, setIsShowAllWireFormats] = useState(false);
+  const [isShowAllOutboundTemplates, setIsShowAllOutboundTemplates] =
+    useState(false);
 
   const activeFiltersCount =
-    filters.hostingTypes.length + filters.wireFormats.length;
+    filters.hostingTypes.length + filters.outboundTemplates.length;
 
   const handleCheckboxChange = useCallback(
     (
-      filterType: 'hostingTypes' | 'wireFormats',
+      filterType: 'hostingTypes' | 'outboundTemplates',
       value: string,
       checked: boolean
     ) => {
@@ -77,7 +78,7 @@ function FilterPanel({
   );
 
   const handleClearFilterType = useCallback(
-    (filterType: 'hostingTypes' | 'wireFormats') => {
+    (filterType: 'hostingTypes' | 'outboundTemplates') => {
       onChange({ [filterType]: [] });
     },
     [onChange]
@@ -87,7 +88,7 @@ function FilterPanel({
     title: string,
     items: string[],
     selectedItems: string[],
-    filterType: 'hostingTypes' | 'wireFormats',
+    filterType: 'hostingTypes' | 'outboundTemplates',
     maxVisible: number,
     showAll: boolean,
     setShowAll: (show: boolean) => void
@@ -258,15 +259,15 @@ function FilterPanel({
             isShowAllHostingTypes,
             setIsShowAllHostingTypes
           )}
-        {availableWireFormats.length > 0 &&
+        {availableOutboundTemplates.length > 0 &&
           renderCheckboxGroup(
-            'Wire Formats',
-            availableWireFormats,
-            filters.wireFormats,
-            'wireFormats',
-            UI_LIMITS.MAX_WIRE_FORMATS_VISIBLE,
-            isShowAllWireFormats,
-            setIsShowAllWireFormats
+            'Outbound Templates',
+            availableOutboundTemplates,
+            filters.outboundTemplates,
+            'outboundTemplates',
+            UI_LIMITS.MAX_OUTBOUND_TEMPLATES_VISIBLE,
+            isShowAllOutboundTemplates,
+            setIsShowAllOutboundTemplates
           )}
       </Stack>
     </Box>

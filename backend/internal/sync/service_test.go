@@ -30,11 +30,11 @@ func validRequest() *ProviderCreationRequest {
 		ProviderName: "openai",
 		Version:      "1.0",
 		Metadata: ProviderMetadataRequest{
-			Name:        "openai",
-			DisplayName: "OpenAI",
-			Provider:    "WSO2",
-			Hosting:     "hosted",
-			WireFormat:  "openai",
+			Name:             "openai",
+			DisplayName:      "OpenAI",
+			Provider:         "WSO2",
+			Hosting:          "hosted",
+			OutboundTemplate: "openai",
 		},
 		ModelsFile: FileData{
 			Filename: "models.json",
@@ -49,12 +49,12 @@ func TestProviderCreationRequestValidate(t *testing.T) {
 	}
 
 	for name, change := range map[string]func(r *ProviderCreationRequest){
-		"name mismatch":   func(r *ProviderCreationRequest) { r.Metadata.Name = "anthropic" },
-		"bad version":     func(r *ProviderCreationRequest) { r.Version = "1.0.0" },
-		"no display name": func(r *ProviderCreationRequest) { r.Metadata.DisplayName = "" },
-		"no hosting":      func(r *ProviderCreationRequest) { r.Metadata.Hosting = "" },
-		"no wire format":  func(r *ProviderCreationRequest) { r.Metadata.WireFormat = "" },
-		"no models file":  func(r *ProviderCreationRequest) { r.ModelsFile = FileData{} },
+		"name mismatch":        func(r *ProviderCreationRequest) { r.Metadata.Name = "anthropic" },
+		"bad version":          func(r *ProviderCreationRequest) { r.Version = "1.0.0" },
+		"no display name":      func(r *ProviderCreationRequest) { r.Metadata.DisplayName = "" },
+		"no hosting":           func(r *ProviderCreationRequest) { r.Metadata.Hosting = "" },
+		"no outbound template": func(r *ProviderCreationRequest) { r.Metadata.OutboundTemplate = "" },
+		"no models file":       func(r *ProviderCreationRequest) { r.ModelsFile = FileData{} },
 	} {
 		t.Run(name, func(t *testing.T) {
 			req := validRequest()

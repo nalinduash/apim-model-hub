@@ -62,7 +62,7 @@ export function useQueryParams(): UseQueryParamsReturn {
     const defaultFilters: FilterState = {
       search: '',
       hostingTypes: [],
-      wireFormats: [],
+      outboundTemplates: [],
       offset: 0,
       limit: PAGINATION_DEFAULTS.LIMIT,
     };

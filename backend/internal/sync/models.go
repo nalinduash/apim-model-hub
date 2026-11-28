@@ -38,16 +38,16 @@ type ProviderCreationRequest struct {
 
 // ProviderMetadataRequest represents metadata for provider creation
 type ProviderMetadataRequest struct {
-	Name          string               `json:"name"`
-	DisplayName   string               `json:"displayName"`
-	Provider      string               `json:"provider"`
-	Description   string               `json:"description"`
-	Hosting       string               `json:"hosting"`
-	WireFormat    string               `json:"wireFormat"`
-	DefaultURL    string               `json:"defaultUrl"`
-	Auth          json.RawMessage      `json:"auth"`  // Passed through as published
-	Links         json.RawMessage      `json:"links"` // Passed through as published
-	Certification CertificationRequest `json:"certification"`
+	Name             string               `json:"name"`
+	DisplayName      string               `json:"displayName"`
+	Provider         string               `json:"provider"`
+	Description      string               `json:"description"`
+	Hosting          string               `json:"hosting"`
+	OutboundTemplate string               `json:"outboundTemplate"`
+	DefaultURL       string               `json:"defaultUrl"`
+	Auth             json.RawMessage      `json:"auth"`  // Passed through as published
+	Links            json.RawMessage      `json:"links"` // Passed through as published
+	Certification    CertificationRequest `json:"certification"`
 }
 
 // CertificationRequest represents the certification level a provider version holds
@@ -118,7 +118,7 @@ func (r *ProviderCreationRequest) Validate() *errs.AppError {
 	if err := provider.ValidateHosting(r.Metadata.Hosting); err != nil {
 		return err
 	}
-	if err := provider.ValidateWireFormat(r.Metadata.WireFormat); err != nil {
+	if err := provider.ValidateOutboundTemplate(r.Metadata.OutboundTemplate); err != nil {
 		return err
 	}
 	if len(r.Metadata.DefaultURL) > constants.MaxDefaultURLLength {

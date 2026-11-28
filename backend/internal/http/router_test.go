@@ -52,7 +52,7 @@ func TestRoutesAreRegistered(t *testing.T) {
 		"GET /api/v1/providers",
 		"POST /api/v1/providers/resolve",
 		"GET /api/v1/providers/hosting-types",
-		"GET /api/v1/providers/wire-formats",
+		"GET /api/v1/providers/outbound-templates",
 		"GET /api/v1/providers/:name",
 		"GET /api/v1/providers/:name/versions",
 		"GET /api/v1/providers/:name/versions/:version",

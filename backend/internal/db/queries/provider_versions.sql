@@ -6,7 +6,7 @@
 
 -- name: GetProviderVersion :one
 SELECT id, provider_name, minor_version, is_latest, display_name, provider, description,
-       hosting, wire_format, default_url, auth, links, certification_level, certification_since,
+       hosting, outbound_template, default_url, auth, links, certification_level, certification_since,
        (icon IS NOT NULL)::BOOLEAN AS has_icon,
        (SELECT COUNT(*) FROM provider_models pm WHERE pm.provider_minor_version_id = provider_minor_version.id)::INT AS model_count,
        models_checksum, metadata_checksum,
@@ -49,7 +49,7 @@ WHERE provider_name = $1 AND minor_version = $2;
 
 -- name: GetLatestProviderVersion :one
 SELECT id, provider_name, minor_version, is_latest, display_name, provider, description,
-       hosting, wire_format, default_url, auth, links, certification_level, certification_since,
+       hosting, outbound_template, default_url, auth, links, certification_level, certification_since,
        (icon IS NOT NULL)::BOOLEAN AS has_icon,
        (SELECT COUNT(*) FROM provider_models pm WHERE pm.provider_minor_version_id = provider_minor_version.id)::INT AS model_count,
        models_checksum, metadata_checksum,
@@ -63,7 +63,7 @@ WHERE provider_name = $1 AND is_latest = TRUE;
 
 -- name: ListProviderVersions :many
 SELECT id, provider_name, minor_version, is_latest, display_name, provider, description,
-       hosting, wire_format, default_url, auth, links, certification_level, certification_since,
+       hosting, outbound_template, default_url, auth, links, certification_level, certification_since,
        (icon IS NOT NULL)::BOOLEAN AS has_icon,
        (SELECT COUNT(*) FROM provider_models pm WHERE pm.provider_minor_version_id = provider_minor_version.id)::INT AS model_count,
        models_checksum, metadata_checksum,
@@ -86,7 +86,7 @@ WITH search_context AS (
 scored AS (
     SELECT
         pmv.id, pmv.provider_name, pmv.minor_version, pmv.is_latest, pmv.display_name,
-        pmv.provider, pmv.description, pmv.hosting, pmv.wire_format, pmv.default_url, pmv.auth, pmv.links,
+        pmv.provider, pmv.description, pmv.hosting, pmv.outbound_template, pmv.default_url, pmv.auth, pmv.links,
         pmv.certification_level, pmv.certification_since, (pmv.icon IS NOT NULL)::BOOLEAN AS has_icon,
         (SELECT COUNT(*) FROM provider_models pm WHERE pm.provider_minor_version_id = pmv.id)::INT AS model_count,
         pmv.created_at, pmv.updated_at,
@@ -105,11 +105,11 @@ scored AS (
            pmv.display_name_tsvector @@ sc.query OR
            pmv.description_tsvector @@ sc.query)
       AND ($2::text[] IS NULL OR pmv.hosting = ANY($2::text[]))
-      AND ($3::text[] IS NULL OR pmv.wire_format = ANY($3::text[]))
+      AND ($3::text[] IS NULL OR pmv.outbound_template = ANY($3::text[]))
 )
 SELECT
     id, provider_name, minor_version, is_latest, display_name, provider, description,
-    hosting, wire_format, default_url, auth, links, certification_level, certification_since,
+    hosting, outbound_template, default_url, auth, links, certification_level, certification_since,
     has_icon, model_count, created_at, updated_at, total_count
 FROM scored
 ORDER BY
@@ -124,7 +124,7 @@ WITH provider_counts AS (
     WHERE is_latest = TRUE
 )
 SELECT pmv.id, pmv.provider_name, pmv.minor_version, pmv.is_latest, pmv.display_name,
-       pmv.provider, pmv.description, pmv.hosting, pmv.wire_format, pmv.default_url, pmv.auth, pmv.links,
+       pmv.provider, pmv.description, pmv.hosting, pmv.outbound_template, pmv.default_url, pmv.auth, pmv.links,
        pmv.certification_level, pmv.certification_since, (pmv.icon IS NOT NULL)::BOOLEAN AS has_icon,
        (SELECT COUNT(*) FROM provider_models pm WHERE pm.provider_minor_version_id = pmv.id)::INT AS model_count,
        pmv.created_at, pmv.updated_at, pc.total_count
@@ -140,13 +140,13 @@ WITH filtered_providers AS (
     FROM provider_minor_version
     WHERE is_latest = TRUE
       AND ($1::text[] IS NULL OR hosting = ANY($1::text[]))
-      AND ($2::text[] IS NULL OR wire_format = ANY($2::text[]))
+      AND ($2::text[] IS NULL OR outbound_template = ANY($2::text[]))
 ),
 provider_counts AS (
     SELECT COUNT(*) as total_count FROM filtered_providers
 )
 SELECT pmv.id, pmv.provider_name, pmv.minor_version, pmv.is_latest, pmv.display_name,
-       pmv.provider, pmv.description, pmv.hosting, pmv.wire_format, pmv.default_url, pmv.auth, pmv.links,
+       pmv.provider, pmv.description, pmv.hosting, pmv.outbound_template, pmv.default_url, pmv.auth, pmv.links,
        pmv.certification_level, pmv.certification_since, (pmv.icon IS NOT NULL)::BOOLEAN AS has_icon,
        (SELECT COUNT(*) FROM provider_models pm WHERE pm.provider_minor_version_id = pmv.id)::INT AS model_count,
        pmv.created_at, pmv.updated_at, pc.total_count
@@ -154,7 +154,7 @@ FROM provider_minor_version pmv
 CROSS JOIN provider_counts pc
 WHERE pmv.is_latest = TRUE
   AND ($1::text[] IS NULL OR pmv.hosting = ANY($1::text[]))
-  AND ($2::text[] IS NULL OR pmv.wire_format = ANY($2::text[]))
+  AND ($2::text[] IS NULL OR pmv.outbound_template = ANY($2::text[]))
 ORDER BY display_name ASC
 LIMIT $3 OFFSET $4;
 
@@ -169,12 +169,12 @@ WHERE hosting IS NOT NULL
   AND hosting != ''
 ORDER BY hosting;
 
--- name: GetDistinctWireFormats :many
-SELECT DISTINCT wire_format
+-- name: GetDistinctOutboundTemplates :many
+SELECT DISTINCT outbound_template
 FROM provider_minor_version
-WHERE wire_format IS NOT NULL
-  AND wire_format != ''
-ORDER BY wire_format;
+WHERE outbound_template IS NOT NULL
+  AND outbound_template != ''
+ORDER BY outbound_template;
 
 -- =============================================================================
 -- PROVIDER VERSION MANAGEMENT (two-table operations)
@@ -195,7 +195,7 @@ INSERT INTO provider_minor_version (
     provider,
     description,
     hosting,
-    wire_format,
+    outbound_template,
     default_url,
     auth,
     links,
@@ -215,7 +215,7 @@ DO UPDATE SET
     provider = CASE WHEN EXCLUDED.provider IS NOT NULL THEN EXCLUDED.provider ELSE provider_minor_version.provider END,
     description = CASE WHEN EXCLUDED.description IS NOT NULL THEN EXCLUDED.description ELSE provider_minor_version.description END,
     hosting = CASE WHEN EXCLUDED.hosting IS NOT NULL THEN EXCLUDED.hosting ELSE provider_minor_version.hosting END,
-    wire_format = CASE WHEN EXCLUDED.wire_format IS NOT NULL THEN EXCLUDED.wire_format ELSE provider_minor_version.wire_format END,
+    outbound_template = CASE WHEN EXCLUDED.outbound_template IS NOT NULL THEN EXCLUDED.outbound_template ELSE provider_minor_version.outbound_template END,
     default_url = EXCLUDED.default_url,
     auth = EXCLUDED.auth,
     links = EXCLUDED.links,
@@ -226,7 +226,7 @@ DO UPDATE SET
     metadata_checksum = CASE WHEN EXCLUDED.metadata_checksum IS NOT NULL THEN EXCLUDED.metadata_checksum ELSE provider_minor_version.metadata_checksum END,
     updated_at = NOW()
 RETURNING id, provider_name, minor_version, is_latest, display_name, provider, description,
-         hosting, wire_format, default_url, auth, links, certification_level, certification_since,
+         hosting, outbound_template, default_url, auth, links, certification_level, certification_since,
          (icon IS NOT NULL)::BOOLEAN AS has_icon,
          models_checksum, metadata_checksum,
          created_at, updated_at;

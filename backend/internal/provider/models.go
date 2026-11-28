@@ -22,13 +22,13 @@ type ProviderMinorVersion struct {
 	IsLatest     bool
 
 	// Provider fields (metadata shared across patch versions)
-	DisplayName string
-	Provider    string
-	Description *string
-	Hosting     string
-	WireFormat  string
-	Icon        []byte
-	HasIcon     bool
+	DisplayName      string
+	Provider         string
+	Description      *string
+	Hosting          string
+	OutboundTemplate string
+	Icon             []byte
+	HasIcon          bool
 
 	// Connection details and certification (auth and links are passed through as published)
 	DefaultURL         *string
@@ -76,13 +76,13 @@ type ProviderVersion struct {
 	IsLatest     bool
 
 	// Provider fields (metadata shared across patch versions)
-	DisplayName string
-	Provider    string
-	Description *string
-	Hosting     string
-	WireFormat  string
-	HasIcon     bool
-	ModelCount  int
+	DisplayName      string
+	Provider         string
+	Description      *string
+	Hosting          string
+	OutboundTemplate string
+	HasIcon          bool
+	ModelCount       int
 
 	// Connection details and certification (auth and links are passed through as published)
 	DefaultURL         *string
@@ -119,11 +119,11 @@ type ProviderModel struct {
 
 // ProviderFilters holds filter criteria for listing providers
 type ProviderFilters struct {
-	Search       string
-	HostingTypes []string
-	WireFormats  []string
-	Offset       int
-	Limit        int
+	Search            string
+	HostingTypes      []string
+	OutboundTemplates []string
+	Offset            int
+	Limit             int
 }
 
 // PaginationInfo holds pagination metadata
@@ -184,9 +184,9 @@ type MinorVersionRequest struct {
 
 // ProviderMetadata represents the metadata.json structure
 type ProviderMetadata struct {
-	DisplayName string `json:"displayName"`
-	Provider    string `json:"provider"`
-	Description string `json:"description"`
-	Hosting     string `json:"hosting"`
-	WireFormat  string `json:"wireFormat"`
+	DisplayName      string `json:"displayName"`
+	Provider         string `json:"provider"`
+	Description      string `json:"description"`
+	Hosting          string `json:"hosting"`
+	OutboundTemplate string `json:"outboundTemplate"`
 }

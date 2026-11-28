@@ -14,9 +14,9 @@ The Model Hub plays a critical role in the AI Gateway ecosystem by:
 
 ### 1.2 What is a Provider?
 
-A Provider is a definition, never code. It describes how the gateway talks to an LLM service: the wire format the service speaks, where it is hosted, how the gateway sends the key, and where the gateway reads token counts and the model name. A Hub entry becomes the `LlmProviderTemplate` resource the gateway already understands, so the Hub describes a provider but never sits on the request path.
+A Provider is a definition, never code. It describes how the gateway talks to an LLM service: the template whose request format the service speaks, where it is hosted, how the gateway sends the key, and where the gateway reads token counts and the model name. A Hub entry becomes the `LlmProviderTemplate` resource the gateway already understands, so the Hub describes a provider but never sits on the request path.
 
-A provider whose API speaks a wire format the gateway already handles (`openai`, `anthropic`, `gemini`, `mistral`, `bedrock`, `azure-openai`, `azure-ai-foundry`, `typesafe`) is added with definition files only. A new wire format needs a transformer policy first, which goes through Policy Hub review.
+A provider whose API speaks the request format of a template the gateway already ships (`openai`, `anthropic`, `gemini`, `mistralai`, `awsbedrock`, `azure-openai`, `azureai-foundry`, `typesafe`) is added with definition files only. A new request format needs a transformer policy first, which goes through Policy Hub review.
 
 ### 1.3 What is a Model?
 
@@ -58,7 +58,7 @@ Used for:
 
 Rules:
 - The provider definition is released again with its regenerated templates
-- The provider's display name, hosting, wire format and auth must remain unchanged
+- The provider's display name, hosting, outbound template and auth must remain unchanged
 - A released patch version can never be released again
 
 #### MINOR (X.Y.0)
@@ -76,7 +76,7 @@ Rules:
 #### MAJOR (X.0.0)
 
 Used for:
-- A different wire format or authentication scheme
+- A different outbound template or authentication scheme
 - Changes that require users to recreate their provider in AI Workspace
 
 Rules:
@@ -91,7 +91,7 @@ Rules:
 
 Contributions to WSO2 Model Hub fall into several categories:
 
-- **New Provider**: A provider for a wire format the gateway already handles, starting at version 1.0
+- **New Provider**: A provider whose outbound template the gateway already ships, starting at version 1.0
 - **New or Changed Models**: New models, new prices or deprecation dates for an existing provider
 - **Price Verification**: Moving a model from `unverified` to `verified` after reading the provider's pricing page
 - **Definition Fix (Patch)**: A fix to the template spec of a released version
@@ -171,7 +171,7 @@ The `provider.yaml` file is a `ProviderDefinition`. It holds what the Hub shows 
 | `metadata.version` | The `MAJOR.MINOR` version, the same as its folder |
 | `spec.displayName` | The name the Hub and AI Workspace show |
 | `spec.description` | One or two sentences about the provider |
-| `spec.wireFormat` | The request format the provider speaks |
+| `spec.outboundTemplate` | The handle of the template whose request format the provider speaks |
 | `spec.hosting` | `hosted`, or `self-hosted` for a server the user runs |
 | `spec.defaultUrl` | The provider's base URL. `https` for hosted providers. Leave it out when every user has their own (Azure, Bedrock, vLLM) |
 | `spec.auth` | How the gateway sends the key |
@@ -189,7 +189,7 @@ metadata:
 spec:
   displayName: vLLM
   description: A self-hosted vLLM inference server, reached through its OpenAI-compatible API.
-  wireFormat: openai
+  outboundTemplate: openai
   hosting: self-hosted
   auth:
     type: apiKey
@@ -320,7 +320,7 @@ Maintainers publish merged definitions; contributors never call the Hub directly
 
 **Critical Requirements:**
 - Released patch versions must never be modified after release
-- A version's wire format, hosting and auth must not change; create a new major version instead
+- A version's outbound template, hosting and auth must not change; create a new major version instead
 - Certification levels are set by the publish step only
 - Models are replaced as a whole when a version's `models.json` changes
 

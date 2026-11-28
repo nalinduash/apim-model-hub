@@ -5,13 +5,13 @@
 The Model Hub Backend provides a comprehensive API for discovering the LLM providers and models the API platform supports. Below are the key features:
 
 ### Provider Management
-- **Provider Discovery**: Browse and search through a catalog of providers with filtering by hosting type and wire format.
+- **Provider Discovery**: Browse and search through a catalog of providers with filtering by hosting type and outbound template.
 - **Two-Stage Publishing**: Separate provider definition releases from metadata/models publishing.
 - **Version Management**: Handle multiple versions with semantic versioning (major.minor.patch) and immutable releases.
 - **Batch Provider Resolution**: Retrieve multiple providers in a single request with strategy-based version selection.
 - **Strategy-Based Retrieval**: Support for exact, minor, and major version resolution strategies.
 - **Semantic Versioning**: Built-in support for semantic versioning with database-level optimization and generated columns.
-- **Metadata Management**: Store and retrieve detailed provider metadata including descriptions, hosting, wire format, connection details, certification, and provider information.
+- **Metadata Management**: Store and retrieve detailed provider metadata including descriptions, hosting, outbound template, connection details, certification, and provider information.
 - **Version Immutability**: Once published, provider versions cannot be modified, ensuring consistency.
 
 ### Provider Publishing
@@ -35,7 +35,7 @@ The Model Hub Backend provides a comprehensive API for discovering the LLM provi
 
 ### Search and Filtering
 - **Full-text Search**: Search providers by display name and description, and models by name.
-- **Advanced Filtering**: Filter providers by hosting types and wire formats with comma-separated values, and models by provider and status.
+- **Advanced Filtering**: Filter providers by hosting types and outbound templates with comma-separated values, and models by provider and status.
 - **GIN Indexing**: Efficient PostgreSQL GIN indexes for fast text search and JSONB operations.
 - **Generated Search Vectors**: Pre-computed tsvector columns for optimized full-text search performance.
 - **Optimized Queries**: Separate query paths for different search scenarios (simple listing, search, filters).

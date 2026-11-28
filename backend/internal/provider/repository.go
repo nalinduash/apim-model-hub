@@ -21,7 +21,7 @@ type Repository interface {
 
 	// Metadata operations
 	GetDistinctHostingTypes(ctx context.Context) ([]string, error)
-	GetDistinctWireFormats(ctx context.Context) ([]string, error)
+	GetDistinctOutboundTemplates(ctx context.Context) ([]string, error)
 
 	GetProviderVersion(ctx context.Context, name string, version string) (*ProviderVersion, error)
 	GetProviderDefinition(ctx context.Context, name string, version string) (string, error)

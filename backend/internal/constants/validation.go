@@ -25,14 +25,14 @@ const (
 	MinPageNumber   = 1   // Minimum page number for pagination
 
 	// Content Length Limits (consolidating from provider package)
-	MaxProviderNameLength = 64   // Maximum provider name length
-	MaxDisplayNameLength  = 100  // Maximum display name length
-	MaxDescriptionLength  = 1500 // Maximum description length
-	MaxProviderLength     = 100  // Maximum provider name length
-	MaxModelNameLength    = 255  // Maximum model name length
-	MaxHostingLength      = 100  // Maximum hosting type length
-	MaxWireFormatLength   = 100  // Maximum wire format length
-	MaxDefaultURLLength   = 1000 // Maximum default URL length
+	MaxProviderNameLength     = 64   // Maximum provider name length
+	MaxDisplayNameLength      = 100  // Maximum display name length
+	MaxDescriptionLength      = 1500 // Maximum description length
+	MaxProviderLength         = 100  // Maximum provider name length
+	MaxModelNameLength        = 255  // Maximum model name length
+	MaxHostingLength          = 100  // Maximum hosting type length
+	MaxOutboundTemplateLength = 100  // Maximum outbound template length
+	MaxDefaultURLLength       = 1000 // Maximum default URL length
 
 	// Version Component Limits
 	MinVersionComponents   = 1 // Minimum version components (major only)

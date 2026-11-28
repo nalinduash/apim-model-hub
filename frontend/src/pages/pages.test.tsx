@@ -35,7 +35,7 @@ const openai: Provider = {
   displayName: 'OpenAI',
   provider: 'WSO2',
   hosting: 'hosted',
-  wireFormat: 'openai',
+  outboundTemplate: 'openai',
   modelCount: 2,
   isLatest: true,
 };

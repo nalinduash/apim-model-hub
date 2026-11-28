@@ -63,15 +63,15 @@ paths:
           required: false
           schema:
             type: string
-        - name: wireFormat
+        - name: outboundTemplate
           in: query
-          description: Filter by wire format (comma-separated for multiple wire formats)
+          description: Filter by outbound template (comma-separated for multiple outbound templates)
           required: false
           schema:
             type: string
-        - name: wireFormats
+        - name: outboundTemplates
           in: query
-          description: Filter by wire formats (comma-separated, alternative to wireFormat parameter)
+          description: Filter by outbound templates (comma-separated, alternative to outboundTemplate parameter)
           required: false
           schema:
             type: string
@@ -178,19 +178,19 @@ paths:
               schema:
                 $ref: '#/components/schemas/HostingTypesResponse'
 
-  /providers/wire-formats:
+  /providers/outbound-templates:
     get:
       tags:
         - providers
-      summary: Get all available wire formats
-      operationId: getWireFormats
+      summary: Get all available outbound templates
+      operationId: getOutboundTemplates
       responses:
         '200':
-          description: List of all wire formats
+          description: List of all outbound templates
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/WireFormatsResponse'
+                $ref: '#/components/schemas/OutboundTemplatesResponse'
         '500':
           description: Internal server error
           content:
@@ -880,7 +880,7 @@ components:
         - data
         - meta
 
-    WireFormatsResponse:
+    OutboundTemplatesResponse:
       type: object
       properties:
         data:
@@ -1021,7 +1021,7 @@ components:
         hosting:
           type: string
           example: hosted
-        wireFormat:
+        outboundTemplate:
           type: string
           example: openai
         defaultUrl:
@@ -1058,7 +1058,7 @@ components:
         - displayName
         - provider
         - hosting
-        - wireFormat
+        - outboundTemplate
         - modelCount
         - isLatest
 
@@ -1175,7 +1175,7 @@ components:
           description: Hosting type; must be one of the allowed hosting types
           example: hosted
           maxLength: 100
-        wireFormat:
+        outboundTemplate:
           type: string
           example: openai
           maxLength: 100
@@ -1198,7 +1198,7 @@ components:
         - displayName
         - provider
         - hosting
-        - wireFormat
+        - outboundTemplate
 
     ProviderModel:
       type: object
@@ -1234,7 +1234,7 @@ components:
         metadata:
           type: string
           description: JSON string representation of ProviderMetadata schema (required for multipart form data)
-          example: '{"name":"openai","displayName":"OpenAI","provider":"WSO2","hosting":"hosted","wireFormat":"openai"}'
+          example: '{"name":"openai","displayName":"OpenAI","provider":"WSO2","hosting":"hosted","outboundTemplate":"openai"}'
           x-json-schema:
             $ref: '#/components/schemas/ProviderMetadata'
         models:

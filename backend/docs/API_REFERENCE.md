@@ -92,7 +92,7 @@ List all providers (latest version of each) with optional filtering and paginati
 **Query Parameters:**
 - `search` (string): Free text search over display name and description
 - `hosting`/`hostingTypes` (string): Filter by hosting type (comma-separated)
-- `wireFormat`/`wireFormats` (string): Filter by wire format (comma-separated)
+- `outboundTemplate`/`outboundTemplates` (string): Filter by outbound template (comma-separated)
 - `offset` (integer): Number of items to skip (default: 0)
 - `limit` (integer): Items to return (default: 20, max: 100)
 
@@ -101,7 +101,7 @@ List all providers (latest version of each) with optional filtering and paginati
 curl -X GET "$API_HOST/api/v1/providers"
 
 # With search and filters
-curl -X GET "$API_HOST/api/v1/providers?search=open&hosting=hosted&wireFormat=openai&offset=0&limit=10"
+curl -X GET "$API_HOST/api/v1/providers?search=open&hosting=hosted&outboundTemplate=openai&offset=0&limit=10"
 ```
 
 **Response (200):**
@@ -116,7 +116,7 @@ curl -X GET "$API_HOST/api/v1/providers?search=open&hosting=hosted&wireFormat=op
       "description": "OpenAI's hosted models through the Chat Completions and Responses APIs.",
       "provider": "WSO2",
       "hosting": "hosted",
-      "wireFormat": "openai",
+      "outboundTemplate": "openai",
       "defaultUrl": "https://api.openai.com/v1",
       "auth": {
         "type": "apiKey",
@@ -172,14 +172,14 @@ curl -X GET "$API_HOST/api/v1/providers/hosting-types"
 }
 ```
 
-### Get Wire Formats
+### Get Outbound Templates
 
-**GET** `/api/v1/providers/wire-formats`
+**GET** `/api/v1/providers/outbound-templates`
 
-Get all wire formats used by the published providers.
+Get all outbound templates used by the published providers.
 
 ```bash
-curl -X GET "$API_HOST/api/v1/providers/wire-formats"
+curl -X GET "$API_HOST/api/v1/providers/outbound-templates"
 ```
 
 **Response (200):**
@@ -214,7 +214,7 @@ curl -X GET "$API_HOST/api/v1/providers/openai"
     "description": "OpenAI's hosted models through the Chat Completions and Responses APIs.",
     "provider": "WSO2",
     "hosting": "hosted",
-    "wireFormat": "openai",
+    "outboundTemplate": "openai",
     "defaultUrl": "https://api.openai.com/v1",
     "certification": {
       "level": "validated",
@@ -253,7 +253,7 @@ curl -X GET "$API_HOST/api/v1/providers/openai/versions?offset=0&limit=10"
       "displayName": "OpenAI",
       "provider": "WSO2",
       "hosting": "hosted",
-      "wireFormat": "openai",
+      "outboundTemplate": "openai",
       "modelCount": 224,
       "iconUrl": "providers/openai/versions/1.0/icon",
       "isLatest": true
@@ -304,7 +304,7 @@ metadata:
 spec:
   displayName: OpenAI
   description: OpenAI's hosted models through the Chat Completions and Responses APIs.
-  wireFormat: openai
+  outboundTemplate: openai
   hosting: hosted
   defaultUrl: https://api.openai.com/v1
   auth:
@@ -586,7 +586,7 @@ Publish a provider minor version with metadata, models and an icon. This is the 
   "provider": "WSO2",
   "description": "OpenAI's hosted models through the Chat Completions and Responses APIs.",
   "hosting": "hosted",
-  "wireFormat": "openai",
+  "outboundTemplate": "openai",
   "defaultUrl": "https://api.openai.com/v1",
   "auth": {"type": "apiKey", "header": "Authorization", "valuePrefix": "Bearer "},
   "links": {"openapiSpecUrl": "https://raw.githubusercontent.com/wso2/api-platform/main/llm-provider-specs/openai/openapi.yaml"},

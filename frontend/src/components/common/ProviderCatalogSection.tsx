@@ -39,7 +39,7 @@ export function ProviderCatalogSection({ showSearchBar = false }: Props) {
   const { filters, updateFilters, resetFilters } = useQueryParams();
   const theme = useTheme();
   const isMobile = useMediaQuery(theme.breakpoints.down('md'));
-  const { hostingTypes, wireFormats, ensureLoaded } = useAppData();
+  const { hostingTypes, outboundTemplates, ensureLoaded } = useAppData();
 
   useEffect(() => {
     ensureLoaded();
@@ -64,9 +64,9 @@ export function ProviderCatalogSection({ showSearchBar = false }: Props) {
   const filterOptions = useMemo(
     () => ({
       hostingTypes,
-      wireFormats,
+      outboundTemplates,
     }),
-    [hostingTypes, wireFormats]
+    [hostingTypes, outboundTemplates]
   );
 
   const handleOffsetChange = useCallback(
@@ -117,7 +117,7 @@ export function ProviderCatalogSection({ showSearchBar = false }: Props) {
               <FilterPanel
                 filters={filters}
                 availableHostingTypes={filterOptions.hostingTypes}
-                availableWireFormats={filterOptions.wireFormats}
+                availableOutboundTemplates={filterOptions.outboundTemplates}
                 onChange={handleFilterChange}
                 isLoading={providersLoading}
               />

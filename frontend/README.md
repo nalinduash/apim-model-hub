@@ -53,6 +53,11 @@ npm run dev
 
 Application runs at `http://localhost:3000`
 
+### Run Tests
+```bash
+npm test
+```
+
 ### Change Port
 Edit `vite.config.ts` to use a different port:
 ```typescript

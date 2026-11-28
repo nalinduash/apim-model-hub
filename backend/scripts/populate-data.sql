@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2025, WSO2 LLC. (http://www.wso2.com). All Rights Reserved.
+ * Copyright (c) 2026, WSO2 LLC. (http://www.wso2.com). All Rights Reserved.
  *
  * This software is the property of WSO2 LLC. and its suppliers, if any.
  * Dissemination of any information or reproduction of any material contained
@@ -7,1798 +7,3147 @@
  * You may not alter or remove any copyright or other notice from copies of this content.
  */
 
--- Policy Hub Sample Data Population Script
--- This script populates the database with sample policies for testing
--- Updated for single table architecture
+-- Model Hub Sample Data Population Script
+-- This script populates the database with the providers and models of the
+-- gateway-controllers model-hub catalog, for local testing
+-- Updated for two table architecture (with provider_models)
+--
+-- Checksums are left empty, so the first real publish of a provider version
+-- replaces its seeded row and models.
+
+BEGIN;
 
 -- Clear existing data
-DELETE FROM policy_docs;
-DELETE FROM policy_version;
+DELETE FROM provider_models;
+DELETE FROM provider_patch_version;
+DELETE FROM provider_minor_version;
 
 -- Reset sequences
-ALTER SEQUENCE policy_version_id_seq RESTART WITH 1;
-ALTER SEQUENCE policy_docs_id_seq RESTART WITH 1;
+ALTER SEQUENCE provider_minor_version_id_seq RESTART WITH 1;
+ALTER SEQUENCE provider_patch_version_id_seq RESTART WITH 1;
+ALTER SEQUENCE provider_models_id_seq RESTART WITH 1;
 
--- Insert policy versions with all metadata (single table architecture)
-INSERT INTO policy_version (
-    policy_name, version, is_latest, display_name, provider, description, 
-    categories, logo_path, banner_path,
-    release_date, definition_yaml, download_url, checksum
+-- Insert provider minor versions with all metadata
+INSERT INTO provider_minor_version (
+    provider_name, minor_version, is_latest, display_name, provider, description,
+    hosting, wire_format, default_url, auth, links, certification_level, certification_since, icon
 ) VALUES
--- Rate Limiting Policy Versions
-('rate-limiting', '1.0.0', false, 'Rate Limiting Policy', 'WSO2', 'Controls the number of requests per time window to prevent API abuse and ensure fair usage', '["security", "traffic-control"]', '["rate-limit", "throttling", "quota"]', 'rate-limiting/1.0.0/assets/icon.svg', 'rate-limiting/1.0.0/assets/banner.png', '["apim-4.5+", "apim-4.4+"]', '2024-01-15',
-'name: rate-limiting
-version: 1.0.0
-description: Basic rate limiting policy
-configuration:
-  properties:
-    requestCount:
-      type: integer
-      description: Maximum requests per time window
-      default: 100
-      minimum: 1
-      maximum: 10000
-    timeUnit:
-      type: string
-      description: Time unit for the window
-      enum: ["second", "minute", "hour", "day"]
-      default: "minute"
-    keyType:
-      type: string
-      description: Key type for rate limiting
-      enum: ["ip", "user", "api", "application"]
-      default: "ip"
-enforcement:
-  type: "request"
-  stage: "pre"', 'https://github.com/wso2/policy-hub/tree/main/storage/rate-limiting/1.0.0', '{"algorithm": "sha256", "value": "dummy-checksum-rate-limiting-1.0.0"}'),
-
-('rate-limiting', '1.1.0', false, 'Rate Limiting Policy', 'WSO2', 'Controls the number of requests per time window with enhanced burst capacity', '["security", "traffic-control"]', '["rate-limit", "throttling", "quota", "burst"]', 'rate-limiting/1.1.0/assets/icon.svg', 'rate-limiting/1.1.0/assets/banner.png', '["apim-4.5+", "apim-4.4+"]', '2024-03-20',
-'name: rate-limiting
-version: 1.1.0
-description: Enhanced rate limiting with burst capacity
-configuration:
-  properties:
-    requestCount:
-      type: integer
-      description: Maximum requests per time window
-      default: 100
-      minimum: 1
-      maximum: 10000
-    timeUnit:
-      type: string
-      description: Time unit for the window
-      enum: ["second", "minute", "hour", "day"]
-      default: "minute"
-    burstCapacity:
-      type: integer
-      description: Burst capacity above normal limit
-      default: 20
-      minimum: 0
-    keyType:
-      type: string
-      description: Key type for rate limiting
-      enum: ["ip", "user", "api", "application"]
-      default: "ip"
-enforcement:
-  type: "request"
-  stage: "pre"', 'https://github.com/wso2/policy-hub/tree/main/storage/rate-limiting/1.1.0', '{"algorithm": "sha256", "value": "dummy-checksum-rate-limiting-1.1.0"}'),
-
-('rate-limiting', '1.2.0', false, 'Rate Limiting Policy', 'WSO2', 'Rate limiting with improved performance and additional key types', '["security", "traffic-control"]', '["rate-limit", "throttling", "quota", "performance"]', 'rate-limiting/1.2.0/assets/icon.svg', 'rate-limiting/1.2.0/assets/banner.png', '["apim-4.5+", "apim-4.4+"]', '2024-05-10',
-'name: rate-limiting
-version: 1.2.0
-description: Rate limiting with performance improvements
-configuration:
-  properties:
-    requestCount:
-      type: integer
-      description: Maximum requests per time window
-      default: 100
-      minimum: 1
-      maximum: 10000
-    timeUnit:
-      type: string
-      description: Time unit for the window
-      enum: ["second", "minute", "hour", "day"]
-      default: "minute"
-    burstCapacity:
-      type: integer
-      description: Burst capacity above normal limit
-      default: 20
-      minimum: 0
-    keyType:
-      type: string
-      description: Key type for rate limiting
-      enum: ["ip", "user", "api", "application", "custom"]
-      default: "ip"
-    customKeyExpression:
-      type: string
-      description: Custom key expression
-      default: ""
-enforcement:
-  type: "request"
-  stage: "pre"', 'https://github.com/wso2/policy-hub/tree/main/storage/rate-limiting/1.2.0', '{"algorithm": "sha256", "value": "dummy-checksum-rate-limiting-1.2.0"}'),
-
-('rate-limiting', '1.3.0', false, 'Rate Limiting Policy', 'WSO2', 'Rate limiting with distributed caching support', '["security", "traffic-control"]', '["rate-limit", "throttling", "quota", "distributed"]', 'rate-limiting/1.3.0/assets/icon.svg', 'rate-limiting/1.3.0/assets/banner.png', '["apim-4.5+", "apim-4.4+"]', '2024-07-15',
-'name: rate-limiting
-version: 1.3.0
-description: Rate limiting with distributed caching
-configuration:
-  properties:
-    requestCount:
-      type: integer
-      description: Maximum requests per time window
-      default: 100
-      minimum: 1
-      maximum: 10000
-    timeUnit:
-      type: string
-      description: Time unit for the window
-      enum: ["second", "minute", "hour", "day"]
-      default: "minute"
-    burstCapacity:
-      type: integer
-      description: Burst capacity above normal limit
-      default: 20
-      minimum: 0
-    keyType:
-      type: string
-      description: Key type for rate limiting
-      enum: ["ip", "user", "api", "application", "custom"]
-      default: "ip"
-    customKeyExpression:
-      type: string
-      description: Custom key expression
-      default: ""
-    distributedCache:
-      type: boolean
-      description: Enable distributed caching
-      default: false
-enforcement:
-  type: "request"
-  stage: "pre"', 'https://github.com/wso2/policy-hub/tree/main/storage/rate-limiting/1.3.0', '{"algorithm": "sha256", "value": "dummy-checksum-rate-limiting-1.3.0"}'),
-
-('rate-limiting', '2.0.0', false, 'Rate Limiting Policy', 'WSO2', 'Major update with advanced algorithms and analytics', '["security", "traffic-control"]', '["rate-limit", "throttling", "quota", "analytics"]', 'rate-limiting/2.0.0/assets/icon.svg', 'rate-limiting/2.0.0/assets/banner.png', '["apim-4.5+"]', '2024-10-01',
-'name: rate-limiting
-version: 2.0.0
-description: Advanced rate limiting with analytics
-configuration:
-  properties:
-    requestCount:
-      type: integer
-      description: Maximum requests per time window
-      default: 100
-      minimum: 1
-      maximum: 10000
-    timeUnit:
-      type: string
-      description: Time unit for the window
-      enum: ["second", "minute", "hour", "day"]
-      default: "minute"
-    burstCapacity:
-      type: integer
-      description: Burst capacity above normal limit
-      default: 20
-      minimum: 0
-    keyType:
-      type: string
-      description: Key type for rate limiting
-      enum: ["ip", "user", "api", "application", "custom"]
-      default: "ip"
-    customKeyExpression:
-      type: string
-      description: Custom key expression
-      default: ""
-    distributedCache:
-      type: boolean
-      description: Enable distributed caching
-      default: false
-    analytics:
-      type: boolean
-      description: Enable rate limiting analytics
-      default: true
-enforcement:
-  type: "request"
-  stage: "pre"', 'https://github.com/wso2/policy-hub/tree/main/storage/rate-limiting/2.0.0', '{"algorithm": "sha256", "value": "dummy-checksum-rate-limiting-2.0.0"}'),
-
-('rate-limiting', '2.1.0', false, 'Rate Limiting Policy', 'WSO2', 'Enhanced analytics and reporting features', '["security", "traffic-control"]', '["rate-limit", "throttling", "quota", "analytics", "reporting"]', 'rate-limiting/2.1.0/assets/icon.svg', 'rate-limiting/2.1.0/assets/banner.png', '["apim-4.5+"]', '2024-12-15',
-'name: rate-limiting
-version: 2.1.0
-description: Rate limiting with enhanced analytics
-configuration:
-  properties:
-    requestCount:
-      type: integer
-      description: Maximum requests per time window
-      default: 100
-      minimum: 1
-      maximum: 10000
-    timeUnit:
-      type: string
-      description: Time unit for the window
-      enum: ["second", "minute", "hour", "day"]
-      default: "minute"
-    burstCapacity:
-      type: integer
-      description: Burst capacity above normal limit
-      default: 20
-      minimum: 0
-    keyType:
-      type: string
-      description: Key type for rate limiting
-      enum: ["ip", "user", "api", "application", "custom"]
-      default: "ip"
-    customKeyExpression:
-      type: string
-      description: Custom key expression
-      default: ""
-    distributedCache:
-      type: boolean
-      description: Enable distributed caching
-      default: false
-    analytics:
-      type: boolean
-      description: Enable rate limiting analytics
-      default: true
-    reporting:
-      type: object
-      description: Reporting configuration
-      properties:
-        enabled:
-          type: boolean
-          default: false
-        interval:
-          type: string
-          enum: ["hourly", "daily", "weekly"]
-          default: "daily"
-enforcement:
-  type: "request"
-  stage: "pre"', 'https://github.com/wso2/policy-hub/tree/main/storage/rate-limiting/2.1.0', '{"algorithm": "sha256", "value": "dummy-checksum-rate-limiting-2.1.0"}'),
-
-('rate-limiting', '3.0.0', true, 'Rate Limiting Policy', 'WSO2', 'Next generation rate limiting with AI-powered predictions', '["security", "traffic-control", "ai"]', '["rate-limit", "throttling", "quota", "ai", "predictive"]', 'rate-limiting/3.0.0/assets/icon.svg', 'rate-limiting/3.0.0/assets/banner.png', '["apim-4.5+"]', '2025-03-01',
-'name: rate-limiting
-version: 3.0.0
-description: AI-powered predictive rate limiting
-configuration:
-  properties:
-    requestCount:
-      type: integer
-      description: Maximum requests per time window
-      default: 100
-      minimum: 1
-      maximum: 10000
-    timeUnit:
-      type: string
-      description: Time unit for the window
-      enum: ["second", "minute", "hour", "day"]
-      default: "minute"
-    burstCapacity:
-      type: integer
-      description: Burst capacity above normal limit
-      default: 20
-      minimum: 0
-    keyType:
-      type: string
-      description: Key type for rate limiting
-      enum: ["ip", "user", "api", "application", "custom"]
-      default: "ip"
-    customKeyExpression:
-      type: string
-      description: Custom key expression
-      default: ""
-    distributedCache:
-      type: boolean
-      description: Enable distributed caching
-      default: false
-    analytics:
-      type: boolean
-      description: Enable rate limiting analytics
-      default: true
-    reporting:
-      type: object
-      description: Reporting configuration
-      properties:
-        enabled:
-          type: boolean
-          default: false
-        interval:
-          type: string
-          enum: ["hourly", "daily", "weekly"]
-          default: "daily"
-    aiPrediction:
-      type: boolean
-      description: Enable AI-powered predictions
-      default: true
-enforcement:
-  type: "request"
-  stage: "pre"', 'https://github.com/wso2/policy-hub/tree/main/storage/rate-limiting/3.0.0', '{"algorithm": "sha256", "value": "dummy-checksum-rate-limiting-3.0.0"}'),
-
--- JWT Authentication Policy Versions  
-('jwt-authentication', '1.0.0', false, 'JWT Authentication Policy', 'WSO2', 'Validates JSON Web Tokens (JWT) for API authentication and authorization', '["security", "authentication"]', '["jwt", "token", "auth"]', 'jwt-authentication/1.0.0/assets/icon.svg', 'jwt-authentication/1.0.0/assets/banner.png', '["apim-4.5+", "apim-4.4+"]', '2024-02-10',
-'name: jwt-authentication
-version: 1.0.0
-description: JWT token validation policy
-configuration:
-  properties:
-    jwtHeader:
-      type: string
-      description: Header name containing JWT token
-      default: "Authorization"
-    tokenPrefix:
-      type: string
-      description: Token prefix (e.g., Bearer)
-      default: "Bearer "
-    issuer:
-      type: string
-      description: Token issuer
-      required: true
-    audience:
-      type: string
-      description: Token audience
-      required: true
-    algorithm:
-      type: string
-      description: Signing algorithm
-      enum: ["RS256", "HS256", "ES256"]
-      default: "RS256"
-enforcement:
-  type: "request"
-  stage: "pre"', 'https://github.com/wso2/policy-hub/tree/main/storage/jwt-authentication/1.0.0', '{"algorithm": "sha256", "value": "dummy-checksum-jwt-auth-1.0.0"}'),
-
-('jwt-authentication', '2.0.0', false, 'JWT Authentication Policy', 'WSO2', 'Advanced JWT validation with multi-issuer support and enhanced security', '["security", "authentication"]', '["jwt", "token", "auth", "multi-issuer"]', 'jwt-authentication/2.0.0/assets/icon.svg', 'jwt-authentication/2.0.0/assets/banner.png', '["apim-4.5+"]', '2024-06-15',
-'name: jwt-authentication
-version: 2.0.0
-description: Advanced JWT validation with multi-issuer support
-configuration:
-  properties:
-    jwtHeader:
-      type: string
-      description: Header name containing JWT token
-      default: "Authorization"
-    tokenPrefix:
-      type: string
-      description: Token prefix (e.g., Bearer)
-      default: "Bearer "
-    issuers:
-      type: array
-      description: List of trusted issuers
-      items:
-        type: object
-        properties:
-          issuer:
-            type: string
-          audience:
-            type: string
-          algorithm:
-            type: string
-    validateExpiry:
-      type: boolean
-      description: Validate token expiry
-      default: true
-    clockSkew:
-      type: integer
-      description: Clock skew tolerance in seconds
-      default: 300
-enforcement:
-  type: "request"
-  stage: "pre"', 'https://github.com/wso2/policy-hub/tree/main/storage/jwt-authentication/2.0.0', '{"algorithm": "sha256", "value": "dummy-checksum-jwt-auth-2.0.0"}'),
-
-('jwt-authentication', '2.1.0', false, 'JWT Authentication Policy', 'WSO2', 'Latest JWT validation with caching and performance improvements', '["security", "authentication"]', '["jwt", "token", "auth", "multi-issuer", "cache"]', 'jwt-authentication/2.1.0/assets/icon.svg', 'jwt-authentication/2.1.0/assets/banner.png', '["apim-4.5+"]', '2024-09-10',
-'name: jwt-authentication
-version: 2.1.0
-description: JWT validation with caching and performance improvements
-configuration:
-  properties:
-    jwtHeader:
-      type: string
-      description: Header name containing JWT token
-      default: "Authorization"
-    tokenPrefix:
-      type: string
-      description: Token prefix (e.g., Bearer)
-      default: "Bearer "
-    issuers:
-      type: array
-      description: List of trusted issuers
-      items:
-        type: object
-        properties:
-          issuer:
-            type: string
-          audience:
-            type: string
-          algorithm:
-            type: string
-    validateExpiry:
-      type: boolean
-      description: Validate token expiry
-      default: true
-    clockSkew:
-      type: integer
-      description: Clock skew tolerance in seconds
-      default: 300
-    enableCaching:
-      type: boolean
-      description: Enable JWT validation caching
-      default: true
-    cacheSize:
-      type: integer
-      description: Maximum cache size
-      default: 1000
-enforcement:
-  type: "request"
-  stage: "pre"', 'https://github.com/wso2/policy-hub/tree/main/storage/jwt-authentication/2.1.0', '{"algorithm": "sha256", "value": "dummy-checksum-jwt-auth-2.1.0"}'),
-
-('jwt-authentication', '2.2.0', false, 'JWT Authentication Policy', 'WSO2', 'Enhanced JWT validation with advanced security features', '["security", "authentication"]', '["jwt", "token", "auth", "multi-issuer", "cache", "security"]', 'jwt-authentication/2.2.0/assets/icon.svg', 'jwt-authentication/2.2.0/assets/banner.png', '["apim-4.5+"]', '2024-12-01',
-'name: jwt-authentication
-version: 2.2.0
-description: JWT validation with advanced security
-configuration:
-  properties:
-    jwtHeader:
-      type: string
-      description: Header name containing JWT token
-      default: "Authorization"
-    tokenPrefix:
-      type: string
-      description: Token prefix (e.g., Bearer)
-      default: "Bearer "
-    issuers:
-      type: array
-      description: List of trusted issuers
-      items:
-        type: object
-        properties:
-          issuer:
-            type: string
-          audience:
-            type: string
-          algorithm:
-            type: string
-    validateExpiry:
-      type: boolean
-      description: Validate token expiry
-      default: true
-    clockSkew:
-      type: integer
-      description: Clock skew tolerance in seconds
-      default: 300
-    enableCaching:
-      type: boolean
-      description: Enable JWT validation caching
-      default: true
-    cacheSize:
-      type: integer
-      description: Maximum cache size
-      default: 1000
-    securityFeatures:
-      type: object
-      description: Advanced security features
-      properties:
-        replayAttackProtection:
-          type: boolean
-          default: true
-        tokenBlacklist:
-          type: boolean
-          default: false
-enforcement:
-  type: "request"
-  stage: "pre"', 'https://github.com/wso2/policy-hub/tree/main/storage/jwt-authentication/2.2.0', '{"algorithm": "sha256", "value": "dummy-checksum-jwt-auth-2.2.0"}'),
-
-('jwt-authentication', '3.0.0', true, 'JWT Authentication Policy', 'WSO2', 'Next-generation JWT validation with AI-powered threat detection', '["security", "authentication", "ai"]', '["jwt", "token", "auth", "ai", "threat-detection"]', 'jwt-authentication/3.0.0/assets/icon.svg', 'jwt-authentication/3.0.0/assets/banner.png', '["apim-4.5+"]', '2025-04-15',
-'name: jwt-authentication
-version: 3.0.0
-description: AI-powered JWT validation
-configuration:
-  properties:
-    jwtHeader:
-      type: string
-      description: Header name containing JWT token
-      default: "Authorization"
-    tokenPrefix:
-      type: string
-      description: Token prefix (e.g., Bearer)
-      default: "Bearer "
-    issuers:
-      type: array
-      description: List of trusted issuers
-      items:
-        type: object
-        properties:
-          issuer:
-            type: string
-          audience:
-            type: string
-          algorithm:
-            type: string
-    validateExpiry:
-      type: boolean
-      description: Validate token expiry
-      default: true
-    clockSkew:
-      type: integer
-      description: Clock skew tolerance in seconds
-      default: 300
-    enableCaching:
-      type: boolean
-      description: Enable JWT validation caching
-      default: true
-    cacheSize:
-      type: integer
-      description: Maximum cache size
-      default: 1000
-    securityFeatures:
-      type: object
-      description: Advanced security features
-      properties:
-        replayAttackProtection:
-          type: boolean
-          default: true
-        tokenBlacklist:
-          type: boolean
-          default: false
-    aiThreatDetection:
-      type: boolean
-      description: Enable AI-based threat detection
-      default: true
-enforcement:
-  type: "request"
-  stage: "pre"', 'https://github.com/wso2/policy-hub/tree/main/storage/jwt-authentication/3.0.0', '{"algorithm": "sha256", "value": "dummy-checksum-jwt-auth-3.0.0"}'),
-
--- CORS Policy Versions
-('cors-policy', '1.0.0', false, 'CORS Policy', 'Community', 'Manages Cross-Origin Resource Sharing (CORS) headers for web API security', '["security", "web"]', '["cors", "cross-origin", "headers"]', 'cors-policy/1.0.0/assets/icon.svg', 'cors-policy/1.0.0/assets/banner.png', '["apim-4.5+", "apim-4.4+", "apim-4.3+"]', '2024-01-25',
-'name: cors-policy
-version: 1.0.0
-description: Basic CORS policy
-configuration:
-  properties:
-    allowedOrigins:
-      type: array
-      description: List of allowed origins
-      items:
-        type: string
-      default: ["*"]
-    allowedMethods:
-      type: array
-      description: List of allowed HTTP methods
-      items:
-        type: string
-      default: ["GET", "POST", "PUT", "DELETE", "OPTIONS"]
-    allowedHeaders:
-      type: array
-      description: List of allowed headers
-      items:
-        type: string
-      default: ["Content-Type", "Authorization"]
-    maxAge:
-      type: integer
-      description: Preflight response cache time
-      default: 3600
-enforcement:
-  type: "response"
-  stage: "post"', 'https://github.com/community/policy-hub/tree/main/storage/cors-policy/1.0.0', '{"algorithm": "sha256", "value": "dummy-checksum-cors-1.0.0"}'),
-
-('cors-policy', '1.1.0', false, 'CORS Policy', 'Community', 'Enhanced CORS policy with credentials support', '["security", "web"]', '["cors", "cross-origin", "headers", "credentials"]', 'cors-policy/1.1.0/assets/icon.svg', 'cors-policy/1.1.0/assets/banner.png', '["apim-4.5+", "apim-4.4+"]', '2024-04-15',
-'name: cors-policy
-version: 1.1.0
-description: Enhanced CORS policy with credentials support
-configuration:
-  properties:
-    allowedOrigins:
-      type: array
-      description: List of allowed origins
-      items:
-        type: string
-      default: ["*"]
-    allowedMethods:
-      type: array
-      description: List of allowed HTTP methods
-      items:
-        type: string
-      default: ["GET", "POST", "PUT", "DELETE", "OPTIONS"]
-    allowedHeaders:
-      type: array
-      description: List of allowed headers
-      items:
-        type: string
-      default: ["Content-Type", "Authorization"]
-    allowCredentials:
-      type: boolean
-      description: Allow credentials in CORS requests
-      default: false
-    exposedHeaders:
-      type: array
-      description: Headers exposed to the client
-      items:
-        type: string
-      default: []
-    maxAge:
-      type: integer
-      description: Preflight response cache time
-      default: 3600
-enforcement:
-  type: "response"
-  stage: "post"', 'https://github.com/community/policy-hub/tree/main/storage/cors-policy/1.1.0', '{"algorithm": "sha256", "value": "dummy-checksum-cors-1.1.0"}'),
-
-('cors-policy', '1.2.0', true, 'CORS Policy', 'Community', 'Latest CORS policy with dynamic origin validation', '["security", "web"]', '["cors", "cross-origin", "headers", "dynamic"]', 'cors-policy/1.2.0/assets/icon.svg', 'cors-policy/1.2.0/assets/banner.png', '["apim-4.5+", "apim-4.4+"]', '2024-08-20',
-'name: cors-policy
-version: 1.2.0
-description: CORS policy with dynamic origin validation
-configuration:
-  properties:
-    allowedOrigins:
-      type: array
-      description: List of allowed origins (supports wildcards)
-      items:
-        type: string
-      default: ["*"]
-    allowedMethods:
-      type: array
-      description: List of allowed HTTP methods
-      items:
-        type: string
-      default: ["GET", "POST", "PUT", "DELETE", "OPTIONS"]
-    allowedHeaders:
-      type: array
-      description: List of allowed headers
-      items:
-        type: string
-      default: ["Content-Type", "Authorization"]
-    allowCredentials:
-      type: boolean
-      description: Allow credentials in CORS requests
-      default: false
-    exposedHeaders:
-      type: array
-      description: Headers exposed to the client
-      items:
-        type: string
-      default: []
-    maxAge:
-      type: integer
-      description: Preflight response cache time
-      default: 3600
-    dynamicValidation:
-      type: boolean
-      description: Enable dynamic origin validation
-      default: false
-    originPattern:
-      type: string
-      description: Regex pattern for origin validation
-      default: ".*"
-enforcement:
-  type: "response"
-  stage: "post"', 'https://github.com/community/policy-hub/tree/main/storage/cors-policy/1.2.0', '{"algorithm": "sha256", "value": "dummy-checksum-cors-1.2.0"}'),
-
--- API Throttling Policy Versions
-('api-throttling', '1.0.0', false, 'API Throttling Policy', 'WSO2', 'Advanced throttling with burst capacity and dynamic rate limiting', '["traffic-control", "performance"]', '["throttling", "burst", "dynamic"]', 'api-throttling/1.0.0/assets/icon.svg', 'api-throttling/1.0.0/assets/banner.png', '["apim-4.5+"]', '2024-03-01',
-'name: api-throttling
-version: 1.0.0
-description: Advanced API throttling policy
-configuration:
-  properties:
-    requestsPerSecond:
-      type: integer
-      description: Requests per second limit
-      default: 10
-      minimum: 1
-      maximum: 1000
-    burstSize:
-      type: integer
-      description: Burst capacity
-      default: 20
-      minimum: 0
-    throttleType:
-      type: string
-      description: Type of throttling
-      enum: ["fixed", "sliding", "adaptive"]
-      default: "sliding"
-    keyExtractor:
-      type: string
-      description: Key extraction method
-      enum: ["ip", "header", "jwt-claim", "custom"]
-      default: "ip"
-    customKey:
-      type: string
-      description: Custom key for throttling
-      default: ""
-enforcement:
-  type: "request"
-  stage: "pre"', 'https://github.com/wso2/policy-hub/tree/main/storage/api-throttling/1.0.0', '{"algorithm": "sha256", "value": "dummy-checksum-throttling-1.0.0"}'),
-
-('api-throttling', '2.0.0', true, 'API Throttling Policy', 'WSO2', 'Next-generation throttling with machine learning capabilities', '["traffic-control", "performance", "ml"]', '["throttling", "burst", "dynamic", "ml", "adaptive"]', 'api-throttling/2.0.0/assets/icon.svg', 'api-throttling/2.0.0/assets/banner.png', '["apim-4.5+"]', '2024-07-10',
-'name: api-throttling
-version: 2.0.0
-description: Advanced throttling with ML-based adaptive limits
-configuration:
-  properties:
-    requestsPerSecond:
-      type: integer
-      description: Base requests per second limit
-      default: 10
-      minimum: 1
-      maximum: 1000
-    burstSize:
-      type: integer
-      description: Burst capacity
-      default: 20
-      minimum: 0
-    throttleType:
-      type: string
-      description: Type of throttling
-      enum: ["fixed", "sliding", "adaptive", "ml-adaptive"]
-      default: "ml-adaptive"
-    keyExtractor:
-      type: string
-      description: Key extraction method
-      enum: ["ip", "header", "jwt-claim", "custom"]
-      default: "ip"
-    customKey:
-      type: string
-      description: Custom key for throttling
-      default: ""
-    adaptiveSettings:
-      type: object
-      description: ML-based adaptive throttling settings
-      properties:
-        enabled:
-          type: boolean
-          default: true
-        learningPeriod:
-          type: integer
-          default: 3600
-        adjustmentFactor:
-          type: number
-          default: 0.1
-enforcement:
-  type: "request"
-  stage: "pre"', 'https://github.com/wso2/policy-hub/tree/main/storage/api-throttling/2.0.0', '{"algorithm": "sha256", "value": "dummy-checksum-throttling-2.0.0"}'),
-
--- Request Transformation Policy Versions
-('request-transformation', '1.0.0', false, 'Request Transformation Policy', 'Community', 'Transforms incoming API requests including headers, query parameters, and request body', '["transformation", "mediation"]', '["transform", "headers", "body"]', 'request-transformation/1.0.0/assets/icon.svg', 'request-transformation/1.0.0/assets/banner.png', '["apim-4.5+", "apim-4.4+"]', '2024-02-20',
-'name: request-transformation
-version: 1.0.0
-description: Basic request transformation policy
-configuration:
-  properties:
-    headerTransforms:
-      type: array
-      description: Header transformation rules
-      items:
-        type: object
-        properties:
-          action:
-            type: string
-            enum: ["add", "remove", "replace"]
-          name:
-            type: string
-          value:
-            type: string
-      default: []
-    queryTransforms:
-      type: array
-      description: Query parameter transformation rules
-      items:
-        type: object
-        properties:
-          action:
-            type: string
-            enum: ["add", "remove", "replace"]
-          name:
-            type: string
-          value:
-            type: string
-      default: []
-    bodyTransform:
-      type: object
-      description: Body transformation settings
-      properties:
-        enabled:
-          type: boolean
-          default: false
-        type:
-          type: string
-          enum: ["json", "xml", "text"]
-          default: "json"
-        template:
-          type: string
-          default: ""
-enforcement:
-  type: "request"
-  stage: "pre"', 'https://github.com/community/policy-hub/tree/main/storage/request-transformation/1.0.0', '{"algorithm": "sha256", "value": "dummy-checksum-request-transform-1.0.0"}'),
-
-('request-transformation', '1.5.0', true, 'Request Transformation Policy', 'Community', 'Enhanced request transformation with conditional logic and templating', '["transformation", "mediation"]', '["transform", "headers", "body", "conditional", "template"]', 'request-transformation/1.5.0/assets/icon.svg', 'request-transformation/1.5.0/assets/banner.png', '["apim-4.5+", "apim-4.4+"]', '2024-05-30',
-'name: request-transformation
-version: 1.5.0
-description: Enhanced transformation with conditional logic
-configuration:
-  properties:
-    headerTransforms:
-      type: array
-      description: Header transformation rules
-      items:
-        type: object
-        properties:
-          action:
-            type: string
-            enum: ["add", "remove", "replace"]
-          name:
-            type: string
-          value:
-            type: string
-          condition:
-            type: string
-            description: Condition for applying transformation
-      default: []
-    queryTransforms:
-      type: array
-      description: Query parameter transformation rules
-      items:
-        type: object
-        properties:
-          action:
-            type: string
-            enum: ["add", "remove", "replace"]
-          name:
-            type: string
-          value:
-            type: string
-          condition:
-            type: string
-      default: []
-    bodyTransform:
-      type: object
-      description: Body transformation settings
-      properties:
-        enabled:
-          type: boolean
-          default: false
-        type:
-          type: string
-          enum: ["json", "xml", "text", "template"]
-          default: "json"
-        template:
-          type: string
-          default: ""
-        templateEngine:
-          type: string
-          enum: ["handlebars", "mustache", "velocity"]
-          default: "handlebars"
-    conditionalLogic:
-      type: object
-      description: Conditional transformation settings
-      properties:
-        enabled:
-          type: boolean
-          default: false
-        rules:
-          type: array
-          items:
-            type: object
-enforcement:
-  type: "request"
-  stage: "pre"', 'https://github.com/community/policy-hub/tree/main/storage/request-transformation/1.5.0', '{"algorithm": "sha256", "value": "dummy-checksum-request-transform-1.5.0"}'),
-
--- OAuth2 Validation Policy Versions
-('oauth2-validation', '1.0.0', true, 'OAuth2 Validation Policy', 'WSO2', 'Validates OAuth2 access tokens with introspection support', '["security", "authentication"]', '["oauth2", "token", "introspection"]', 'oauth2-validation/1.0.0/assets/icon.svg', 'oauth2-validation/1.0.0/assets/banner.png', '["apim-4.5+", "apim-4.4+"]', '2024-04-05',
-'name: oauth2-validation
-version: 1.0.0
-description: OAuth2 token validation policy
-configuration:
-  properties:
-    tokenHeader:
-      type: string
-      description: Header containing the access token
-      default: "Authorization"
-    tokenPrefix:
-      type: string
-      description: Token prefix (e.g., Bearer)
-      default: "Bearer "
-    introspectionEndpoint:
-      type: string
-      description: Token introspection endpoint URL
-      required: true
-    clientId:
-      type: string
-      description: Client ID for introspection
-      required: true
-    clientSecret:
-      type: string
-      description: Client secret for introspection
-      required: true
-    cacheTokens:
-      type: boolean
-      description: Enable token caching
-      default: true
-    cacheTimeout:
-      type: integer
-      description: Cache timeout in seconds
-      default: 300
-    requiredScopes:
-      type: array
-      description: Required OAuth2 scopes
-      items:
-        type: string
-      default: []
-enforcement:
-  type: "request"
-  stage: "pre"', 'https://github.com/wso2/policy-hub/tree/main/storage/oauth2-validation/1.0.0', '{"algorithm": "sha256", "value": "dummy-checksum-oauth2-1.0.0"}'),
-
--- Response Caching Policy Versions
-('response-caching', '1.0.0', false, 'Response Caching Policy', 'Community', 'Caches API responses to improve performance and reduce backend load', '["performance", "caching"]', '["cache", "response", "performance"]', 'response-caching/1.0.0/assets/icon.svg', 'response-caching/1.0.0/assets/banner.png', '["apim-4.5+", "apim-4.4+"]', '2024-03-10',
-'name: response-caching
-version: 1.0.0
-description: Basic response caching policy
-configuration:
-  properties:
-    cacheTimeout:
-      type: integer
-      description: Cache timeout in seconds
-      default: 300
-      minimum: 60
-      maximum: 3600
-    cacheKey:
-      type: string
-      description: Cache key pattern
-      default: "{method}:{path}:{query}"
-    cacheMethods:
-      type: array
-      description: HTTP methods to cache
-      items:
-        type: string
-      default: ["GET"]
-    cacheStatusCodes:
-      type: array
-      description: Status codes to cache
-      items:
-        type: integer
-      default: [200, 201, 203, 300, 301]
-    ignoreHeaders:
-      type: array
-      description: Headers to ignore in cache key
-      items:
-        type: string
-      default: ["User-Agent", "Accept-Encoding"]
-enforcement:
-  type: "response"
-  stage: "post"', 'https://github.com/community/policy-hub/tree/main/storage/response-caching/1.0.0', '{"algorithm": "sha256", "value": "dummy-checksum-response-cache-1.0.0"}'),
-
-('response-caching', '1.1.0', true, 'Response Caching Policy', 'Community', 'Enhanced response caching with conditional caching and cache invalidation', '["performance", "caching"]', '["cache", "response", "performance", "invalidation"]', 'response-caching/1.1.0/assets/icon.svg', 'response-caching/1.1.0/assets/banner.png', '["apim-4.5+", "apim-4.4+"]', '2024-06-25',
-'name: response-caching
-version: 1.1.0
-description: Enhanced caching with invalidation support
-configuration:
-  properties:
-    cacheTimeout:
-      type: integer
-      description: Cache timeout in seconds
-      default: 300
-      minimum: 60
-      maximum: 3600
-    cacheKey:
-      type: string
-      description: Cache key pattern
-      default: "{method}:{path}:{query}"
-    cacheMethods:
-      type: array
-      description: HTTP methods to cache
-      items:
-        type: string
-      default: ["GET"]
-    cacheStatusCodes:
-      type: array
-      description: Status codes to cache
-      items:
-        type: integer
-      default: [200, 201, 203, 300, 301]
-    ignoreHeaders:
-      type: array
-      description: Headers to ignore in cache key
-      items:
-        type: string
-      default: ["User-Agent", "Accept-Encoding"]
-    conditionalCaching:
-      type: object
-      description: Conditional caching settings
-      properties:
-        enabled:
-          type: boolean
-          default: false
-        conditions:
-          type: array
-          items:
-            type: string
-    invalidationRules:
-      type: array
-      description: Cache invalidation rules
-      items:
-        type: object
-        properties:
-          method:
-            type: string
-          pattern:
-            type: string
-      default: []
-enforcement:
-  type: "response"
-  stage: "post"', 'https://github.com/community/policy-hub/tree/main/storage/response-caching/1.1.0', '{"algorithm": "sha256", "value": "dummy-checksum-response-cache-1.1.0"}'),
-
--- IP Filtering Policy Versions  
-('ip-filtering', '1.0.0', true, 'IP Filtering Policy', 'WSO2', 'Allows or blocks requests based on client IP addresses with support for CIDR notation', '["security", "access-control"]', '["ip", "filter", "whitelist", "blacklist", "cidr"]', 'ip-filtering/1.0.0/assets/icon.svg', 'ip-filtering/1.0.0/assets/banner.png', '["apim-4.5+", "apim-4.4+"]', '2024-02-28',
-'name: ip-filtering
-version: 1.0.0
-description: IP-based access control policy
-configuration:
-  properties:
-    filterType:
-      type: string
-      description: Type of IP filtering
-      enum: ["allow", "deny"]
-      default: "allow"
-    ipList:
-      type: array
-      description: List of IP addresses or CIDR blocks
-      items:
-        type: string
-      default: []
-    allowPrivateIPs:
-      type: boolean
-      description: Allow private IP ranges
-      default: true
-    trustProxy:
-      type: boolean
-      description: Trust X-Forwarded-For header
-      default: false
-    proxyHeaders:
-      type: array
-      description: Headers to check for real IP
-      items:
-        type: string
-      default: ["X-Forwarded-For", "X-Real-IP"]
-    defaultAction:
-      type: string
-      description: Default action for unmatched IPs
-      enum: ["allow", "deny"]
-      default: "deny"
-enforcement:
-  type: "request"
-  stage: "pre"', 'https://github.com/wso2/policy-hub/tree/main/storage/ip-filtering/1.0.0', '{"algorithm": "sha256", "value": "dummy-checksum-ip-filter-1.0.0"}'),
-
--- API Key Authentication Policy Versions
-('api-key-auth', '1.0.0', false, 'API Key Authentication Policy', 'WSO2', 'Validates API keys for simple authentication mechanism', '["security", "authentication"]', '["api-key", "auth", "simple"]', 'api-key-auth/1.0.0/assets/icon.svg', 'api-key-auth/1.0.0/assets/banner.png', '["apim-4.5+", "apim-4.4+", "apim-4.3+"]', '2024-01-10',
-'name: api-key-auth
-version: 1.0.0
-description: Basic API key authentication
-configuration:
-  properties:
-    keyLocation:
-      type: string
-      description: Location of API key
-      enum: ["header", "query", "cookie"]
-      default: "header"
-    keyName:
-      type: string
-      description: Name of the key parameter
-      default: "X-API-Key"
-    validKeys:
-      type: array
-      description: List of valid API keys
-      items:
-        type: string
-      default: []
-    keyPrefix:
-      type: string
-      description: Expected key prefix
-      default: ""
-    caseSensitive:
-      type: boolean
-      description: Case sensitive key matching
-      default: true
-enforcement:
-  type: "request"
-  stage: "pre"', 'https://github.com/wso2/policy-hub/tree/main/storage/api-key-auth/1.0.0', '{"algorithm": "sha256", "value": "dummy-checksum-api-key-1.0.0"}'),
-
-('api-key-auth', '2.0.0', true, 'API Key Authentication Policy', 'WSO2', 'Advanced API key authentication with key management and rotation support', '["security", "authentication"]', '["api-key", "auth", "rotation", "management"]', 'api-key-auth/2.0.0/assets/icon.svg', 'api-key-auth/2.0.0/assets/banner.png', '["apim-4.5+"]', '2024-05-15',
-'name: api-key-auth
-version: 2.0.0
-description: Advanced API key authentication with key management
-configuration:
-  properties:
-    keyLocation:
-      type: string
-      description: Location of API key
-      enum: ["header", "query", "cookie"]
-      default: "header"
-    keyName:
-      type: string
-      description: Name of the key parameter
-      default: "X-API-Key"
-    keySource:
-      type: string
-      description: Source of valid keys
-      enum: ["static", "database", "external"]
-      default: "static"
-    validKeys:
-      type: array
-      description: List of valid API keys (for static source)
-      items:
-        type: string
-      default: []
-    keyPrefix:
-      type: string
-      description: Expected key prefix
-      default: ""
-    caseSensitive:
-      type: boolean
-      description: Case sensitive key matching
-      default: true
-    keyRotation:
-      type: object
-      description: Key rotation settings
-      properties:
-        enabled:
-          type: boolean
-          default: false
-        rotationPeriod:
-          type: integer
-          default: 86400
-    rateLimitPerKey:
-      type: object
-      description: Per-key rate limiting
-      properties:
-        enabled:
-          type: boolean
-          default: false
-        requestsPerMinute:
-          type: integer
-          default: 100
-enforcement:
-  type: "request"
-  stage: "pre"', 'https://github.com/wso2/policy-hub/tree/main/storage/api-key-auth/2.0.0', '{"algorithm": "sha256", "value": "dummy-checksum-api-key-2.0.0"}'),
-
--- Header Validation Policy Versions
-('header-validation', '1.0.0', false, 'Header Validation Policy', 'WSO2', 'Validates HTTP headers in API requests for security and compliance', '["security", "validation"]', '["headers", "validation", "security"]', 'header-validation/1.0.0/assets/icon.svg', 'header-validation/1.0.0/assets/banner.png', '["apim-4.5+", "apim-4.4+"]', '2024-01-20',
-'name: header-validation
-version: 1.0.0
-description: Basic header validation policy
-configuration:
-  properties:
-    requiredHeaders:
-      type: array
-      description: List of required headers
-      items:
-        type: string
-      default: []
-    forbiddenHeaders:
-      type: array
-      description: List of forbidden headers
-      items:
-        type: string
-      default: []
-    headerValidations:
-      type: array
-      description: Custom header validation rules
-      items:
-        type: object
-        properties:
-          name:
-            type: string
-          pattern:
-            type: string
-          required:
-            type: boolean
-      default: []
-enforcement:
-  type: "request"
-  stage: "pre"', 'https://github.com/wso2/policy-hub/tree/main/storage/header-validation/1.0.0', '{"algorithm": "sha256", "value": "dummy-checksum-header-validation-1.0.0"}'),
-
-('header-validation', '1.1.0', false, 'Header Validation Policy', 'WSO2', 'Enhanced header validation with regex patterns and case sensitivity', '["security", "validation"]', '["headers", "validation", "security", "regex"]', 'header-validation/1.1.0/assets/icon.svg', 'header-validation/1.1.0/assets/banner.png', '["apim-4.5+", "apim-4.4+"]', '2024-04-10',
-'name: header-validation
-version: 1.1.0
-description: Enhanced header validation with regex
-configuration:
-  properties:
-    requiredHeaders:
-      type: array
-      description: List of required headers
-      items:
-        type: string
-      default: []
-    forbiddenHeaders:
-      type: array
-      description: List of forbidden headers
-      items:
-        type: string
-      default: []
-    headerValidations:
-      type: array
-      description: Custom header validation rules
-      items:
-        type: object
-        properties:
-          name:
-            type: string
-          pattern:
-            type: string
-          required:
-            type: boolean
-          caseSensitive:
-            type: boolean
-            default: true
-      default: []
-    allowEmptyValues:
-      type: boolean
-      description: Allow empty header values
-      default: false
-enforcement:
-  type: "request"
-  stage: "pre"', 'https://github.com/wso2/policy-hub/tree/main/storage/header-validation/1.1.0', '{"algorithm": "sha256", "value": "dummy-checksum-header-validation-1.1.0"}'),
-
-('header-validation', '2.0.0', false, 'Header Validation Policy', 'WSO2', 'Advanced header validation with custom scripts and transformations', '["security", "validation", "transformation"]', '["headers", "validation", "security", "script", "transform"]', 'header-validation/2.0.0/assets/icon.svg', 'header-validation/2.0.0/assets/banner.png', '["apim-4.5+"]', '2024-08-15',
-'name: header-validation
-version: 2.0.0
-description: Advanced header validation with scripts
-configuration:
-  properties:
-    requiredHeaders:
-      type: array
-      description: List of required headers
-      items:
-        type: string
-      default: []
-    forbiddenHeaders:
-      type: array
-      description: List of forbidden headers
-      items:
-        type: string
-      default: []
-    headerValidations:
-      type: array
-      description: Custom header validation rules
-      items:
-        type: object
-        properties:
-          name:
-            type: string
-          pattern:
-            type: string
-          required:
-            type: boolean
-          caseSensitive:
-            type: boolean
-            default: true
-          script:
-            type: string
-            description: Custom validation script
-      default: []
-    allowEmptyValues:
-      type: boolean
-      description: Allow empty header values
-      default: false
-    transformations:
-      type: array
-      description: Header transformation rules
-      items:
-        type: object
-        properties:
-          name:
-            type: string
-          action:
-            type: string
-            enum: ["add", "remove", "modify"]
-          value:
-            type: string
-      default: []
-enforcement:
-  type: "request"
-  stage: "pre"', 'https://github.com/wso2/policy-hub/tree/main/storage/header-validation/2.0.0', '{"algorithm": "sha256", "value": "dummy-checksum-header-validation-2.0.0"}'),
-
-('header-validation', '2.1.0', false, 'Header Validation Policy', 'WSO2', 'Header validation with performance optimizations and caching', '["security", "validation", "performance"]', '["headers", "validation", "security", "cache", "performance"]', 'header-validation/2.1.0/assets/icon.svg', 'header-validation/2.1.0/assets/banner.png', '["apim-4.5+"]', '2024-11-20',
-'name: header-validation
-version: 2.1.0
-description: Header validation with caching
-configuration:
-  properties:
-    requiredHeaders:
-      type: array
-      description: List of required headers
-      items:
-        type: string
-      default: []
-    forbiddenHeaders:
-      type: array
-      description: List of forbidden headers
-      items:
-        type: string
-      default: []
-    headerValidations:
-      type: array
-      description: Custom header validation rules
-      items:
-        type: object
-        properties:
-          name:
-            type: string
-          pattern:
-            type: string
-          required:
-            type: boolean
-          caseSensitive:
-            type: boolean
-            default: true
-          script:
-            type: string
-            description: Custom validation script
-      default: []
-    allowEmptyValues:
-      type: boolean
-      description: Allow empty header values
-      default: false
-    transformations:
-      type: array
-      description: Header transformation rules
-      items:
-        type: object
-        properties:
-          name:
-            type: string
-          action:
-            type: string
-            enum: ["add", "remove", "modify"]
-          value:
-            type: string
-      default: []
-    caching:
-      type: boolean
-      description: Enable validation result caching
-      default: true
-enforcement:
-  type: "request"
-  stage: "pre"', 'https://github.com/wso2/policy-hub/tree/main/storage/header-validation/2.1.0', '{"algorithm": "sha256", "value": "dummy-checksum-header-validation-2.1.0"}'),
-
-('header-validation', '3.0.0', true, 'Header Validation Policy', 'WSO2', 'AI-powered header validation with anomaly detection', '["security", "validation", "ai"]', '["headers", "validation", "security", "ai", "anomaly"]', 'header-validation/3.0.0/assets/icon.svg', 'header-validation/3.0.0/assets/banner.png', '["apim-4.5+"]', '2025-02-10',
-'name: header-validation
-version: 3.0.0
-description: AI-powered header validation
-configuration:
-  properties:
-    requiredHeaders:
-      type: array
-      description: List of required headers
-      items:
-        type: string
-      default: []
-    forbiddenHeaders:
-      type: array
-      description: List of forbidden headers
-      items:
-        type: string
-      default: []
-    headerValidations:
-      type: array
-      description: Custom header validation rules
-      items:
-        type: object
-        properties:
-          name:
-            type: string
-          pattern:
-            type: string
-          required:
-            type: boolean
-          caseSensitive:
-            type: boolean
-            default: true
-          script:
-            type: string
-            description: Custom validation script
-      default: []
-    allowEmptyValues:
-      type: boolean
-      description: Allow empty header values
-      default: false
-    transformations:
-      type: array
-      description: Header transformation rules
-      items:
-        type: object
-        properties:
-          name:
-            type: string
-          action:
-            type: string
-            enum: ["add", "remove", "modify"]
-          value:
-            type: string
-      default: []
-    caching:
-      type: boolean
-      description: Enable validation result caching
-      default: true
-    aiAnomalyDetection:
-      type: boolean
-      description: Enable AI-based anomaly detection
-      default: true
-enforcement:
-  type: "request"
-  stage: "pre"', 'https://github.com/wso2/policy-hub/tree/main/storage/header-validation/3.0.0', '{"algorithm": "sha256", "value": "dummy-checksum-header-validation-3.0.0"}');
-
--- Insert policy documentation
-INSERT INTO policy_docs (policy_version_id, page, content_url) VALUES
--- Rate Limiting 1.0.0 docs
-((SELECT id FROM policy_version WHERE policy_name = 'rate-limiting' AND version = '1.0.0'), 'overview',
-'# Rate Limiting Policy 1.0.0
-
-## Overview
-The Rate Limiting Policy controls the number of requests that can be made to an API within a specified time window. This helps prevent API abuse and ensures fair usage among consumers.
-
-## Key Features
-- Configurable request limits per time window
-- Multiple time units (second, minute, hour, day)
-- Different key types for rate limiting (IP, user, API, application)
-- Real-time request counting
-
-## Use Cases
-- Protecting APIs from abuse
-- Ensuring fair usage among API consumers
-- Managing traffic during peak loads'),
-
-((SELECT id FROM policy_version WHERE policy_name = 'rate-limiting' AND version = '1.0.0'), 'configuration',
-'# Configuration Guide
-
-## Basic Configuration
-```yaml
-requestCount: 100
-timeUnit: "minute"
-keyType: "ip"
-```
-
-## Advanced Examples
-### Per-User Rate Limiting
-```yaml
-requestCount: 1000
-timeUnit: "hour"
-keyType: "user"
-```
-
-### API-Level Rate Limiting
-```yaml
-requestCount: 50
-timeUnit: "second"
-keyType: "api"
-```'),
-
--- Rate Limiting 1.1.0 docs
-((SELECT id FROM policy_version WHERE policy_name = 'rate-limiting' AND version = '1.1.0'), 'overview',
-'# Rate Limiting Policy 1.1.0
-
-## Overview
-Enhanced version of the Rate Limiting Policy with burst capacity support and improved error handling.
-
-## New Features in 1.1.0
-- **Burst Capacity**: Allow temporary spikes above the normal limit
-- **Improved Error Handling**: Better error messages and status codes
-- **Enhanced Metrics**: More detailed monitoring capabilities
-
-## Key Features
-- All features from 1.0.0
-- Configurable burst capacity
-- Better error responses
-- Enhanced monitoring and metrics
-
-## Migration from 1.0.0
-The 1.1.0 version is backward compatible with 1.0.0 configurations. Simply add the `burstCapacity` parameter to enable burst handling.'),
-
--- Rate Limiting 1.2.0 docs
-((SELECT id FROM policy_version WHERE policy_name = 'rate-limiting' AND version = '1.2.0'), 'overview',
-'# Rate Limiting Policy 1.2.0
-
-## Overview
-Performance-optimized version with additional key types and custom expressions.
-
-## New Features in 1.2.0
-- **Custom Key Expressions**: Support for custom key extraction logic
-- **Performance Improvements**: Optimized rate limiting algorithms
-- **Additional Key Types**: Support for custom keys
-
-## Key Features
-- All features from 1.1.0
-- Custom key expressions
-- Better performance
-- Enhanced flexibility
-
-## Migration from 1.1.0
-Add `customKeyExpression` for advanced key extraction.'),
-
--- Rate Limiting 1.3.0 docs
-((SELECT id FROM policy_version WHERE policy_name = 'rate-limiting' AND version = '1.3.0'), 'overview',
-'# Rate Limiting Policy 1.3.0
-
-## Overview
-Distributed caching support for high-availability deployments.
-
-## New Features in 1.3.0
-- **Distributed Caching**: Support for distributed rate limiting state
-- **High Availability**: Better support for clustered deployments
-- **Scalability Improvements**: Enhanced performance in large-scale environments
-
-## Key Features
-- All features from 1.2.0
-- Distributed caching
-- High availability
-- Scalability
-
-## Migration from 1.2.0
-Enable `distributedCache` for clustered deployments.'),
-
--- Rate Limiting 2.0.0 docs
-((SELECT id FROM policy_version WHERE policy_name = 'rate-limiting' AND version = '2.0.0'), 'overview',
-'# Rate Limiting Policy 2.0.0
-
-## Overview
-Major update with advanced algorithms and built-in analytics.
-
-## New Features in 2.0.0
-- **Advanced Algorithms**: New rate limiting algorithms
-- **Built-in Analytics**: Real-time analytics and monitoring
-- **Enhanced Configuration**: More flexible configuration options
-
-## Key Features
-- Advanced rate limiting algorithms
-- Real-time analytics
-- Enhanced monitoring
-- Flexible configuration
-
-## Migration from 1.3.0
-Review configuration for new analytics settings.'),
-
--- Rate Limiting 2.1.0 docs
-((SELECT id FROM policy_version WHERE policy_name = 'rate-limiting' AND version = '2.1.0'), 'overview',
-'# Rate Limiting Policy 2.1.0
-
-## Overview
-Enhanced analytics with reporting capabilities.
-
-## New Features in 2.1.0
-- **Reporting**: Configurable reporting intervals
-- **Enhanced Analytics**: More detailed analytics data
-- **Dashboard Integration**: Better integration with monitoring dashboards
-
-## Key Features
-- All features from 2.0.0
-- Configurable reporting
-- Enhanced analytics
-- Dashboard integration
-
-## Migration from 2.0.0
-Configure reporting settings as needed.'),
-
--- Rate Limiting 3.0.0 docs
-((SELECT id FROM policy_version WHERE policy_name = 'rate-limiting' AND version = '3.0.0'), 'overview',
-'# Rate Limiting Policy 3.0.0
-
-## Overview
-Next-generation rate limiting with AI-powered predictions.
-
-## New Features in 3.0.0
-- **AI Predictions**: Machine learning-based rate limit predictions
-- **Predictive Scaling**: Automatic adjustment based on patterns
-- **Smart Throttling**: Intelligent throttling decisions
-
-## Key Features
-- AI-powered predictions
-- Predictive scaling
-- Smart throttling
-- Advanced analytics
-
-## Migration from 2.1.0
-Enable `aiPrediction` for AI features.'),
-
--- JWT Authentication 1.0.0 docs
-((SELECT id FROM policy_version WHERE policy_name = 'jwt-authentication' AND version = '1.0.0'), 'overview',
-'# JWT Authentication Policy 1.0.0
-
-## Overview
-The JWT Authentication Policy validates JSON Web Tokens (JWT) to authenticate API requests. It supports various signing algorithms and configurable validation parameters.
-
-## Key Features
-- JWT token validation
-- Configurable signing algorithms (RS256, HS256, ES256)
-- Issuer and audience validation
-- Flexible header configuration
-
-## Security Considerations
-- Always use HTTPS in production
-- Regularly rotate signing keys
-- Set appropriate token expiration times
-- Validate issuer and audience claims'),
-
--- JWT Authentication 2.2.0 docs
-((SELECT id FROM policy_version WHERE policy_name = 'jwt-authentication' AND version = '2.2.0'), 'overview',
-'# JWT Authentication Policy 2.2.0
-
-## Overview
-Enhanced JWT validation with advanced security features including replay attack protection.
-
-## New Features in 2.2.0
-- **Replay Attack Protection**: Prevent token replay attacks
-- **Token Blacklisting**: Support for token blacklists
-- **Enhanced Security**: Additional security measures
-
-## Key Features
-- All features from 2.1.0
-- Replay attack protection
-- Token blacklisting
-- Advanced security features
-
-## Migration from 2.1.0
-Enable security features for enhanced protection.'),
-
--- JWT Authentication 3.0.0 docs
-((SELECT id FROM policy_version WHERE policy_name = 'jwt-authentication' AND version = '3.0.0'), 'overview',
-'# JWT Authentication Policy 3.0.0
-
-## Overview
-Next-generation JWT validation with AI-powered threat detection.
-
-## New Features in 3.0.0
-- **AI Threat Detection**: Machine learning-based threat detection
-- **Predictive Security**: Predict and prevent JWT-based attacks
-- **Adaptive Validation**: Self-learning validation rules
-
-## Key Features
-- All features from 2.2.0
-- AI-based threat detection
-- Predictive security
-- Adaptive validation
-
-## Migration from 2.2.0
-Enable AI features for advanced threat protection.'),
-
--- CORS Policy 1.2.0 docs
-((SELECT id FROM policy_version WHERE policy_name = 'cors-policy' AND version = '1.2.0'), 'overview',
-'# CORS Policy 1.2.0
-
-## Overview
-The CORS Policy manages Cross-Origin Resource Sharing headers to enable secure cross-origin requests to your APIs.
-
-## New Features in 1.2.0
-- **Dynamic Origin Validation**: Use regex patterns for origin validation
-- **Wildcard Support**: Enhanced wildcard matching for origins
-- **Performance Improvements**: Optimized header processing
-
-## Key Features
-- Configurable allowed origins, methods, and headers
-- Credentials support
-- Preflight request handling
-- Dynamic origin validation with regex patterns
-
-## Best Practices
-- Avoid using "*" for origins in production
-- Be specific about allowed methods and headers
-- Test CORS configuration thoroughly'),
-
--- API Throttling 2.0.0 docs
-((SELECT id FROM policy_version WHERE policy_name = 'api-throttling' AND version = '2.0.0'), 'overview',
-'# API Throttling Policy 2.0.0
-
-## Overview
-Next-generation throttling policy with machine learning capabilities for adaptive rate limiting.
-
-## Key Features
-- ML-based adaptive throttling
-- Multiple throttling algorithms
-- Custom key extraction
-- Burst capacity management
-- Real-time adjustment based on traffic patterns
-
-## ML-Adaptive Throttling
-The ML-adaptive mode automatically adjusts rate limits based on:
-- Historical traffic patterns
-- Current system load
-- Error rates and response times
-- User behavior analysis'),
-
--- Header Validation 1.0.0 docs
-((SELECT id FROM policy_version WHERE policy_name = 'header-validation' AND version = '1.0.0'), 'overview',
-'# Header Validation Policy 1.0.0
-
-## Overview
-The Header Validation Policy validates HTTP headers in API requests to ensure security and compliance.
-
-## Key Features
-- Required header validation
-- Forbidden header blocking
-- Custom validation rules
-- Pattern-based validation
-
-## Use Cases
-- Enforce API security standards
-- Validate required headers
-- Block malicious headers
-- Ensure compliance with regulations'),
-
--- Header Validation 1.1.0 docs
-((SELECT id FROM policy_version WHERE policy_name = 'header-validation' AND version = '1.1.0'), 'overview',
-'# Header Validation Policy 1.1.0
-
-## Overview
-Enhanced header validation with regex patterns and case sensitivity options.
-
-## New Features in 1.1.0
-- **Regex Patterns**: Support for regular expression validation
-- **Case Sensitivity**: Configurable case sensitivity
-- **Empty Value Handling**: Options for empty header values
-
-## Key Features
-- All features from 1.0.0
-- Regex pattern validation
-- Case sensitivity control
-- Empty value policies
-
-## Migration from 1.0.0
-Add regex patterns to existing validations for enhanced security.'),
-
--- Header Validation 2.0.0 docs
-((SELECT id FROM policy_version WHERE policy_name = 'header-validation' AND version = '2.0.0'), 'overview',
-'# Header Validation Policy 2.0.0
-
-## Overview
-Advanced header validation with custom scripts and transformation capabilities.
-
-## New Features in 2.0.0
-- **Custom Scripts**: JavaScript-based validation logic
-- **Header Transformations**: Modify headers during validation
-- **Advanced Rules**: Complex validation scenarios
-
-## Key Features
-- All features from 1.1.0
-- Custom validation scripts
-- Header transformation
-- Advanced validation rules
-
-## Migration from 1.1.0
-Migrate simple patterns to scripts for complex validations.'),
-
--- Header Validation 2.1.0 docs
-((SELECT id FROM policy_version WHERE policy_name = 'header-validation' AND version = '2.1.0'), 'overview',
-'# Header Validation Policy 2.1.0
-
-## Overview
-Performance-optimized header validation with caching support.
-
-## New Features in 2.1.0
-- **Validation Caching**: Cache validation results for performance
-- **Optimized Processing**: Faster header processing
-- **Memory Efficiency**: Reduced memory usage
-
-## Key Features
-- All features from 2.0.0
-- Validation result caching
-- Performance optimizations
-- Memory efficiency
-
-## Migration from 2.0.0
-Enable caching for better performance in high-traffic scenarios.'),
-
--- Header Validation 3.0.0 docs
-((SELECT id FROM policy_version WHERE policy_name = 'header-validation' AND version = '3.0.0'), 'overview',
-'# Header Validation Policy 3.0.0
-
-## Overview
-AI-powered header validation with anomaly detection capabilities.
-
-## New Features in 3.0.0
-- **AI Anomaly Detection**: Machine learning-based anomaly detection
-- **Predictive Validation**: Predict and prevent malicious headers
-- **Adaptive Rules**: Self-learning validation rules
-
-## Key Features
-- All features from 2.1.0
-- AI-based anomaly detection
-- Predictive validation
-- Adaptive rule learning
-
-## Migration from 2.1.0
-Enable AI features for advanced threat detection.');
+-- Anthropic 1.0
+('anthropic', '1.0', TRUE, 'Anthropic', 'WSO2', 'Anthropic''s Claude models through the Messages API.',
+ 'hosted', 'anthropic', 'https://api.anthropic.com', '{"header":"x-api-key","type":"apiKey"}', '{"logoUrl":"https://raw.githubusercontent.com/wso2/api-platform/main/llm-provider-specs/anthropic/icon.png","openapiSpecUrl":"https://raw.githubusercontent.com/wso2/api-platform/main/llm-provider-specs/anthropic/openapi.yaml"}', 'validated', '2026-11-17T13:13:47Z',
+ decode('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', 'base64')),
+
+-- AWS Bedrock 1.0
+('awsbedrock', '1.0', TRUE, 'AWS Bedrock', 'WSO2', 'Models hosted on Amazon Bedrock through the Converse and InvokeModel APIs.',
+ 'hosted', 'bedrock', NULL, '{"header":"Authorization","type":"apiKey","valuePrefix":"Bearer "}', '{"logoUrl":"https://raw.githubusercontent.com/wso2/api-platform/main/llm-provider-specs/awsbedrock/icon.png","openapiSpecUrl":"https://raw.githubusercontent.com/wso2/api-platform/main/llm-provider-specs/awsbedrock/openapi.yaml"}', 'validated', '2026-11-17T13:13:47Z',
+ decode('iVBORw0KGgoAAAANSUhEUgAABAAAAAQACAYAAAB/HSuDAAAACXBIWXMAAAsTAAALEwEAmpwYAAAgAElEQVR4nOzdCZgcdZ34/wmXCuuFqAuoq3itt4Kuv13J9MzkzhzdPT01V/dc3ZNOJiGEXATCMUlIyB0yXmsUggYBiaLu4v51l91V12NXXVdcdT3xAg8WXASBZOpbNZ//0x1mmHv6qK5vHe/X83weH1lF8q1i2M871dVVVQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAANAslZJzWrPDFyeyanFL1jJaV6kliaz5zqa0PFf3XxsAAAAAACiDsVLe2LLS3mWstL5rZJUyVloydZRlrLS+35JV+1tXDr9N918zAAAAAAAoUHxA3tWy0r7XWGXLMzPd8j9pspa0Zq2vtPWb83X/GgAAAAAAwAzaM/LSlpX2bS2rrJGWCct/0REgN5+O98vLdP+aAAAAAADAGJnXMmB1Jwash3OL//gpLwKoJ42stcUw5HTdv0IAAAAAAEItMSBvbVllfa1lwJaxcTQCWGKssO5rz5rv1v1rBQAAAAAgdBqycnZiwN6WGLCGJyz/FYsAym5doY4k18rzdP/aAQAAAAAIhcQa1ZAYsH4x7eJfwQjw9McCftu60urWfQYAAAAAAARW0xq5IDFgH0ustqUlN3MFgDkjgFViBMjP59pWyit1nwkAAAAAAIERGZQzmgesdYnV1uO55X90tEeAFeopY4XaZhhylu4zAgAAAADA1+Jr5OLEauub4xf/ikSAlSU/CZD74981suZf6z4rAAAAAAB8x8jK85vX2EPNaywrsWb65d9LEaA1q0Zas+pYbI28SPfZAQAAAADgC80DqjGx2nogv/iPH89HgPzHAn7X2s9LAgEAAAAAmFHzgFyUWGN/fsri77cIkPtYQL/1r0ZaXq/7TAEAAAAA8IxsVs5sXmOti6+xnmiebfn3WQRo7T/1ksCla+VZus8YAAAAAACtEpfJ/Phl1vebL7NlbMqIAC1eiwAr8iHgJ21ZtUD3WQMAAAAA4Lr6AXlh/DL7SPNl1siE5T+oEWCFGmntV8c6snKe7rMHAAAAAMAFMi9+mdUdX2P977SLf6AjQD4E/MHot7K5c9B9JQAAAAAAqIjYGnld/DL7n5vX2pKfuQJAIRFgtR8jQP4lgV9uy8gbdF8TAAAAAAAcY6yX58TX2tvil1knx5Z/j0cAw5UIoMzWFWoPLwkEAAAAAPhe/DJVF7/M+lF8rS2j49kIsMr9CPD0xwJ+amTUIt3XCgAAAACAosWvkPNjl9vH4pfbkp9xAYAIMF0EyH8s4LjRJy/Wfe0AAAAAAJjT4KCcFrvcysYvtx4bW/6JAEVEAPV/xgprXe4cdV9LAAAAAACmFV0nb4+vtf5jyuIf1ggwVwCYIQLkp9/6Snv/8Jt0X1MAAAAAAMYs2ijnxC6398TWWdasyz8RoKgIkH9JYL8aSqXkHN3XGAAAAAAQctErVGNsnfWr2DpbchPPDRHAuScBTr0k8P7WfrVE97UGAAAAAIRQ/Xq5MHq5fffo4j8hAKwrPgAQAWaPAG25f81Y9xgr5ULd1x4AAAAAEAKRQTkjdoW1LrrO+tPk5Z8IULkI0DY6/erRNl4SCAAAAACopOYr5D3RK6zvxa6wJT8zBAAiQKUjQP5pgK+1poffrPueAAAAAAAESHSdvCB6hT0UXWfZY8u/1yLAmvBFgLaMUrmXBBqr5c903yMAAAAAAJ9r2mAZTeush6Ys/hWOAFMCABFg+ghwKgT8vG2FWqb7XgEAAAAA+FDjenlN9Ar7n6LrbcnPbAEgaBFgwIcR4NTHAu5p65WX6753AAAAAAA+YAzKWdH11pboeuvk2PJPBCghAlhaIkBbRv0x95JAw5DTdd9LAAAAAACPiq5TNdErrB9OWfyJAP6KALmnAfqt/2pdYb5L9z0FAAAAAPCQxsvlpU3r7WPRDdbIrMv/0wHATxEg4YUIsFJPBBh9SWBTWp6r+x4DAAAAAGgl85rWW91NG6xHohtsGRsiQHAiQP5pAPWb9n7VovtuAwAAAABo0LhJ3tq0wfp60wZbcjMhABABvBsBVpQWAUZfEmhk5RW67z0AAAAAgAty3xnftME+0LTeUqPLf6giwGrr2y2rrWTzGus7YYwAbf3qcV4SCAAAAAABF92oGps2WL9s2mhLfiYFAG0R4PLKR4D4GuuJ+Bpry+jiGxmUM5rXWOsSa6zHwxcBcu8HsL7TnjXfrfueBAAAAAA4qGmzXNC00T4+tviPn3BEgHuMy6d/9L1pjVyQWGN/spAI0BKwCNCaUXZrWh1JJuV57t+VAAAAAADH5H6Xu2mDta5xg/X4tMt/ECPA+N/1v8x6sHmNShRyVs0DqrF5tfWrsEWAfAhIq9+29lndlb8jAQAAAACOa9gsFzdstL7VtMmW/MwWAIIWAdZYqnmNPZR730FRZ5aVs5tX23ua11hW2CJAWyb/ksDPtfXIKyt3VwIAAAAAHBNdJy9o3GQPNWyyrMZNtuSm1AgQ9WEEiK+1vhq/XN5czhkaq+XtzWus/5jzfQABjABtafVkW0ZtMww5y7m7EgAAAADgqIaNqrFxo/XA6OI/fgoKAH6OAJdZj+Ze6jc4KKc5cZa5P0/zGivbPGA95nQEMLweAXJPA6St7xpp86+dOEsAAAAAgENim+TVjZvsLzRunrr4hyQCHI+vkpdU4mzjWTk/MWAfKzsCrPJfBGjLqJHWjDrW1SUvqsTZAgAAAAAKlM3KmY2brS2Nm6wT+eV/dMISAdZaP41frha5cdbxAVWfWG39InwRIB8CfsdLAgEAAABAk+Ubpbphs/WDCYu/2xFgfWERIOZwBIhdbpmxy+09S9fKs9w889xLAhMD9rbm1dZw+CKAJe0Z61+NtLzezTMHAAAAgNBavF7ObbjSPtKw2RppmGn5D3IEWGt/sfky+Uud1yAxIG9tHrC+rjUCzBUAKhYB1FO5lwS6HV8AAAAAIERkXv0mq7v+Suvhhittyc/mUxOICLBurghg/T6+LvcYusyr8gSZ1zJgdScGrEfCFwEsaU+rH7f3qzrdVwEAAAAAAmXZVfK6+s32v4wt/uMn8BHAGomts4/F1njzRXTGavnzyS8J9F0E6C8xAmTUSHtGHevIynm6rwMAAAAA+JqxXp5Tv8XeVr/ZGp52+Q98BLC+G1snvvgquuYBVdu82vpR+CJA/mmAP7T1W1nvPJ0BAAAAAD6yfIuqr7/S+kXDFlvyM1sACFwEsJ6MrrO3GYNyVpXPgk3uJYGJAetk6CLAqX//pbaMvEH3dQAAAAAAX1iyVc6v32Ifqx9d/AsNAAGJANEr7HuaN8pfVPlYbI28LrHa/hc/RYA2pyJAWpntfcr1b2gAAAAAAN8YHJTT6q+SbP2V1mO55X9KAAh8BLB+E19nGVWBceolgc2rrYfDFgHy06d+2tqnFuq+CgAAAADgKUu3yDuWX2V/o/6qEanfkptTAaBiEWCThyLAOktFr7CHmjbLc6sCyMjIuYnV9pGW1dZI6CJAOhcCrONGn7xY93UAAAAAAK0WbZRz6q+y9yy/yrbyy//ohCYCWN9uukLeWRUCxoBEWgasH84ZAAIYAdr61P+1pa11uadcdF8HAAAAAHBd/VViLL/K/s2ExT8kEaBpvfVo0xXWqrAthD098uyWAXtHYsAaLi8CWJ6NAO0zPQmQCwFp60sdPfKXuq8DEASGIaevistLMrGTb+hrMt/d16QW5iYTVY25Gf33uf9b7j+T+8/m/ju6/7oBAABCpf4quaj+Kvv/m3Hxr0AEaKx0BNhQeARousK+ffkm+fOqEGsbkDckVllfCmMEaE+r4fa02pGLIbqvA+B1a5fKs3rjwxdnmob70jG1NxM1j6ej6pvpqPlQJqaklMn9d3N/jvyfK/fnbBru64+Zl/D3JAAAgIMuycqZy66Sq5ddbT+1/OoRqc9NmCLAeusnjRvUIt3XwWMvCexrWWU9UlYEWOnHCJD/toCf8JJAYKL+xhOvSketrnRMfSgTVd9Lx0xV6qJfdBjI/W/l/zfVkb4mq7uv+cRFus8DAADAl+qvlvnLr7a/n1v8x084IoB1MrrB3h4Z5HeXptORlfNaBuyPtgxYI2GLAKdeEqg+nkrJS3RfB0AHw5DnZKJqeTqq3p+JqvvdWvYLjwLq55mY+kA6ruqzDXK27vMCAADwtPqr5IXLrraHll1l25OX/zBEgMb11pebNsobdV8HP0iskvmJAesHWiPACj0RoC2tHuUlgQjTY/35z+nHzGOZmPm47iW/4ImaT6Wj5j25pwNSi+Qc3ecIAADgITJv+VbpXXa1/fDyrdMv/kGOAI3rrYcaNlpduXPQfSX8ZOlaeZYxYF2fGLBOhC0CPP2VgV9tTQ+/Wfd1ACqhNzr8lnRUvS8TMx/VvsyX+2RA1Pxj7smAvvjw23SfKwAAgFbLr5U3LN9qfym/+I8fJyLAFv0RoGnWCGCNNG60P2Ksl3N1Xwc/a14pr21ZZf9zGCNAW58y29Nqd0OWx43hf4MROSMdt9ozUfV13Ut7Bec/MlGrM/dr1X3eAAAArjHWy3OWbbVvWHq1PTxl+Q9DBNhgfa9xk7xH93UIksSAlWoZsB7ybQTIlPgkwKmPBdzfnlFLdV8DoBS5R+QzcfPyTEz9wgMLujsTNX+Zjpnr+HgAAAAIvOVXS+2ya+wfLrtmRJZtPTWVjwC2JyJA40brqcaN9jZjUM7SfR2CKLpOXtAyYA8lVll22CLA03NPsl9epvs6AIUwDDmrP2Zm01Hzt9oXck2TjpkPp6PmltwLDnVfDwAAAEct2SrnL7vGvjO/+I8fv0SAzWW/E+Bz0S3ySt3XIQyM1XJpyyrr+6GMAH3qjx291mpeEgivyt2bmabhvkzM/LXuBdwrk46aD6Rjw2n+vgUAAAEg85Ztle5l19iPTFn+QxABGjZZv63fZHXrvgphk83KmcaAtS6xyvpT6CLAqZcEfru113yX7usAjJduMt8Z8M/4lzdR9e2+mHmp7usEAABQkqXXyjuWXWt/Y8bFP8ARoGGTZTVssg83bZbn6r4OYdY8IBe1DNhfCGUE6FWqo1cdSKX4nDH06onKCzJRdUsmZo5oX7I9P/kzunWgXl6o+7oBAAAUpGFQzl52jb1n2TW2WnbtiOQnRBGgYbP1X/VXyl/pvg54RvOAamxZZT0wOQIYQY8AfZZ09KrftPepFt3XAOGUjqv63CPu+hdrf006Zv4+E7cM3dcPAABgVku3SnzJNfYDS0cX//FTYARY7tMI0LDJ+mPjldZlhiGn674OmP4lgYkB+4OJlZYdugjQl//Xu41uuVD3dUA4JJfK89JR8zbdi7TfJx0178ga8nzd1xMAAGCC+q1y4ZJr7E/mFv/xE5YI0LDJvie6QV6u+zpgbvE1cnHLKutbYYwAHb3qyc5eK/fWcSIVKiYTM/8qHVM/1b08B2XSMfNX/VFzvu7rCgAAUBUZlDOWXCubl15nP7H0uonLf8kRYKuPIsAm6/7lm/gOdj/et8Yqa3NilfVE6CLAqacB/rOzx7xE93VA8KRj5oZ0zFS6l+agTe5M01Fzk+7rCwAAQmzxdXLJkuvsb+UX//ETighgmfWb7aFFG3nBmp8ZK+XClpX2p8qKAHMFAK9GgF5lt/eqI8mkPE/3dYD/9fTIs3Mvr9O9KAd90jHzE6lF/HMHAAC4qP4qeeHS6+wPLbnWtqcs/2GIAJutLzdtlDfqvg5wTvMqlUissh4MWwR4OgQ80N6n4rqvAfwr3SQXZGLqv3Qvx6GZqLqvPy4v033dAQBACCy9VlJLrrd/v/T6GRZ/j0WAggJAgRGg/krr4YYrrb6qKpmn+zrAecm18rzEKvu9iVWWpS0C9OuJAE9/LODv29Nyge7rAH9Jx4ffnImZv9a+FIdsct+s0Bsdfovu6w8AAAJq2aC8bvH19j8vuX5ERic8EcAaqd9iH23YIOfpvg6ovPiAvKtllfXtUEaAXvVwR69q1H0N4A99MTOSiZmP6l6GwzrpqPnHdJOq1X0fAACAALkkK2cuvl62LLnOPjF++Q9LBFi+xfpJ/VVqoe7rAHcNDsppxoCVbVlpPeZmBGhzMgKkS4sAHX1qpL3PWq/7GsDb+pvVkkzMfEr3Ehz2ScfMk/0xFdV9PwAAgABYNCh1i6+3fzzd4h/0CLB8i/VU/RZrqzEoZ+m+DtCnbUBe3rLS/kz4IkD+j1+u+/zhTZmoauyLmyczcSX58cAiHOqJmsPpqIrpvi8AAIBPLRqUlyy+3r5tyeCIjE2YIsAW+/P1V8lFuq8DvCOxUkVbVlq/DlcEUFZ7D19xiYn6YmpZOmYOp0eXfyKAJyYdNc1cmNF9fwAAAF+ReYsHpXvx9fbDE5b/0EQA+3f1W6Rb91WANzVk5Wxjpb2tZZVlhiUCtPepR4w+ebHus4c39EbNv0nHzSdyy//oEAE89iRATC3WfZ8AAAAfWLhD3rLoevtri6db/IuJANf5LwIsv8q2lm+x37dwizxf93WA9yVWyTtaVlrf9HIEaHf2SYCP6j5z6NcbH744HTcfG7/8EwG8OObj6SbznbrvFwAA4FENg3L2okF726Jt9vDibSOSCwChigBb7O8sv0rerfs6wK8vCVSPBT0CtPcqO9knb9R95tAn3SQX9DWbD6SbleSHCODtiZq/yzbIK3TfNwAAwGMWbZfGRYP2L/OL//jxSgS4pnIRYNnV9uPLrpZ1hiGn674O8K/2NXKBscr6ZOAjQJ/6iO6zhh7pJnluulndN7b8EwF8MemY+m7u2um+fwAAgAcsHZSXLR60Pz1l8Q9JBFh2lX13/Va5UPd1QHAYA6q+Jat+EdgI0Kv+uHStPEv3OcNtMi/dbH52yvJPBPDFpGPm3+euoe67CAAAaBIZlDMWb5crFm2zH1+8fZblP7ARwP7F8q1Sr/s6IMAvCcyqvS0rlRmUCDD+KYC2PrVM9xnDXZlm8+oZl38igC8mHTW36r6PAACABosH5a8WbbP/K7/4j58KR4ClnogAtrl8q703974D3dcBwZcYGH6rsdL6elkRYIX3IkB7r9qu+2zhnp6EWtDXbFqlBAAigIcmalp9TWqh7vsJAAC4ZOEeef7C7fb7F2637UXbRyQ34YoA9lfrr5Y3674OCOFLArPWKmOlejQwEaDX+jvd5wp3ZDvkvL5m83d9CSW5IQL4e9Ix8/d9Bl/nCQBAKF7yt3CH/cDo4j9+gh4Bll5tP5p7yV9uEdN9HRBe7Rl5qZFVx7RGgIxDEaDX+pbu84Q7ehPmJ0eXfyJAMCYdNT+r+74CAAAVUnuDvHrRDvsLi3aMyNjMFQG2BSUC2CNLt9rHFg3KS3RfB2BUIqsWt6xUP/N1BOhTP9V9jqi83sRwevLyTwQIyESH+3XfXwAAwEGXHJEzF+6QdQu3209MWP4DEAGWFRQB7J8uu1oW6b4OwHSM9fIcY6XaZmTVSX9GAPVr3WeIysrG5fy+hPnoTAGACOD3MR/rj8vLdN9nAADAAQu3S2TRdvt/pl38gx4Bttonll4j1/M1ZfADY6W80cha/+a/CEAACLq+FvPu2ZZ/v0aAdMz8VTpq/lMmpt6bjpmb+2NmNhO12jJRtTwdV/XpuNV+6o+ZV6aj6v2ZmHlvJmb+Wv/CXoGziJp3677PAABAGSKDct6CG+xbF+6wRxbeMMfy72YEuN7NCCB9uq8DUByZZ6y0MsZK9Qf/RAACQJD1JlS0r0VJfvwcAaKmlYmpb6Vjam8mrpamm+S5pZ5Jcqk8Lx8JYupAJqq+nY6atu4F3onpj6mos3cPAACoPJF5C3ZI94Id9v/mFv/xE7YIsOQa6dB9OYBSGBk511ipjhgr1Yj3IwABIKgMQ87qTaifjgUAf0aAH6Sj5pZMo7y0kh+RSMfMdemo+qruJb6cScfUz3t65NmVOicAAOCwul3yxgU77C9PXvwDGwHmeCkgAQB+Z6xSdS0r1Y+9HQEIAEHV02JeOWH590kESMfMk5mo+nA6Puz6V71mGoffmo6po+moaepe6EuaqHml22cGAACK9P8OynMW7LR3LdhpDy/cOfPyH7YIQABAEOR+R27CSwI9FwEIAEGU+374noT5x2kDgGcjgPlEJqZu6q6XC3WfX7ZBXpGOqvdlouZT2pf64s7wsVVxvi0HAADPqtsltQt32j/KL/7jhwhAAECgGKvlNUbW+ifvRQACQBD1JNTB3hYluSk5AjS7FwHSUfOe3NJd5TG5GJGJmcf89RSAOqj73AAAwCQLB+WCuhvsu6Ys/gVGgEUhiAAEAASPzDOyVo+RVf/b6pkIQAAImmRczu81zKdGA4CnI0BU/SQdU4urPK4/phpyn7H3RwAwn8q910D3mQEAgNzvAh6X0+t2ymV1O+0/Ltg5IgtKDABhiAAEAARVbI28qCWrbmnNqhH9EYAAEDQ9hjrcayjJj5cjQFTdkm2Qs6t8IvfNA+mYebtPngI4rPu8AAAIvbqdcnHdTvubC3aNyNgQAWaMAAQABF1L1rqi7CcB+suNAASAIOmKyYt6DPPJsQDgUARIOxEBxhZU84l01Oqq8ql0bHiF198NkI6ZT2Yb5DzdZwUAQCj9zV557oKd9uG6nbY1Yfl3MwJs918EIAAg6Iys1Tnn+wAqHgEIAEHSY5jXTFj+PRYB0lHzgf7G4TdV+VxvfPjiTNT8nccjwLW6zwkAgNCp2ymNdTvtX027+BMBZo0ABACEIgAU8lLAikYAAkBQGIac1WuYv502AHghAsTU/X3NJy6qCoj+xhOvyr3DwLMBIGo+lPsWEt3nBABAKER2yyvrbrQ/t+DGEcnPXAFAYwRY7NEIQABAaAJAmRGgrawIQAAIil7D6pxx+dccAfri6j9zX01YFTA9hvx5Oqa+q3vZn3mslO4zAgAg0CKDckbdLllXd6P9p7rR5T+IEWCw8hFgyfUEAIQoAGiKAK0EgMDoNcwv9rbOEQB0RICY+kkQl/9Ruc/ap6Pqxx79GMAXdZ8PAACBVbNL3lN3o/293OI/fogApUUAAgBCFwA0RAACQDDkHq3vbTVH8gHAQxGgL27+Jt0sf1EVgvNPx8zf6174p4450tt88rW6zwcAgEBZfFDOrdttf7juRnukbvfE5Z8IUEAEIAAgpKYNAC5HAAJAMPS0ql09o8t/IQHAjQgQNx/LJIbfWhUSK+Lmu3Jv39e/9E+ZXbrPBgCAwKjbLUbtjfZD+cV/dG4MZwRY4nAEIAAgtAHAxQhAAAiGnlb101wA8FQEiFvJqpDJf0Wg/oV/4kTV/VVVMk/32QAA4GuRG+U1tTfKP9XtlmcWfyKAoxGAAIBQBwCXIkBrPwHA73oM85LR5d8rEaAvrm6tCql01LxD+9I/aXJfW6j7XAAA8KXIoDy7do9sr9ktJ08t/6NDBHA6AhAAUBX2AOBCBCAA+F93q9o9OQA4HgEShUeAvmb149WG/FlVSPVE5QWZmPqF7qV//KSjarfucwEAwHdq9kqkdo/8sHaPSG7qcuNGBNgZzghAAEDQGasKCAAVjgAEAP/raVXfny4AaIsACbW4KuQyUdXosY8BfE/3mQAA4Bt1u+SlNbvlWO1uGRld/okAlYsAo98MQABAKALAqgICQCERYEVpEYAA4G/JpLysp01JfjwQAXoT5id1n4lXpGPmP3jqYwBRebnuMwEAwNtE5tXuk+6aPfLI5MXftxFgh38iAAEA4QgAtuiMAAQAf+sxhleMBQDdEaDZfKoneuKVus/EKzKNJ16TjpkndS/+o9MXHc7oPhMAADyrdre8rXav/HvtXpH8zBIAghcBbLVwm31SdwQgACA8AUBfBCAA+FtPm3nXhACgMQL0JtQ+3efhNZmY+oDuxX900jHzE7rPAwAAz2kYlLNr98q2mr0yPLb8VzgCLPBQBFi4w/72gu3yroXb7R/N+STAtkpHAAIAwhQA9EQAAoC/9bSZD04JABoiQG/CPJlukgt0n4fX9DeeeFU6Zirdy/+pMR/UfR4AAHhK9X5pjOyRX9ZMXvzDEAG2239cuEPWGcfl9NxZ5ANAIR8HqGgEIAAg+AGgZUIAcD8CEAD8K90pfzHt8q8hAvQm1M26z8OrMlHzTv3L/6nJNsgrdJ8HAADazT8gL6/ZJ5+p2SeSW/5HJywRYOF2+84lO+X88WcyFgC0RgACAMIRAHRGAAKAf/W0Wu2zBoC2OQKAkxHAOPlG3efhVf0x8xLdi//o9Mcs/rkKAAivyKCcUbNX1tXsk8fzy//ohCYC2PcvuEGWTnc2EwKAWxGAAIAQBwBdEaB1BQHAr7ra1f5SAoDTEaA3ob6h+yy8Lh1T39e9/OcnynsaAAAhVbdXLq7ZK9+csPg7HQF2ezQC7LDNhTvsoUX75ZyZzmdKANASAQgACHMAcCcCEAD8q7vN/EJ3+xwBwJUIYF6h+yy8Lh0zr/XEiwCj5ud1nwUAAK5auEeeH9knQ5F9Ys24/Ps4AiycMwLY/1a7Q9405zlNFwBcjwAEAIQgAAw8EwB0RACDAOBb3W3mb3MBQGcE6E2YdrchF+o+C6/raz5xUSZmjugOALwIEAAQKpED0lG9X35Xs19kbEITAeyHF+2U3iqReYWc1YwBwNUIQABA+AKA2xGAAOBPnZ3ywu52K7/8uxoBWqZEgK/pPgu/yMTUf+sPAEp6ovIC3ZhbYIAAACAASURBVGcBAEBF1e6TV1fvky9E9ouMji8jwK4SIsAN9siCnfaxpbvkxcWc2awBwLUIQABASAKAxghAAPCnZOvwxacCgN4I0JdQN+o+C79IR9X7PfExgKbhd+g+CwAAKuKSI3Jm9X7ZUr1fToxf/sMSARbstH+ycJcsKOXs5gwAbkQAAgDCFACcigBzBYBJEYAA4E9dbar5mQCgLwJ0J9Qy3WfhF5m4Zehe/nPT16Tius8CAADHRfZLTfV++WHkgEh+pgkA+iPASGUiwE77qbobZKsxKGeVen4LbyggAFQ6AhAAELYAoCECEAD8qbvdWj9TAHAtAiRMK2vI83WfhV9kGuWlnngCIGZu0H0WAAA45tIheXFkv3wssl9Gxpb/EEWAup325xfslovKPcd8ALihgABQyQhAAEAYA4DLEYAA4E/dberAxADgfgToMdT9us/Bb9Ix8/e6A0Amqg7qPgcAAMonMq/6oHRX75eHpyz+YYgAO+3fLdgp3U4dZy4A5L41oKAIsL1CEYAAgLAGABcjAAHAn7o71EenBgB3I0BPi/kF3efgN+mo+qruAJCOmh/VfQ4AAJTl0gPyuuqD8i/VB2dZ/OeIADU+jQB1u2w795K/xYNyrpNnOhoAtEYAAgDCHABcigAEAH/qbrfu6e6YLgC4GAFa1Pt1n4Pf5JZvDwSAe3SfAwAAJbnkiJxdfVB2Vx8QM7f8j44jEWCf9yNA3S77vxbcKO+qxNmODwDlRIDF5UQAAgDCHgBciAAEAH/q7rC+lg8AWiMAnyUvViZqXqc7AGSi6uu6zwEAgKJVH5Tl1Qfl5+MX/7BEgNob7SfrdsuWyKCcUanznRwAXI0ATweAhQQAhCEArJ4jAFQ4AhAA/Km7w7pvLAAUEgHaKhEBhtO6z8Fv0lFzrQcCwH26zwEAgILNPyTnzz8ox6oPTb/4ezIC7HEuAtTusu9ZuEdeUelzni4AuB0BCAAIuubRAKAxAhAA/Km7Q/3PhACgIQL0tFjtus/Bb9Kx4bTuAJCOqh/qPgcAAOY2KKdVH5Js9UF5LL/8j47HIkBthSJA7W77wbpd0uLWcc8UANyMAAQAhCEAJAoNABWKAAQAf0p1qJ9NCQAuR4BuQzXpPge/yUStNu0BIKZ+rvscAACY1d8cknfOPyT/OWHxD00EsFXdbnv/ov1yjptnPlsAcCsCLNxGAEA4AoDOCEAA8KeudvXLrukCgFsRIPcUQKtaovsc/CbdpJq0B4Co+YDucwAAYFq5pXf+Idlz6UGx5h8SyU3IIsB/RvbKO3Wc/cKdswcANyIAAQBhCgDORQCrqAhAAPCnrnb1kxkDgFsRIKGius/BbzzyBMBPdZ8DAABTvOeQNF56k/x6/k0i+Xk6AIQiAuyWR+t2y7rBQTlN1/nnA8DO2QNApSMAAQBhCwCORoCVhUUAAoA/dXVY9+UCgM4I0GdYKd3n4DeeeAdATH1H9zkAADBm/nvlVZfeJP8wtviPnxBEgJo9crxul7xU93UYCwAaIwABAGEMAG5HgBYCgC+lOq2vjwYAXRGgxzBX6T4Hv/HCtwCko+qrus8BAIAq47icXn1Yrqw+JE9Ou/wHPQLslp9EdsvCKo+YEAA0RQACAMIaANyMAC1ZAoAfdXVY/9zV+UwA0BIBDPMq3efgN+mYea3uAJCJmv+o+xwAACF36ZC8eP5h+WL1YZH8zBYACokAB/0TAWp2y8naPbI9MijPrvKQKQFAQwQgACDomtfMHADcigAEAH9KdVj35AOAQxGgp5QIYKiP6D4Hv0nH1FHtASBmflr3OQAAQqx2SF5dfZP8amz5D1EEqNkj/1q7V15f5UHTBoBCIsAO5yIAAQChCABrZg4AbkQAAoA/dXWqu8YCgK4IYKgv6z4Hv8lE1Vd0B4B01LxN9zkAAELqPYflFZGb5FeRycu/lyLAfucjQM0eeah2r3RVicyr8qgFMwUAFyMAAQChCQBr5ggAFYwABAB/6upUhycEAA0RoLvV/J3uc/CbTNT8nfYAEFMHdJ8DACCElg7JsyJD8s3c8j86gY8Ae2SkZo98ZPFBObfK43IBYMFMAcClCEAAQKgCgKYIQADwp1SntX5KACgkArQ7GwG6YvIi3WfhF6vi8hLdy39u+uPmGt1nAQAIoerDsi8yJJKfMESAvfK9mn3yniqfGA0AOiMAAQChCwAaIgABwJ+6kyo+bQBwOQJ0Gyqu+yz8Ih1VCd3Lf/4JgLiq130WAICQqT4sr40clpNjASDIEWCvPBXZK9uMQTmrykcW7HomAOiKAAQABF0xAaBSEYAA4E/J5PDFMwYAFyNAd6sa0n0WfpGJqffqXv5Pzck36D4LAEDI1ByWO2qGRHJTTASYX2AEqPZIBIjslc9Fdssrq3woHwB2PRMAdEQAAgBCGQAqFAGMGSIAAcCfMoacO2sAcCkCdLeq/9Z9Fn6Riar79C//5ki2Qc7WfRYAgBCZ/wF5ec1hMUcDQBAjQGSfPBjZIy1VPjYWAHYVEAAqFAEIAAhtAHAxAhAA/KurQz2mPwKYI12GvEL3WXhdf+OJV+WWb+0BIMqLGwEALqsZkg01731m+Q9SBKjeJ1ZknwwtHZLnVfnchACgKQIQABDqAOBUBJj1owC2tKwkAPhVV6f1tTkDgAsRoLvVvFr3WXhdJmZerX35z38DgPlF3WcBAAiZmvfKv+YDQMAiQPU++c/aA3JJVUBMCQAaIgABAGEIAM2zBQAXIkDLSosA4FOpTnVTV7KAAFDhCNDdpn6g+yy8LhNT/617+X969ug+CwBAiAwOymm1Q/Kn2tEAUMkIcKj8CBApJALsk8ci+2StcVxOrwqQaQOAyxGAAIBQBIDLbNEZAQgA/pVMWh35AOCBCNBjmIEJ4E7rjw6/3QOLf376mvjWBgCAi2qH5NW55X90iokAFflmgDIjQPUB+eTf7JULqgJoxgBQSASYKwAUGAEIAAhNANAYAQgA/pVKyWtSowFAewQwb9N9Hl6Vjpq36V78xz4C0BTM/58FAOBRtUPyN+MDgI8jwM+rD8ryqgCbNQC4FAEIAAhVANAUAQgAfibzkp3qEXcigJojAphWyjjxGt0n4jW9UXl5Omqauhf//ETNX+o+DwBAyESGZOnkAOCbCHDqM/9m9X7Zfclg8L9CZ84A4EIEIAAgdAFAQwRIEAB8LdlpfT4XADwRAVrVB3Wfh9eko2pI++L/TAA4rvs8AAAhUzckjdMFAD9EgPkH5SuR/fLmqpBYcGMBAaDCEYAAgFAGAJcjAAHA31Kd1qbRAFBUBOhwPgJ0t5on+jpPXKT7TLwiGzvx6kzUPKF98R8b8zLdZwIACGEAqHvf9AHAqxFg/gF5tPqArKsalNOqQiQfAG4sIABUMAIQABDaAOBiBCAA+FsyKa8fHwB0R4CeVvPvdJ+JV2Ri5t/pX/qfmZ7oiVfqPhMAQEgDQLERIKIpAsw/KMf/er+8pCqExgKAxghAAEDYA4AbEYAA4H/JTvXjaQOArgjQruqrQq6vSS3UvfCPn3RMfUf3mQAAQh4A5owAQxojwEH5UfVBqa0KsbrxAUBTBCAAINQBwKUIkFhFAPC7VKc6OONTAG5FgAkfBVD3G4b8WVVIpZvkuemo+pnHAsAO3ecCAAihyQHAcxHgoJjzD8mepUPyrKqQywWAuvEBQEMEIACgKuwBwIUIQADwv2RS1UwOALojQE+r+YmqkPLS1/6NTn/MvET3uQAAQmi6AOCVCDD/oNxbfVheq/uMvBYAdEYAAgBCEQDWzhEAnIoABIDAikTkjFRS/cFrEaDLsHqqQiYTs3p0L/tTx3ww95WRus8GABBCMwUAnRHg0oPy++qD0qn7bLwcAHRFAAIAQhMANEYAAkAwpFLqvdMFgHIiQHe5EaDVfKLXGH5LVUikm4bfkY6af9K/8E+aqDqo+2wAACFV9wFpXDBDAJgpAtRUKgIckpH5N8mxBe+TF+k+Fz8EAB0RYOENBACEKABoigAEgGDo7Bx+Syo1fQDQGQG6W83fpDvlL6oCrj8uL0tHzQe0L/vTTF/TyTfqPh8AQJgDwPtFtEeAQ/Ld6pvkr3Wfh98CQNERYGe5EYAAgJAFgAIjQMLBCEAACI5UyvqGJyNAm/pBxpBzqwKqKyYvSsfUD3Uv+tNNOmZ+Uff5AABCbHwA0BgBHooMyhm6z8KvAcDdCEAAQAgDgMsRgAAQHMmk1Z8PAN6MAP/e2SkvrAqYbIOcl46pb2biSvIT89b0xyz+OQoA8EAA0BgB5t8kD+o+B98EgN3TBwD3IgABAMEPAPHpAoCLEYAAEBy5r95LJtXjHo4AP0gm5WVVAZE15BW53/lPjy7/HosA6Zj58NqlfKsRAMArAUBTBJh/mABQVADQGgEIAAhHANAZAQgAwZJMqveNBYBCIkCnOxFg7OsB29TPeztO+v4bd9Lx4Tf3xcwHcsv/6HguAkTVPt3nBAAIuUWTA8AcEaC2nAhwePoIQAAoIQBoiwAEAIQnAOiIAPkAsJoAECRtbfLyZFKd9HQEaDUf622zjCqfSjdbXX0x80/jl3/PRYCoeaK7Xi7UfVYAgJDLBYCFkwOAyxGAAFBiANhdQABwPAIQABBszZdPDADxUgJA2U8CEACCJpVSH5oQANyKAO1FPQkgPa3qiGHIWVU+0dMjz043q6F0s5L8TBMAPBQBbtJ9XgAAPB0ARkRnBCAAFKbuRpkaAFyPAAQAhCAAXD4xALgfAQgAQdPTI69MJpXphwjQ3aa+k2o3313lcZm4WtTXrH48tvx7OQJEzaeycTlf95kBADAuAOiLAASAYgKAiN4IQABASAKA1ghAAAiiZFLdPCUAeDQC9LSZI92t5rGODjmvymNyi3Rf3Dw2ZfH3dgTgd/8BAB4KAB8YDQB6IkA1AaDIAKAxAhAAEKYA4FYEIACEQmenXJRKqWH/RIB8CHiku9W8NmvI872w+Pcm1IG+ZvOJvsQsy7/XIgC/+w8A8GQAKCAC1FUoAhAASgkAlY8ABACE0ZQAoCUCEACCKplUe6YNAJ6OALmPBZiPdreq7el2ucDtM0sbJ1/fm1Af7Gs2T+QW//Hjkwiwy+0zAwCgsABQTgR4b+kRgABQmJrdkwOAhghAAEAYA4DrEYAAEFTZrJydSqlf+jEC5ENAq2l3t6mv9hhmNpWScyp1Tp2d8sI+w8z2JdRX+xLmyOTF3y8RIB0zf5VaVLlzAgCgpACwaHwA0BABqocIAIUGgNo9kwOAyxGAAICwBgBXIwABIMiSSat1xgDggwgwLgY82WOY93Yb5pYuw7w0EpEzSj0Tw5Dn9Bnmpb0Jc0tvi3lvX8Ic7mtRkp9Zln+vR4B0k2py9u4BAMChAKAzAhAAigsAjkWAXSVEAAIAwhwAXIsABICgSyate4MQAXpan5luwzzRbaj7ug3zeI+hbsg9JdBrWJ29raqxu1XV9iTUgm5DxXsNq6enxVzba6gDPS3mP/Qm1M96E6bVO7rwTzc+jADpqHmP7vsMAIBZA4CuCEAAKD4AaIsABACEPQC4EgEIAEHX0SF/mUyqk0GLAOOnd/wYc0zLM1NyBGj2UASImk/1N554le77DACAOQPATBFgQQUjQIQAUFIAmBoBRiofAQgACLiCAkDFIwABIAySSWtDKQHAnQjwTAAgApQUADbqvr8AACg4ALgdAQgApQcAtyNALQEAARfNBYB1BQSAikYAAkA4yLxk0voHIoCzESDtRAQob/n/x8FBOU333QUAwMwB4INTA8CiaT8KUJkIQAAoLwC4GQEIAAhNAFhXfABwLgIQAMKivV1emkqp31c8AowLAESACkaAqPm/2bicr/u+AgBg1gCwOBcANEYAAkD5AcCtCEAAQBgCQGw0AGiLAASAMOnsVstSKTVCBPB7BDBH+mOqQff9BABAQQFAZwSIvJcAUIiaPbMHADciAAEAYQkAeiMAASBsOrvU+2YNAIW8FJAIoDUCpGPqkO77CACAogLATBGg4G8GKDECEACKCAB7Zw8AlY4ABACEKQC4HgHWjEYAAkDYZLNyZjI1x1cDeikCtAU/AhTzUsB0zPyiYchZuu8jAACKDgA6IkANAcDRAFDJCEAAQNgCQDkRoLnkCEAACKNkUp7X2WV9jwjgrwiQjqofDtTLC3XfPwAAlBwA3I4ABIAiA4DGCEAAQBgDgPsRgAAQVqmUvKqzSz0Uqghg+DgCRM1HeptPvlb3fQMAQNkBwM0IQAAoIQA4FQFuLC4CEAAQ1gDgbgQgAIRZZ4/5nmRKnSQCeDwCRM0TK6Lm3+i+XwAAKMqiD0njkhkCgFsRgABQYgDQEAEIAAi66PqZA4B7EYAAEHadXaq5M6VMtyPAtAGACDA1AkRNq79Jtei+TwAAKC0A/O2I6IwABIAyAoDLEYAAgFAEgCtmDgDuRAACAIgAJUeARIUjQMy0MjErpfv+AACgvAAwSwRYVG4EeN/sEYAAUJjITAGgkG8GcCgCEAAQmgCgNQIQADAuAiSJAJ6JADHTSsetpO77AgAAZwKApghQSwAoOADUzBQAXIoAtTcSABCiAKAtAhAA8AwigMYIMGn5zzRbnbrvBwAAnA0AGiIAAaAwkX2nAoDOCEAAQOgCQCER4HKnIwABABN1dqloZ1I9WXYE6HQnAvQELQLEzOFMTDXrvg8AACjb0ukCgMsRgABQRADYdyoA6IoABACEMgC4HgEIAJgqlRp+WzKlfk0EcDsCmI9koqpG9/UHAMCxALB0ugDgYgQgABQZADRGAAJAcZZeJ5Gl10m2qNla+NTPNFc9M8uulvfoPodABABXIwABANNr65WXdyat+zwRAdpDEAHi6gd9zScu0n3dAQBwPADMFAEWuxABCAAlBABNEYAAUJyl19pHl143IlPm2omzbPJcU8BsPTXLZ5qrT82yq+z36j6HwAQAtyIAAQCzMAz5s86U9XdEgMpGgL64+Y89UXmB7usNAIDzAeBDpwJASRHgA+VHAAJAeQHAzQhAAHAoALgYAQgAxQeA6GwBwJUIQADA7AxDTu9Mqe2plLKCHAF6tUQAc6Qvrg7mzlj3dQYAoHIBQGcEIACUFgA0RAACgIMBwKUIQAAoLQDojQAEABQmlTLfnUyqnwUiArR6IQKYD/UlVIPu6woAgDsBQFcEIACUHgCcigC7C4sABACHA4ALEWDZVgJA0QFg/akAoC8CEABQuGRSnpdKqduIAOVGAPPzPYb8ue7rCQCAuwFARwR4HwGgrADgYgQgABRn6XXFB4ByIgABwMEAoDUCEABQvFTK6k4m1aNEgCIjQLP5RF+zmdV9/QAAcC0ALJscAJ6OAEvcigAEgPIDgEsRgABQnCW5AHD9HAGgwhGAAFBGANAWAQgAKI1hyLnJpBpKJpUd+gjQMncE6G027+k3TrxK93UDAMD1AKA1AhAAChLZP0cAcCECEACKDwBLcgFAYwQgAJQZANYXEAAcjwAEAJSns9O8JJWy/p0IMEMASKgf9yXUMt3XCQAArQFgWREfBXA0AhAACg8A++cIABWOAASA0gKAqxFg0vsACAAOBADXIwABAOUbHJTTkklrZSqlHiYCPB0BEuZjvYa5IZuVM3VfHwAAPBEAtEQAAkBxAUBjBCAAlB4AdEUAAoBDAaCQCLDOqQhAAIBzDEP+LJWyNqVS6vdzBQB3IoByPQL0JMw/9ibUzmyHnKf7egAAoD8AHJkYAFyPAO+zCQAFqB4fALREAAJAuQFARwQgADgYANyKAAQAVMDatfKsVMrKplLqgbBEgJ4W8+EeQ23r7JQX6j5/AAC8FQAmRYClbkUAAkBRASAyPgBoiAAEgPIDgPsRgADgaAAoMwLEC4kABABUOAR0dVmrkknrvqBGgB5D3Z971D+VknN0nzcAAJ4LAMtHA4CuCEAAKD0AuBwBCADOBAB3IwABwPEAUOkIQACAS7q7h9+UTKo9yU71SFkRoMMDEcAwT/Qa5vG+VrWwqkrm6T5bAAA8HQC0RoD3EwCKCQBFPwXgYAQgADgXAFyLAASA4gPAhgICQCUjAAEALjMMeU5Xp9WVTFr3JjuV6Z8IYFo9reor3a3D/cmkPE/3OQIA4KsAoC0CEACKDgC6IgABoDhLBmcPAK5EAAJAaQFAZwQgAECj3GPzqQ7VmEyqI8lO9WCX2xFgrgDQZj7SbZjHewwzm4zL+brPCwAAXwcAHRGAAFBaAKhIBCAAOB8ABmcPABWPAASA0gOArghAAICnvkrQfFcqaX1FdwToblNfTbWb7879Nek+FwAAghkA3IoABICCVB+YGgDKiQAlPQVAACgtABQSAa6rUAQgAJQXAHREAAIAPCaZVH+r/UmAVnVE9zkAAOB7DR+ZGgAciwAfLDACEAAKDwAHpgYAVyMAAaD0AKArAhAAig4ATZMDgNsRgAAADwaACe8D0BEBCAAAADgTAOo/PDUAuBoBCADFBQCdEYAAUF4A0BEBCAAlBQCtEYAAAI8GgHIiQHe5EYAAAACAcwFAawQgABQfAHRFAAJA+QHArQhAACg7AGiLAJcTAODdAKAtAhAAAABwNgDoiACnngIgAJQUAHREAAKAMwHAzQhAACgrAJQUAa4oMwIQAODxAKAjAnQRAAAAqEAA0BEBCAClBwC3IwABoCiLZgsAbkUAAkBRopumBgDXIwABAD4IAG5HgK52AgAAAI4HAC0RgABQXgBwMwIQAIoOAItnCwCDDnw94JwRgABQdADYODUAuBoBCADwSQBwMwIQAAAAqFAAKCgCfMjBCEAAKD8AuBUBCAAlBQC9EYAAUFIA0BkBCADwYgBITR8AUsUEgDIiAAEAAACHAkDDNAHA1QhAAKhYAKhABCAAFBsAtp0KAPoiAAGg5ACgKwIQAODVAKAxAhAAAABwKgB8ZER0RAACgMMBwJ0IQAAoJQBojABLCADlBQAdEYAAAC8HALciAAEAAIAKBoCPTB8AXIkABICCA0D1wTkCgFMRYO+MEYAAUGoA0BQBCAAOBAC3IwABAF4PABoiAAEAAACHA4C2CEAAKCoAaI4ABIByAoCGCEAAcCgAbCwgADgVAQgA8EMAcDkCEAAAAKhAANARARZ/kABQbADQGAEIAOUGgEIiwPXORQACgIMBwK0IsI4AAJ8EABcjAAEAAIAKBYCZ3gdQqQhAACgtAGiKAAQAJwKAixGAAOBwAHAjAhAA4KcA4FIEIAAAAOBQAGicHABciAAEAGcCgNsRIEIAcC4AuBQBCAAVCACVjgAEAPgtALgQAQgAAABUMgC4GAEIAOUFADcjAAHA4QDgQgRYch0BoBgNuQCwqYAAUEgEWF9YBCAAwOuSKfW3ybkCQIUjAAEAAAAHA4DrEWDcRwEIAIWZf0DurT4g9083kdzsn2P2lT/Vu6VR9zn4yaLtBQSACkcAAkDxAaAxFwB0RgACALwYALos0RkBCAAAADgVAG4+FQB0RQACAAIdALYXEAAqGAEIAKUFAK0RgAAArwaAQiJAsjIRgAAAAICTAUBjBFhCAEDQA4DGCEAAKD0AaIsABAB4OQB0lf4UQDkRgAAAAIADouMDgEsRYPL7AAgACEUA0BQBCADlBQAtEYAAAI8HAC0RgAAAAEAFAoCGCLDkQwQABDcALBofADREAAJA+QHA7QjQRACADwKAaxGAAAAAgLMBoGlyAHA5AhAAEKoA4HIEIAA4EwDcjABNVxAA4I8A4GoEIAAAAOBcAHA0AhwpLgIQABD0AFBSBBh0JgIQAJwLAG5FAAIA/BQAyokAXcVEAAIAAADOBgBdEYAAgDAEAF0RgABQQgDYPHMAcCMCEADgtwDgTgQgAAAA4HgAqHQEWDZNBFhKAEBIAoCWCEAAcDwAVDoCEADgNcnuuQNA5SMAAQAAAGcCwC0TA4DbEYAAgKBatGNqACgnAiwpJQIQAEoLABojAAEAngwA3XMHgMpGAAIAAADOBQCNEYAAgEAHgB1TA4CrEYAAUHoAcCoCbCguAhAA4NkAoDUCEAAAAHAkAERHA4CmCLD0CAEAAQ8AOiMAAaC8AKAhAhAA4OkAoC0CEAAAAHAsABQcAT7ifAQgACAUAUBXBCAAlB8AXI4ABAB4PgBoiQAEAAAAHA0AlY4Ay2eIAAQAhCYA6IgABABnAoCLEYAAAK/pmC4AFBIBUk5GAAIAAACOBwAdEWAZAQBhCgBuRwACgHMBwKUI0LSeAADvBYDO6QKAqxGAAAAAQNmiR6cGALcjAAEAoQsAbkYAAkBRGrZYnQ2zBYDNBQSAMiMAAQBeDQBaIwABAAAAhwLA0akBwM0IQABAKAOAaxGAAFB0ALjSFp0RgAAALwcAfRGAAAAAgCMBIJYLABojAAEAoQ0AhUSAbeVGAAJASQFAYwQgAMDrAUBPBCAAAADgWACIzRAAnIoAM34zwIcJAAiuBYUEgIpHAAJAOQFARwRoJADAiwGgZ2IAcDsCJAkAAAA4GwB0RYBlHyYAILgBYOENBQSAikYAAkDJAUBTBCAAwLMBQGMEIAAAAFCBAKAjAiwnACDgAUBvBCAAlBUANEQAAgA8HQA0RQACAAAAFQoAFY0ABACENADoiwAEgLIDgFMRYGNhEYAAAM8HAA0RgAAAAEAFA4CbEYAAgLAEAD0RgADgSABwMQIQAOCLANBTQABwMAIQAAAAcCgAxGcIAE5FgLm+GYAAgDAFALcjwCICgHMBwKUI0LiRAACfBAAXIwABAAAAB0SPqsb4rSOiMwIQABC2AOBmBCAAOBwAXIgABAD4KgAUEgG6yo8ABAAAABwLALbojAAEAIQxALgVAQgAJQSALXMEgApHAAIAfBcAXIgABAAAABwNADojAAEAIQ0ALkQAAkCJAUBjBCAAwGs6egsIAA5FAAIAAACuBYAyI8DNpUYAAgCCacHO2QOAGxGAAFBGANAUAQgA8GQA6C0gAFQwAhAAAABwVLHD+wAAIABJREFUQPOUAKAjAhAAEOAAsHP2AFBwBNheWgQgABRn2eQAoCECEADg2QCgMQIQAAAAcCgANE8JAM5GgMY5IwABAAEPABojAAGg+ABQPzkAuBwBCADwYgDoGA0AmiIAAQAAAAcDgN4IQABACAJABSPA4lkiAAGgtABQX2wAcDACEADg1QCgMwIQAAAAcDgA6IsABACEJABoiAAEAIcCgIsRgAAALwcAXRGAAAAAgFMB4KPPBICpEWDEhQhAAECIAoDLEYAAUJxlW2QsAFQsAmyaawgA8HYA0BEBCAAAADgZAOaKAEeLjwBNBUcAAgBCFgBcjAAEgFICwIjojAANBAD4IAC4HwEIAAAAOBsAdEUAAgACHAAWzBQAXIoAi7YTAIoOAFflAoC+CEAAgF8CQFERoLvcCEAAAADAkQCQGB8AdEQAAgACHgB0RgACQIkBwMEIUOz7AAgA8FMAcC8CEAAAAHAsAGiNAAQABDkA7DoVAHRFAAJAGQFAUwQgAMCTAaBv5gDgTgQgAAAA4GgA0BYBCAAISQDQEQEIAGUGAA0RgAAAzwYArRGAAAAAQNmaj00MAE5FgGgxEYAAgKAHAK0RgABQdgBwOQIQAODpAKAtAhAAAACoSABwPQIQABCGAOBUBNhRbAQgADgSAFyMAAQAeD4AaIkABAAAAJwJAB+bGgBcjQAEAIQlAGiJAAQAZwNA5SMAAQC+CACuRwACAAAAjgSAllwA0BkBCAAIUwBwPQIQABwLAC5FgIbNBAD4JAC4GgEIAAAAOBYAKh4BbpklAtxMAEDIAoCrEYAAUIxlV88RAKb5KIDTEYAAAF8FgL4CAoATEYAAAACAswFAWwQgACCMAcCtCEAAKD4AXD1HAHAqAuSXfQIAvK9trgDgRgQgAAAA4HwAcCoCFPP1gFECAAJqwa45AoAbEYAAUHQAWJ4LABojAAEAXtPWp/62fa4AUOkIQAAAAKAyAcD1CEAAQJADwI1zBIBKRwACQEkBQGcEIADAkwEgbYnWCEAAAACgfK0zBABXIwABAEEPAEVEgIVORwACQMkBQFcEIADAswHAqQjQU1wEIAAAAOBgADCOTR8AXIsABACEIQDoigAEgLICgI4IQACApwOArghAAAAAwLkAUFYEmDEAFBgBCAAIqLpiA0AlIgABoOwA4HYEqCcAwOsBQEcEIAAAAOBsANAWAQgACHAAqBsfAHREAAKAIwHAzQhAAIAvAoDbEYAAAACA8wFASwS4hQCAYAeAikSAuQLAaAQgADgWANyKAPVXEgDgkwDgZgQgAAAAUJkA4HoEIAAgBAFAWwQgALgfAMqMAAQA+CoAuBYBCAAAAFQsALgaAQgACEkA0BIBdhAAig4AW2cOAG5EAAIAvKYtM0cAcCUCEAAAAHAkALTOEABciwAEAARU3e6pAcD1CEAAKC0AaIwABAB4MgBk5ggAFY8ABAAAABwLADNGgI8VFwGaS4kABAAEOQDsnhoAXI0ABIDSA4BbEYAAgKAEgIpGAAIAAADOBIDbTgUAbRGAAICgBwCdEYAAUF4AqFAEmO0pAAIAPBsAtEYAAgAAAM4FAC0RYCQ/BACEIgDoigAEgPIDgMsRgAAATwcApyJAb7ERgAAAAICzAUBTBCAAIDQBQEcEIAA4EwBcjAAEAHg+AGiJAAQAAACcDwAaIkDsKAEAIQoAbkcAAoBzAcClCEAAgC8CgOsRgAAAAIAjAaBtcgAoMQIkSowAsaMWAQCBVLdbCg4AFYsABICiA8Cy2QKACxGAAAAvBoC26QKAqxGAAAAAgGMBQGcEIAAg2AFARGsEIACUFAB0RgACALwaAPRGAAIAAACOBgBdEYAAgOAHgApGgJ1zRQACQNEB4JpTAUBXBCAAwMsBQF8EIAAAAFC21tsnBgAdESBOAEAoAoCuCEAAKCkAFBIBrq5MBCAAwJMBoP+ZAFBOBCj16wHbCQAAADgUAD4+MQAUGwGKeSngdBGAAICgqskFgD3jA4COCEAAKDkAaIoAywkA8GoA0BgBCAAAADigYzQAaIwABAAEOQDU5gKA1ghAACgrAGiIAAQAeDoAaIoABAAAAMqUPSJntt1mH2gfDQCaIkD8o9bvqkTm6T4PwFEi82p2y9/lAoDeCEAAKDsAuBUB8gFgJPcRgBP1V9r35qahlNk8x2yceRpHZ0PxE5086+eYdacmNttc7sCsnTjx6WbNHLPavjdR4rSMzkABs3K2sQqbrHWvMdv0zzxto5OZOK0Z9cBMAcCtCEAAAACgDG23qZq226z/zi3/o6M5AvybcbO8Xve5AE6I3Civqd0j944u/+VGgAVlRQACgCMBwO0IMMNXBObnygJmsy2Ns82mmadpdDbOMRumTnTyrJ9jrjg1sdlm3cwTz83lBczaidM8eS4rYNbYkphrVk8/LaMzUMCsmjjGhLHEWFnAZC1pnW1WzDxto9M/x7gcAQgAAACUwPioXNhxu32s/ePWyPjl3xMR4Fbrqfit9rbckwm6zwkoxSVH5Mya3bKldo+cmLz864oAdQQA5wKAqxHALi8CbCYCEAF8EgH6CosABAAAAIqQW6o7brfWtd9uPd5xuy25ac+NxyLAqRcDWvclbpZ36j4zoBiRPXJpzR75Qe3e6Rd/XRGAAOBwACACzBkBomGPADMEACJAeRGAAAAAQIE6b1cLOz5u/c/o4j9+yooAs309YPkRQDUftYdSx+Qc3ecHzCZyk7ygdq8M1ewVO7/8j85cEWC3OxGAAFCcZdcWEACIAEQADRHACHkEIAAAADCHtjvl1Z132Mc777Clc5rl3/sRwJbmo9bP4kdVne6zBKZTvVsaI3vkwQmLv8ciAAGghABwbQEBIGwRYK4AQAQgAlQ4AhAAAACYgXFcntNxu72t4w7rRH75Hx3/RoCR+FH7mPEROVf32QI58/fLq2r2yudr9oqMjlcjAAGgxABQRASYMQAQAYgATkSAWT8KEJ4IQAAAAGAaHberxuTt1i+S4xd/P0eAW8fNUeu3saOqWfcZI7wig3JGzV5ZV7NP/lSzTyQ/XokABADnAwARoDIRYH1hEWDWAEAECF0EIAAAADBO153yus477c8n77QlP3ecmqBFgPipuafpZrlA95kjXKoPyDtq9sm3xhb/8ePhCEAAKM7iyQHgWgc+CkAEIAJ4JQLMFQA8HAEIAAAAVFVV5V6Sl7zT3pa8wzqZGl3+XYwArboiwFHr0dhHrWyVyDzd1wDBtmi/nBPZJ3sie8Wadvn3eAQgABQfAJZODgBEACIAEUB7BCAAAADCTWRe8i4rlbrT+m1u8R+dpFMR4OM+iAC32hK71f5C9FZ5pe7LgWCKHJBYzX55oGa/SH5mCwAViQAj5UeAnfZ+3efoxwBABPBRBJglABABghMBCAAAgNBKfULelrrT+krXJ2xJ5WZcAAhjBIjfaj0ZP2ptMY7L6bqvDYJh/iE5v3qfHIvsF8nNWADwYQSo2yVbdZ+nXwOAjghQUAAgAhABvBIB+t2LAAQAAEDodN4uL0zdaX+g607Lyi3/o0MEePppgKPWvyc+Km/SfZ3gY4NyWmS/XBbZJ4+NLv9TAoDPIkDdTunVfax+DgBEgGBEgHihEWBSACACeCgCEAAAAKEhMq/7E1Z39yesh8Yv/mGLAM2FRIBbLTN2q71n6ZA8S/dlg79cuk/eWr1f/j1y4JnFf8YIsM8/EaB2t7xN99n6PQD4OgLMFQCIAESAMiJAm5MRYK4AkCYAAABCIHWH+e7uu6xvdd9ly+h4JQK0OREBPuZ8BDj1NID9/fit8v90Xz943yWDcnZkv+ytPiAqv/yPTgAiQN0u+4+XHJEzdZ+x7wLAdVMDABGACFB0BFhDBHA2AhAAAAABljku53Z/Qg113aXs7russeV/tgiQDwBEgGfmqD0SP2ofabpZnqv7esKbIvulJrJffjxh8Xc7AuypYATYZR/Tfca+DQA+jwANlYgAswQAIgARoPIRgAAAAAigyBfljJ67rMu771KP9txlSW5OBQAHI8AdYYkAI6fmFvsX0aOyRPe1hXfUHZaXzj8gt8+4+AckAtTs5L4vKwAQAYgAcwUAIoCLEYAAAAAImL7jZqT7uPXfPcctGZsJEWBiACACFBgBjp6a2FH7Y7GPyYt0X2doJDJv/kHJVB+QP1QfFMmN2xGg1q0IsMu+L/fr1X3kvg8ARAAigFciwEBwI0AhLwVs61Mf0P3zAQAAR3Qflwt7jqs7eu9SI73jl38iwMQA4EAEiN5iPxS/Vdp1X3O4L3JA/rL6oHx5dPEfP4GKAKMBYKc06j7zwAQAIkBlIsCkAEAEcCMCWP6NAH1qj+6fDwAAlCV7RM7sPW6t6/2keqz3k5bklv/R8XoEaPdxBIjl5hb7Hxo+Jq/QfQ+g8nIvwas+KFvmH5CT0y3/gYwAu+zjus89cAGgkAhwTfAiQKkvBSQCEAGcjgAdaWu17p8PAACUrPdTaknvJ9WP+nKL//gpMQJ0eTEC3Ob5CPBY7BYZ4DHp4Lr0oETmH5IfVh8Syc8sASAoEaB2t/3zyAE5T/fZBzIAEAG8GwGu8FcESHghAqz0VwRoTata3T8fAAAoWv9xeVXfceszucV//BABNEWAUyHg35pultfrvjfgnP93UM6tPiQ3Vx+UkbHlP2ARoG7aCGA/Gtklb9Z9/oEOAG5FgFkCABGACBC+CKCGG7Jytu6fDwAAFMw4Ls9Jf9La0vcp9ae+T01c/h2NANMEACLA3BEgeot9InqLvc04LmfpvldQnksPijH/kDw0f/LiX2AA8GsEqL1RHorslLfrPv9QBAAiABGACFBQAHAqArRlrM/p/tkAAEDB0p9Ssb5PqZ+nP2XJ6BABCo8AxXwzQFlPApx6GuA7sY/KJbrvGRTv0kNy0aWH5AvzbxLJLf+jE4YIUHujfGPRDfIq3dcgMAHg+gICABGgqAjQ5LcIMFcAIAK4GwH6rQ7dPxsAAJhT+ri8Pn239YXxi38QIkBH0CPAUVtFj9r7ck9t6L6HMLfIoJxx6SG5cv4heTK//I+OGxFgv94IULNHhmt2y47ciw51X4cgBYAluQAQtAiQDwBEgKBFgJYgRoDM5FG/zGb5GQcA8LDs38vZmbvVtvSn1MnM3ZbkppIRoNvtCHB7GCLAiESP2vc33SILdd9PmNn8Q3Lx/JvkWxMW//BEgK/W7pE36b4GQQ0ARAAigGMRYK4AQASYNQIYGSul++cCAADTE5nX/0mrI3O3enB08R8/RAD/RYDYLfZI0832R6K3ygt03154xl8NyfOqb5L3VR8Wu3qm5d9vEWBvgRFgtzxau1uyfHtF5QNAORFgmacjwDMBgAhABPB4BPjXqip+1gEAPCj7meG3ZO62vtR/tyW5mS4AEAG8HwFiM0zTLfZvm26RuO77DFVV1YclPv+wPFh9WGRswhIB9sgnIvvkz3VfgzAFACLAzAFARwSYEgCIAIGNAK0Z9ZDRLRfq/pkAAMAEPZ+RF/R/Wg1l7laq/9OW5KdSEeB4iCLAbN8MoCkCRG/Jh4BPxY/I+brvuzCKDMnLqm+Sz0bGL/7jZn6BEaDanxHgF3V7ZJnuaxDWAEAEIAJ4KgKsDn4EaO1XTxgZ8690/zwAAGDM4KCctuLTVrr/0+qhFZ+2JDdjASDAEWDKCwHvsB7quN16LEwRIHqL/X9NN0uaR7DdYRyX0yNDsjYyJI/nlv/RCUkEUDV7Zf+i/XKO7usQ9gBABKhgBJgrABABXIkAhkciQGtG/V9rxnyP7p8FAACMyX7WfGf/p63/WPGZU4v/+HE7AvToigC3W6rjdnuo51Z5Qdud8vLOj9ufC1cEyD8N8M+xj8qrdd+PQRa5Sd4eOSzfiAyJjE14IsA3I/vk7bqvQdjMFgAKjgDXOhcBZgwARAAigBMRYJXHIkDG+k7HSnmt7p8DAADkZf9ezst+Rn14xWeUnc0t/6MzUwDwYwS4s5AIYH2p8+Pylsnn0/lxq7Pj49b/hikCRG+xn4zeIhtzv0ut564MpoYjcnbNYdlXMySqZkgkNyGKAI/X7JfLuaf0WDw4ewAgAng8AswVAIgAnowArSvUE20rrGuWrpVn6f4ZAABA/hHkFZ+xVmc/o/6QW/zHT5giQOcd1oPJO6yO2R5977hdzmv/uP1x30SAGQNAMREgHwK+Fb9F3ubunRlMkSFZWjMkP69576nFf/x4KQJEKhABInvls5E98jLd16Aq7AFgcPYAQAQIRgSYNQAQAVyKAOqB1n610+iTF+v+ex8AgLzsp81LV37W+s7Kz05c/EMVAe6whv9/9u48vor63v94sC51qdW2t9q9trX7teu9bW8LEWQJhLBPcnLW5AROCBBCErIhENypioIoGqEqYTWsCSGEJBD3pdXaanfrz9Zaa7W17nC+3+/k+3tMQuAkOWsyZz6zvF+Px+eP3sf9I+c70ynf55kz49murlaa5HnJrlv+Nj4lf5v460gQINdiCDDtZyqbvkm9NvNe+cH0npX2bNxaedHl6+T2sbdJqU0vAIwEAUb6ZgADESDzp/LlzJ/KGdTHAEUAACUCLFN51pXqCydnWd9Mjjd18Sdbm9oEU62NGDBTB09VglnaNznDnGnaVCYxFQmmPIkpEy9MTzSLY88MbUqTmEUDZ+ZwZqF4YXa8WRB75vRPSYIpHjjKkOEvKKEEM4+/kBtjlBD/c+488WTuPH6/Mk9cqYTYj7TnKVH/dx4hhBDqLbRHfiK0nzcW7+M92ua/f9KGALvNiQCeHeoRT5P8+nBv43ZtU1fnbxXCKQjQCwGb1D9P2yTH6n9W2jQpR429TfrH3iZf79/8DwcBxlgQATJvkmrmjbIha508n/owoCgAQIUAy9SXqNcBIYQQQsgRhRrkGcX7RVnxPv5W5MbfjAhQkFYEEH/z7hR+PdY0b4f8P9c28dsBCLDV3ggwfZPaM22T2pC1BRu7eI1fKy8dd5vsGrd+4Mbfcghw87AQ4NeZa+QPqY8BSgAAFAgAAEAIIYQQSn8l+/nY4v3iufnNQvZODACIhQDz7IAAO8T7vp3qam+jvq8d02DFvU3U5G8VYccgQN/PAl6Z9jM5U8+1tEPfa5BnjFsva8aul8e1zX//OAIBbpTvZ94kV329Xp5JfRxQkgBgNAIAABBCCCGE0lfxAfmpkv288eTGP3LshAD3x0cA7071gLdJXpLOtdbeHuDaKp40GwLMSiMCnICAppkb5MfTubZWadxtcvS42+TvIjf+jkGAm+TRn9wsv0x9DNAwAMBIBAAAIIQQQgjpn/atdMl+UTa/mb9T0iykNk5EAN9O8SffTj7FqHXXHvrj3iZC+VvFO7EQIE8PBNhsOgR4I2ejDGU4tMxb5QXj1st1426X6hW3S3lFDACwIwKMuUm+OmaN1OUnNSj9ADAxFgAYhgAAAIQQQgghXSvZz8eXNPPfl7QI2TsnAMBJCODbyd/z3c9XlbbRvHfX2ygvcW1TO52FAL0PCTw0ZZP8XIaDmrBeKuPWy3/2bvwjZ7gIEA8AzIQAN8meMTfLxiuulx+lPgYoNQCgRQAAAEIIIYSQLpXulV8saREHFrQIqc1JAEgnAuzVHwEKR44AB3xN8rMZJsi9TSiubeJf1kKAnpEiwHs5m2SN0iQ/kGHjrtggv3DF7Wr7+Nt75PjBm3/7I8CfRt8kx1EfAzR8AKBDAAAAQgghhNCICrXIc0oO8FULWvix/s2/nggQsggC+O/nvy9o4hMyTJbSJC/O36bushwC3DOcBwP2I0CPnLZRfSznbvmNDJuVWS9PH3+HLBt/h/rO+Du0zX//OAABbpZs9M1yddY6mjtrkA4AsOoUAIwIAVYMFwEAAAghhBBCw66khecsPMBfXHhAyAX94zQEuJ//p6BJlGV2y9MzTFz+Np6Tt1X8zUgEmE2MADmbVDZto2qbDeOk9fK7429Xn5qgbfwjxxkI8OCYW+XXqI8B0gEAViUBAGlDAAAAQgghhFDKLTwov7ygRbRrG//IsSUC7IqBAE28p2AXbyzaLi/KsEiBe+UFri1qg2uL6HEKApy4G+C5nLut+174rHXy/PF3qOvG364KbfPfP+lEgMvNgwBvjLlZhjKkHEV9HJCOAECGAAAAhBBCCKGkqzwsz114gK9a2MrCgzf/jkKAJvG0r4n9KMOi5W6VY1xbxR8TvR7QTgiQs0lVp21SG5Tb5XkZFmrCHTJnwgb1pYkbeuQEbSIAwO4IMPoW2fSTdfK/qI8BShMAkCAAAAAhhBBCKHFSjlrUKpRFreylRa1c9k/aEGA/DQIkejNAwS7+b+12fzs8YE5pkme7tqirXVuEcAoC9ELARvXF7LvlpAyTN369/OTEDeoubePfPxNGigDrrYEAo2+Rfx59i5xIfQyQAQBgOAIAABBCCCGE4lbWGv526QH+SGnExt8oBCg2CQIU7uZq4S7eGNomP5Zhs9xb5bddW8XTVkeA6SkggDZTN6lNUxvMdzzr6+VpEzfI0MQ71LcjN/+OQIA1ko2+Ra6bcJM8l/o4IAMBQAcEyEoaAQAACCGEEEJRK2mVF5Ye5OtKDzJRepDLWADgAAR4qHBP+FsZNk57gGHeNlHj2iKO64UAqbwZgBAB/pn9M+nPMElZd8jLJm1Qn5h0Z4/snSgAYFcE+Mkt8tEf32K/tzagJAHAMAQAACCEEEIIDfkGsuyg8C9uZa/1bvwjx0EIULiLv1LYJPxOeviY0ii/5NqqdjsJAXI0CNiotk6/R36GbN3XyLMn3amumrhBDZ/c/BMiwNiRIMDa1BDgJ7fKN8fcIssy6uVpVOuPjGni1QkAwBAEAAAghBBCCJ1s4UH2/cWt/PHFB7nsH1sjwJ6hCBDcw1lwN1/n2SLPz3BiUo7K2yZCrq3ibSchQM5G9a1pm2SZBmBGLvfkBjk56y71xaw7e6Q2QwDgzugAYAsEuEUeyFwnP23keiNiALgqAQCkHQEAAAghhBBCGQs75UcXa7f7tzF1cdupzb+TEOAEAByduyuM25AzMjJc2+UnXVvU/ZZFgJ8NAwH6fhbwyNQG+dV0r2/ORnlR1l1qY9ZdPfLkOAQBRq+VL49ZI2eme42RRQEgrQgAAEAIIYSQg6vvlqcvPsjKFh9kb5a1calNLwCkEwFakkOA+QYiQNFu/re5e4RpfgtupvK2CSVvi3jNzAgwQ2cEyNmoHsvZqK5SmuSZui+olKMm3yn9k+9S/zU5cvM/UgS4w/wIMHqt5KPXynWZFnsVI9IZAEgRAACAEEIIIYdW3sYyFx/iz/Zv/CPHOQjAw3P38nULmrAhiZfSJD+Su0VtcBQCaHcD3K3+emqD/B+91jH7Tnlp1l3qEW3jHzlOQIAxa+UzY9bqt5bIeo2PBAC9EGBlqggAAEAIIYSQw1rYIT9Z1sYal7SxniWHuCzTJkkEKLUTAuwRBwp3yy9QHw8rlbuNT8nbKv4aFwHivR7QggiQs1HlOXer6yY0Dv/VdN9rkGdk3yVrpjSoxyc39MjecQoCrJXvjblV1ihN8gP6no3IigAwIRIASBAAAIAQQgghh1TaJs8qO8TqytrYu9rGP3KchQD8j/P28snUx8OqaQ9HzNui3pnXKHqcgwC9dwM8n71RXp7qemXfKS+fcpf6xykNPbJ/zI4AqbweMB4CjFkr94++me7tCsicAECLAAAAhBCiKBCQH3S75YXaKEoafmKJEBpY2WE+ufwQ/1P5oI2/rRFgMADs5e+G9oratPyu24HlbpVjcreIPzoJAXLuVntyNqp3T79XXpBofWaslx+d0qDeM6VB7Ync/A8HASZZDAEy18mXx6zFQ/5QbACgQwAAAEII6VVpljwrqBz/in82nxxQ2MKAwtcUzGH7Agr/RcEc/seAwv5WMJu9UTCH9RTM4VKbwsiZzd4vnM1eKpzFnymczToKZvF7CmexlYFZwhdU2I88Hoe+kQuhkbSk89gXlrSz5vJ2Lk+OBRCgRGcEmLeX75y7B68b07vAvfKDuY3qDXmNghuKADEBwAAE2Ngjs+9W/z51k5wRa12mbJTe7Ab1tey7tf/fHjlFGwcgQOZtUr18nVyftQ7/g40SAwANAgAAEEJoOGmvSS5Ujn+9QAkHAwrfGFD4cwGFqQW5XBYoCebE5n8IAAzAgGjDegpm8xcKZrO9BbPZsuAsNkZR5NnUa4GQKQu1yHMqDvGryg+xYwM2/8NEgMUWRYDQfvFc8T6e8m3bKLWUrfLbeY3iaSchwNTeUXdNuVde3L8OWQ3yi9kNakf/xj9yRoQAd5ofAS5fJ391+a3yB7RnIrIaABiPAAAAhBBKtkDesc/781iZP5cd8uey/wRyuYycgshJGwJEzCwugzNZuHAmfyQ4iy2fO4N9LyNDjqJeJ4TIqzzEZ5UfZn+pOMxlRXvfGIoArWZAAP5m8X5Rpr3mkPp4OKXMbnl6bqOozmsU7+c6CwHeyN4kg9kbZV32RvX9qVE2/3ZGgMvXyfcuv01WZ9bjv2soCQC4eigAGIsAAACEEIpXYW74W/5cVh/I5b8M5HF5cgZt/kkRIHJmsn8EZ/INhTNYpnaXAvX6IWRoFe3Hv1p5mHX0bvwjx0kIsI/3FO/j9xQ1y4uoj4dTy98mL83bIh5wFgIMGgsjwBWpIMBtsn30bfIS6nMOWQwASBEAAIAQQoPzeuXHfXmsNpDHnx+w6R88ZkWAUxjwcuFMfmPBrOOXUq8pQmmtar/8UEU7v7GynbHKw1xq40QEKG4WT81vZj+kPh4oIyNDylF5jSKU2yjetDQCbKJHgCyjEOD25BFg7Hr56tjbZD71aYbsBQDGIAAAACGE+pKj/Ll8rN/FdvpdLOx3calNXAAwEQJEBYCTw3qCs9iRoplCURS8hhjZKSlHVbQLT8Vh9vfKjr6Nf+TYGgGaIxBgP3+9pFmEcNuP+VLuk5/KbVSb7YQAOU5LtuynAAAgAElEQVRGgNtkz9jb5MafbJAXUp9byOIAQIYAAACEkLPTXsHnzxfFfhf/g98lZN/0bf7thQAnZgZ/oWgGW+SdIM+lXnuERtTSrvBllR38oaUdXGrTCwBpQoAyAgRYkBQCcDF/P7+jqEl+hPp4oPgpW0Su0iheTQoBNqeGAMm9HhAIMFIEGLde/m7cbXI09bmEbAQAyfwUQHcEAAAghJxZZqY83ecSQV8+f/HUxj9ybIwAM7ksnMleD85kS0NT5TnUxwKhlNIealfZyZYvPcxY/+bfMARoMxUCPDJ/f/g71McDJZ/SJD+ibFE3AwEGIUCDmRGg99b/Y+PWy5VKvTyT+hxCNgQAvRCgPlkEAAAghJyVdgu8P1/4ffn8z/58IU9OIgTIsx8C9ELADPZKcCZbUJ+JhxcjC1TaJs+v6mCdVZ1cLtVmEAA4AwH4KwtahE/7+QP18UDDK3czn6RsES/SIEAPECAOAgx9KKDafcV6+WXqcwbZHAAMRQAAAELIOfndbIw3X/zGF7nxBwL0z2+LZvIJ1McIoZiVdcsLqjr4L7XNf/84CgFaOCtp4TdrCEJ9LNDIU5rkebmN6lpli1BJEOCe1BFgGgECTCZDAPVfE26XBYA2ZBgAGIYAAACEkP3Lz5cf8+Xze335vEfb/PcPEGAIAmg/Ddg3d6b8NPUxQ2hAoafkGdUnvvkfPPZDgCgA0CK65x8If5P6OCD9y90if6hsEb8BAqQZATakgAC3q00TNsiPU58byIEAoDMCAAAQQs5LjvLmC7/XzV/zuYXsnQgAIEUAxbwIEJzJ3grOYGV4oDgyTVWd/KfVnVxq4wQEOPXNP//rggN8DvX6o/SmNMkzlS3qqtzNIpwqAvQCABBAFwQYf4f6/BUb5Hjq8wHZHACuSQAAaUcAAABCyJ55PPLTXrd44OTGP3ISAQAQoHeKZrCjBdPlZ6iPJXJ4tUfZ96o6Ga/uig0A6UaAJUYjwAF2bOEBfk2oBU/pdFK5jfKbymbxBBDAYAS4Q2UT71Cv++EaeTb1OYDsDwDjNQAgRQAAAELIfnnzeY43n/8r6ubfjggwO30IEJzJ3ghO57OpjylycNWd7Gjv5r9/0oUA7SZBgAPsQGnbsS9SrzuiSWmSH8jdLJYom8W7tkCAjeZGgAkb1EcnbJD4eQ0yFABoEQAAgBCyT6VZ8iyfm6/1eXiPzxNn8w8ESO1OgL65U1tf6mOMHFbdYfbjmsjNv70R4PlFrTybes2ROVIa5SW5m9UOJyPAlLQigPqfSXfI+fitG6ICADoEAAAghOyR2y2/4PWIp7zaxj9ygACpIcDM2AgQnMEf9yvyU9THGjmo6k5+rwYAdkaARa3s3UUH2bLSNggbGpSUo5RGUaA0in+nhAD3pQcBptsEASbeqTZNapCfoD68yHkNBoDxyQCA7ggAAEAIWT9fPvuRx8Nf0zb//WM0AgQcggBFM9g/gjPYj6iPOXJA9U3yzOou9kY/AFAgQLneCHBwMAKwppJ2PGgDxc+1XV6kNKpNgxEglTcD2BoB7koOASbeqf5l0h0Sd9kgUwGA0QgwAQCAELJ4Xi+f7fXw9yM3/0MQIBEAAAFSRYD3i2bwWdTHHtm86i72vzVHuOydWABgUQQobeW/WXSQj6NeY2Stchv5jDmbxd+BAKkigMqzNqhrJjTKc6mPIXJ2sQDASAQAACCErJzbLSo9Hq56vUM3/0CAdP8cgKnaqwKpzwFk42q72PyTAGAXBDjI3lrcxspDT8kzqNcXWbPp98oL5jSqdyubRQ8QIDECTLpT/UXWBvkd6uOGUCIA0A0BAAAIIVsmR3k8fH3vxj9yjECAqADgTAQ4AQH11GcDsmk1R/ia2kgAGAkCdBAjwEHWs7iNbV7QKi+mXldkj2Zv4Zcrm8XzpAjws/QhQPaIEUB9Z/Kdskx7qwL1sUKov/HXxQcAIxAAAIAQsl69m/8NQzb/NkGAAgsiQNEMvpr6rEA2rLaL/0wDAKsjwOKD/OnSVvZ/1OuJ7JfSJM9WGtUblc2CpxsBZlgKAdTmiXfg2RrIpABwbXwASDcCAAAQQlbL7eVrY27+gQCUCHAT9bmBbFZtF7u/HwAsiQBt7F9LDrH5+AYSpTvlPvk9pVE843QEmHyX+vdJd0k8oAaZHwAIEQAAgBCyUm4vv9HjE9KTCACshAC5NkKAmWwF9TmCbFTtEdYUEwAMQoCKVBDg5Lf+TF3Sxu9a2Ck/Sr2GyDmFGuQZyhaxbE6jOGYrBLg7MQJMblDVKQ3q7Vnr5PnUxwGhpAGACAEAAAghq+Tx8Wt6N//9AwQwJQIEZ7JS6nMF2aTaowMBwCII8IuyVvYD6rVDzi3vPvnFOY3qUecggPps1t3yh9TrjtCwAIAAAQAACCEr5PWKwgGbfyBAQgCgfDtA4Uw+k/qcQTaoTgOAowMBwLQIcKj3dv+y+np5GvW6IZQh5SilUYRm3yfesiICJPNmgCl3q+9nN6irlCZ5JvVyIzQiADAYAQAACCGzl+9jP/H4eDgqAAABUr8LwIg7AWaw9wun4UtQpAMA1GkAkAgBuugQoPwQ40sO8VtrOuWHqdcLocHl3SM/M3uz2josBIgJAPQIMKVBbc/+mfwC9foipBsAGIgAAACEkJnzeuUlHh9/PebmHwiQPgSYNeI7AV4JTpOfpD6HkA0AwLQI0M4fKD8Y/m/qdUIoUXMahTJ7s3jN6giQfbf6avbd0k+9ngilBQASIMAEnRAAAIAQMmuKIs/z+MSzHn+CzT8QwMQIwB9XFNydiUYEAExSIUBlDAQoP8xeWnJI5FKvD0KplL9NfmzOZnWLJRHgbrUne6O6aeJG+RHqdURopABwxTABQC8EmLAKAIAQMmduv9jXu/nvnyQQYLgAYAwCcEciQNFMvpb6XEKWBwB2CgCoEKB388+OV7Tz6ysPy3Op1wah4Tb7Pj559n3ir6ZAgE3JIID6+ymb5BjqdUNITwCgRAAAAELIjLl9Yt6AzT8QgBQBgiO9E2A6n0F9TiHLAwAxAhxmXWUdx79GvSYI6dHUBnnOnM3q6tn3CWE2BOjf/E/dpLKpG9XVWevkWdTrhZCuAHBdHwCkHQGuijEAAISQCX/3n+/jb7ujAYCZECACAIAAPC4CBGey10Mz5Seozy1keQAwHgEqO/iLlYd5DvVaIJSOZt0rfzz7PvG7eAgwiwQB1O5pm+RXqNcHobQBACUCAAAQQiZKUeQH8v3iEW3z3z9AAHsgQNFM1paRIUdRn2PIYgCwbAgAGI4A11OvA0LpTPuGffZm9ZrZmwUzAwLkbFKf1F5jSL0uCKUdAIgQYDwAACFkotx+UecOCNk7hAhwEgCAALoiQOH0cBH1OYasBgDdTFIgwNJTCAAAQI5o9n3ystmbxTMjQ4CekSPARvUB6rVAyDAAIEAAAABCyCx5veFvugM8fBIA7IYAefxdX574tc8luvx5Yp/fxRv9efw2n4s3+F1spy+XtQXy+JP+PPambRFgBvt3UY68iPpcQ1YDgO5oAGAYAgAAkGOafZ8oH/nPAUaIAAAA5DQAMBgBAAAIIbOU7xddAzb/lkYA/o7fJQ7688RSr4tP8Cnys6msRdAlP1ng4uMCeawq0AsD7B3bIMBMtj19ZxGyLQCkFQE64yAAAAA5FABGjAD3pI4AfXcBAACQAwHAQAQAACCEzFB+gM+Iuvm3EgLk81e8+fxmbx77v8xMebqe6xMKyTN8CvuJP5ev8+ex1xIigGJuBCiazi/Xc32QQwCAAgEAACjD6QBgNAIAAJBTAcAgBAAAIISoyyqVZ7kD/M/JAoC5EIALn5vf73XxLO0Bhkasl4YBBbk8J5DLmgO5rMeiCPBMfb08zYj1QhbuyigAEB0BeNoQAACAnAwAFAgAAECOBgADEGD8VQAAhBBt7gJR5y6Is/k3JQLwsDefN3o8tG8p8rvC3/DnssZALuNpQ4DZ6UGAQjwQECUDAFdGAYB0IwAAADk1JQoAGI0AAABk51IBgHQhAAAAIUSZEpAXuwL87V4AMAoBvCNBAN7j8/CtHo/8dIaJKph1/FJ/Lmu1FALMYC8HAvKD1GuHTNyVD8QGAKMQAACAnJTSKMqVKABgJAIAAJDtAeD6BACQZgQAACCEKHMF+Or8AiG1MTsCeNz8j14vn5Bh4rSfBvgV/qJVEKBwJltMvWbI7ADwAJOUCAAAQI4DgEZVUiDA9BMIAABAjgAAQgQAACCEqFJC8sOuAv5WPwCYFQE8bq56PPwa7bf3GRYoNFWeE1D4XaZFgJkRADCDvaIo8mzqNUNmB4CRIMCRkSEAAAA5EgAaowNArDcD6IkAAABk58ZGAoBRCAAAQAiZJFeBqIvc/JsRATwe/k+zf+sfK78i8v257G3TI8BMtpB6rZAVAIAIAaoAAMihAECFANPuAQAgewPAuEgAIEAAAABCiCLtt9/5Af5qNAAwCwJ4POJRj0d+IsPC+fKOf9mfy39vZgQonMmfxxsBUNSWDwYAAxBgCAB0AQCQcwGAAgGmAwCQ0wDAYAQAACCEKMovFCX5hdE3/2ZAAI9HdCqKPC/DBhUp8iOBXP6YyRFgJvU6IasAgMEIAABATgcAoxEAAICcAACUCAAAQAhR5Crkv+8FgMIkAMBwBOBbrPJ7/2TTMCOgsE4TI8AD1GuETAoAy6MBgIEIAABATgOA3CgAkG4EAAAgJwIAFQIAABBCRpdfxP735ObfZAjg9vDNdr0dvTRLnuVXWFeBKRGA9cydcfzL1GuETAoAlAgAAEBOKh4AGIUAAADkJACgQIArrgYAIISMzVXI7xgCACZAALdPdCmKPDPDxgWnyQ8FFP5LMyJA4Qy+mnp9kMla/uApAIiKAN3pRwAAAHIiAFAiAAAA2bmxq4cCwEgQYPwwEAAAgBAyMm2D7Srk/4oKAMkgQCA9COD2il/Y5Tf/iQq65Cf9uewvpkOAmewf9ZnydOr1QWYDgAdPAUC6EaAmOgIAAJCzAGBLHwBQIQAAANkeAG4YCgBGIgAAACFkZHkFfFbMzX+aEMCTCAG8/DWXS34yw0H5XOHv+HPZ8ZQQYE76EaBopjVfuYjSDQC0CAAAQM4DAFIEAAAgBwAAIQIAABBCRuYKiv2uRABgFAL0AgDv8Xh4doYD8yusbMBDAVNEgML0IMBG6nVBZgUAKgQAACAH5YoEgHQiQEwA6B0AAHIGACSDANfpjwAAAISQUQUC8oOuIH/fFRTSPAjAb8lwbHJUQGH7SRBgViwAYP+y2xsY0AgBYEUkAFAgAAAAORkASBBAAACQcwCAAAEAAAgho8ov4JN6N//9Q40APv6nrFJ5VoaDK3LJi/y57E0zIUDRbH459bogkwEAKQIAAHRtUbO8hPpvQPEBIG8wABiOAAAA5DAAMAoBAAAIIYPLC/KbBwAAMQLk+/gU6jUxQ4FctkQDALMgQOEsvA0ARQGAdCNAbSwEAADo0oJWeXFJM2+c38x5SXP4Muq/B8UHAFoEAAAgBwKAgQgAAEAIGVVeUDw7BADoEOAA9XqYpcxMebo/lz9LhQDBwQAwk/+Sek2QSQGAAgEAACNLaZIfWNAiFpe08DdLWoTsnWbRTf13oei5tp4CADoEAAAguwOAlJQIAABACBmRKyg/6QrynqgAYDgCcJFfIC+lXhMz5c/jk/sBgB4BWE9RjryIek2QSQHAaAQAAAy/kn3s/0qaxTMLWoTU5iQAtAhZ3Cxyqf8+FAMAtp4CgHQjQPQ3AwAAkBMAgBABrlFfzr5BXmiaqcU4ekqsNW5M0pNfJIpjbv4NRoB8P99Jff03YwGF/9IsCFA0g8+iXg9kglZqAPDQUADQDQGOJkYAAEDqlbfLj5Qc4OtKDnC1f/M/GAHmN/O/VR6W51L/rSgGAIwEATaPFAEAAMgpAEB7J8Dg1wMOngnaXJ1grho6EwfPqiSmvm8mxZqV8SdLmxUJZvnQmTx4rkwwy/pmSrypiz3Z2tQmMTXaqANmauRUJzFVfZMTb5bGnmnaVCYxFQNn+uApT2KWqHJGvCmLPTP7Z3GCKR06swbPoiRmoSpnx5sFsWdO/5QkmPkDRxkyQirFCSYkZG6imRd98vpnbhJTNHBcgycRABiEAJ6C8Hepr/9mzK+I/EgAIEWAmfxm6vVAJgGAlRoAECIAACC12/1LWsSChS38jYUHhFzQPzEQoKSZX0P9N6M4AECGAAAAZG8AGLs6EgCAAJEAAASIjQADAAAIQIcAC4EAFkSATuprv5mfBRDI5f/PDAhQOIs/Tr0eyEQAkG4EqIuDADVHAQDJtKCV/WBhi3hK2/hHTlwEaObHSlrlF6j/djQQAFyRAECBAAAA5AAAAAIAAUyDAEudjQBDAAAIYF4EKBgmAvhEHvW138wFFLZyMACQIMBMdqw+U55OvR7IRABAhQAAgPiVtMoLFx7g6xa1MrGolQ/Y/CeDAPObxT7qz4CGAgApAgAAkEMAAAiQJgRIBABAACCAWRAgEQAAAUaMAPl+/nYoJM+hvvabOX/esS8GcllPXARQjEGAwKzjX6VeD2QyACBCAABAtKQcteiA8C88wF7TNv79Ew0AEiJAC59M/XHQUABINwLMjoUAAADkIAAAAgzjeQBAAPMiwCAAAAIYgQDCtAjgMgUC8M3U130r5M/jP48GAEYjQMEcoVCvBTIhABiPAACAwS08yL5f2sqfLI3Y+I8IAZr575UmeSb150JDAYACAQAAyGkAkBQCRAEAIIABCHCl/RBguM8DAAIAASyJAD4+lfq6b4UCeawqkBcdAHRHgNlxAGAWv5p6LRBx9Q9HB4CkEOABvRAgDAA4Udk+eUHpQb6u9CATpQe51ABALwSY3ywqqT8fig4ArhgAkC4EAAAgJwIAEAAIAAQAAowYARIBgOMQgAslJD9Mfd23QgW57H96AYAYAQpmsa3Ua4FMAAD1D0cHAL0QYFlCBAAAaLf7lx0U/sWt7J+9G//I0Q0B+NuhPfIT1B/V6fUCwLahAGAkAgAAkGMBwCgEOAEAQAAggOkRYIm1ECAuAAABKBDgKeprvpXeBuDPY2+bAAEeoV4LZBIAoEUAZwNAWWv424vb+KOLD3LZP2lEgPuoP6/T0wAgXwMAQgQAACCnAgAQID0IkGUmBIgDAEAAIICpEGCeeRBguK8HzA/wW6iv+VYqkMfaTwIAEQIUzGZ/p14HZCIAoEMAZwKAdrt/WRtfv7iNicVtXPZOAgRYNFIEaOY9C1vYj6g/u5PrB4B0I0C8NwMAAJCTAcByCJAIAIAAQAAgABCACAHyCoSb+ppvpQJ5/JoBAECCAKwnFJJnUK8FMhEAUCCA4wDgxO3+ZW3s1bI2LrWJBgDpQoCSZvF0fb08jXoZnFokAFAhwKz7AADI5gDw0/gAAAQAAiSFADX0CDDNagiQCACAALZCAFeQfZ/6mm+lfIoIDAEAAgQoypEXUa8FMhkAGI0ATgKAxW3hy8oO8Yf7N/6RYyQCLGwRc6nXwqkNBgAKBJgNAEBOAIA0IsAVVkWARAAABAACOAQB5tgRAYqMRwC3W15Ifc23UoFc9uOoAGA0AijHv069FsiEAFD/kD4IcGUSCOAEAChtk+cvOcRvLWtjfMkhLsu0IUSAkmb+mvYTBOp1cWLRAMBoBAAAIMcAABAACKAbApwCACCAQQiQCACAAKQI4Arw16mv91aryCUvigkABiJAwWw2mnotEDEArIoGAAYigN0BYEkbzylrYy9pG//IIUOAUw8EXEu9Nk7MHQMAjEQAAAByFAAAASyFAJPtjABVQAAggEUQoDApBPgN9fXeamk/wQ3ksZ5UEaBAZwQomMWnUK8FIqz+kT4AoEQAuwJAxcHjX15yiHWUtw/c+A8XAUp1RoCSZs5LmsOXUa+T03JvF+XuGABgFAIAAJDjAAAIkB4ESPR6QCCAaRBgutMRINHzAIAAw0GAn1Nf761YII+9P6K7AHJHjgCBWXwG9TogagB4pA8ADEeA7r6xGwCEWuQ55Yf4qiXtLKxt/vvHjAiwoEUcoV4vRwLAdlWmDQHivR7wBAIAAJAjASAZBBgAAEAAIICJESARAAABDEEAxcEI4CrAvyWGkz+PvR4XAAxAgAJF5FGvAzIDAFAigI0AoKJd5FW0s5cjN/4n55A5EaCkWSjU6+ZIACBEAAAAsjsAXB4LAEyIADEBAAgABAACmBMB4t4F4CAEKBBt1Nd7K+bPY3/xuxIAQNoRQPip1wGZBQB0RoDlySKADQCgquP4peXtrL3iMJcV7X1jHQTgL1UeludSr6EjAYAMAQAAyP4AAASwIAIs1w8BYgIAEAAIAATQCwE6qK/3VsyXx/6uAYBhCDBnKAIUKMJNvQ6IsKsGAwAJAlgXAOpb5DmVh/mqisPseO/mv3+shgDN/CrqtXQsAJAgAAAA2bexN54CAHIESAQAQAAggFkQoDw5BIgLAEAARyGAq1A8Tn29t2I+F3+zHwAoEKBwDpfBWXw29TogYgC4ajAAGI4A1gSAysM8p+Iw+0vlYS61GQAAOiPA4mQRoHWYCNDCjy1qlpdQr6ljAUBHBEjuoYAAAGRzALjxFAAAARyKAIl+CgAEAAKYBQESAYBZEaBAPEd9vbdifhfnfpc4CQAkdwLM4jnU64BMAAC0CGAtAKjoPP7lyg52uLKDy945AQBWR4CSFrGXem2dAgCeaABgKAIAAJADACAtCNBDhwCJAAAIAAQwCwLEAQAggH0QwFXA/0J9vbdagYD8YN/mfyAAGI4ACp9AvRbIJACgKwI8mAoCWAMAyh+TZ2u3+1ceZseW9m/+bYYAC1p5FvU6OwUAhoUAW/VCAAAAcggAAAGAACNEgKQAAAgABHAkAvBwZr08nfqab6V8efLLpwCAEAFmhr9LvRbIRACgFwKsSAEBrAAA2u3+lR38RW3jHznRAMDSCNDCfxd6Sp5Bvd62B4AdfQBAhwAAAOQgAAACAAGAAKZDgF4AAAKkBwHmGogABfJS6mu+lfLl8akDAYAGAYKz5Oeo1wJRA8CjAwHAaAQwMwAsPXLsi1WdrLWqk0ttBgOAPRFAVFCvuyMAgBQBAADIYQAABEgKAIAAQABTIsAgAAACmAgBgjyb+ppvpfwuUT4UAIxHgAWKPI96LRBhV/cDACECmBEAtNv9qzr5qqUd7Fj/5p8KAcoMRoAFLfytxc3yIupj4AgA0BkB8pJGAAAAciAAAAFSvwsACJAeBEgEAEAAIMAIECBPTwRIAAB5QbGU+ppvpfz5/E5/fjQAMA4BAgp7j3odkAkA4Op+ACBCALMBQFUnn1rVxV+oHrTxPwkAVAjQZhACtPCehS1iLvVxsGvewQBAggAAAORQAAACpAcBTgAAECA2AqR8FwAQID0IsBAIoCsCFIo91Nd8K+VziWd7ASAZBMhLDwIEFP5b6nVAJgEASgQwCwBUd8tPV3eyxuouLk+O4xCA/2FRKx9PfSzsDgDewQBgOAIAAJCDASAZBEgAAEAAIIBpEGCpsxFgCAAAAYxFgEL+7/p6eRr1dd8K+Xzyoz4XV08CABkCsFbqtUAmAoCkEeDh+AiQyusBV5gAAErb5FnVnWxFTSd7f8Dm30EIsPAAe2vhAbakvhtPczUKALwxAMAYBAAAIIcDwI0jvwsACAAEAAIAAYAAQuYWhr9Ffd23Qj43nzVg80+FAHP47dRrgUwGACQIQAgAtZ08q7qLP1/TxWX/RAMA2yLAAdaz6ADbtuSQ/ATVMXAyANAhAAAA2RwAbkoCAIAAaUWASSNBgEQAAAQAApgFAUrsiwDJPhQQzwFILm8+v9MXDQCMQgDlxE8A5rBS6rVAxF392FAAMBwBCABgWZf8VE0Xa6w5wuXJcRoCHOB/LG3hE41ee6c3GABoEAAAgBwAAGZCgCgAAAQAAgwHAXLSjQCDAAAIYAQCCKsjwNPU132zFwrJM3wu/npMADAQAQoVlkm9HsgMAPDYUAAwFAEMBADtHfc1Xaystou9XXuES21SQYAqAgRYojsCsPdKD/JV9U3yTKPWHQ0CgJ0DAUAvBHAlQgAAAHJAYyIBAAgABEgEAEAAIIBZEKDYugiQGwx/k/rab+a8+TxH2/z3DyUC+GbIj1KvBzIBAFyjAQAlAhgEAHVdfELtUf6H2qN9G//IIUeAdmMQYNFBdn/5AfkpI9YbJQAAUgQAACB7A0BmJAAYhADjjEKAEwAABAACmB4BllgLAeICABAgAQLwG6iv/WbOm893+tynAIAKAQK57G/Ua4FMBACkCJBmAKjufu/TdUdZU91RLrXpBQDnIcDv8XR/8wCArx8AyBAAAIDsDwBAACCA7ggQBwCAAEAAUyHAPKMRgP9DUeTZ1Nd/M+b3y0953fx4LwAQI4BfYU3U64FMBgDXxACAVBGgPmUESA8AaLf7LzvCqmqPhN+pO8pk3zgLAUoPsncXt7Fa3O5vPgAgRQAAAHIIAJAhwPXyH2NvkKv7Rh0610WfK1KZa0Y+E67SaeqTm0nxZoUOc+XQmZzq1I1ssrWpTWKqB87U4czSkc00bSp0mCXJzYx4s1iHWTRwZg1nFoxs5mhTksQUxxue3Mzjq5V5osssCJAfFAuor/9mzOvma05u/nVEgMAwEMCvsDLq9UAmBAAKBEgHANQ9wMcu62a/Xdbdv/GPnAgEOGJeBCgfIQIsPsj2LG6Rn9V7bZF+AECGAAAA5CAAIEKAp6jXASFk/5QQ+4l57gTgL2oPu6NeEzPl88mP+vL5u0MAgAgBCnLZ/1CvCTIpABiNAHoCQFXHe5+sO8q2axv/yHEYAvyp7BCfpNeaovQCgF4IkJ8CAgAAkNMAgAABAAAIobSnbbjnzONvpR0BipK+EyBIvSZmyuvmN0Td/BMggD+X/SczU55OvSbIBF0bAwDSigBpAID6bnn68gdY2bLu8FuDN/96IkC1iRGg7BB7v+wQXxXolh/U5/SQRQ4AACAASURBVOxARgGALgiwLXkEAAAgJwKAwQgAAEAIGZISEvsNeSZAEgiQV8hfDQTkBdRrYoa8Xvklbz4/FhcAkkEAl14IwHZRrwkySdc+zpqujQEAqSLAqmEiwEgBoO4BNnpZN3v2ygeY7J0YAECGAB0GIEAbO7Do8LFL9DszULry3x8dAIxEAAAAsj0A3BwdAFJGgJ8OGwEAAAghQ1JCYqFhDwZMBgGCfB31mpghr0cc9HkSbP4NRAB/bngu9ZogMwHA40xSIsBwAaC+W168/AHWeGV3uOfk5t9pCHCIv7DkEM/W/8xA6QQA//3RAcAoBAAAIEcAAC0CAAAQQoY0q1heaujbARIhQJBzdyD87QwH5/HwmV5t898/5AjAejwe+WnqdUFmAwBCBEgVALTb/Zc9wBYvfyD85vIHmNRmCADYHAGWHGLHyg/xVfW43d+yAECJAAAA5BgAoEMAAABCyLDmFPM/mwwBfuf1ynMzHJi20fZ6+OsaAJgIAR6jXhdkVgAgQ4DkAWBZN/v+8gfDP1/+IJO9cwIAoiJAt34IUEOAABUxEGBJO+uqaD/+1fSeGcgIANALAVJ5M4A2eVsBAMhBAECDAAAAhJBhzSnmV58EAJMgQF4R/1mGw6qvl6d53OJI/+bfNAiQy5ZQrw0yMwBQIEASAFD/qPz4igfYvSseCPeseJBJbRyIAC8uOcSnG3NmIKMAgAIBXAAA5DQAMB4BAAAIIYN/BsB7TIcAQeHLcFBeL7928OafGgH8uUwtyJOfoV4bZKKuiwYAI0GAR4aBAHEAoF7K05Y/HPYvfyj8ev/GfwgA2B0B2hmraOfrFnTL84w9O1D6AEDIlBBgh74IAABAjgQAYxEAAIAQMjSlWDw2AABMgQA87CriEzIckMcjvF4v7/F6owMAFQL4c1kX9dogEwLAddEAYBgIcNVwESAGAKx4mH1v5YPhJ069LWAgAJgCAbrSiwAV7exIWcfxrxl/ZqD0AwAdAgAAkGMBwDgEAAAghAxNCYn50QCAGgHyivhbrmD4Oxk2zufjU7xezns3//1jEgTwKyKfen2QSQGAFAEGAUB9t/zYyofYxhUPhtX+zb/zEIC9VN7JZ9OdGSidABA4CQA0CAAAQHZuzJoEAGAMAgAAEEKG5i6RF84p5sdSvgvAGAT4e36BvDTDhvl8LNPj4e8O2PzHAQBjEID3TR57IxDAA8NRHAAgQ4ATAKDd7l//MAutfCj87/5XBEabwQBgJwSo7GDhysP8hsrDznxyqmMAoElIvRDAMwwEAAAg2wPAmgQAkH4EAAAghAxPKebbhgCAWRAgyF+1250APh+f7vHwY0M2/+ZBgDXUa4TMCgBPnAIACgTQAKD+Efb9+ofCPx/8isCoAECAALVGIMBhPN3fUQBAiAAAAGR3ABiTDACkFwEAAAghw8stDn9ryMMA9USAuSP/OUBeEb88wwa5vaLA4xt027+pEIBzt1t+jnqdkJkBgBIBHmJ/XfVQWI3+ikAHIEAHe7mqU+RRnwuIAACoEAAAgBwAACNBgMtHjgAAAIQQSUqxaIsKACZBAFeQH88PigUZFk1R5JluL7/V4+M9Hp+Q2hiCAPmpIgDfSb1WyAoAkAgBHouNAFfr/WBAJyBAB2NVnfymejzdP8PpAGA8AgAAkDMAQDcEuDFlBAAAIIRIyg2xMTEBYIQIkPRPAZJ4RaAryHdOC8oPZVgon09+1u0Tj/dv/CPHXAjAewJu9j3q9UImBoDrIwEACHBqjqYPAao6WHf1kfA3qI8/Mr7CwQBAggAAAOQcAKBAgEwAAEKIMKVYPGoFBMgL8j9Z4ycBcpTHJ4IeL/93tM3/SBHApzMC+PJEM/WKIQsAABDAGASo6mKv1HQKd4aUo6iPPaIDgILBADBMBPAOGwEAAMhZAGA0AgAAEEKU5YZ4TlwAMBECuIK8x1XIG11F8qIME+b1hr/p8YuHPf7YG39zIQDv8eSGv0u9bsjEXfd4+CQAmAIBHjYfAtTpgADVnYxXdfJbS9vk+dTHHJkDAAxFgO2DEQAAgJwHAEYiAAAAIUSbHKXMFw9bBwGEzCvkb7iKRJ3HY45/K+cF5OfdPn6X28dZ7+a/f8yOAC6xh3rtkMm77kkNAMJyuAhwDQECrLQaAnTyh5Z2hS+jPtbIHBXuOgUAiRFATRMCAACQMwHAKAQAACCEqFNK5PfmFHPVjAjgioEAJyEgKOrdJfJCinXzeuWX8v18U76PM3fkxt8SCMDD2t9PsW7IagDwpAYAQAC9EaD6CPtXTRcrq6+Xp1EfZ2QyANh1CgBoEAAAgJwLAEYgAAAAIWSG5hTznynzEwCACRGgdwr5cVdQHMgrEkooJM9I5zopijzbXSAUd0B0ugO8R9v4R45VEMDv4jemc52QTbphAAAAAVJHAB4FAZioOcLX13fLC6iPLzIxAJAiAAAA2RwAbokPAOlGAAAAQsgMKQvkxcp8/rZlEeDUXQGvuIJ8k6tQ5Ov1rIA8n/yaKyBK8wNif36Av+sOCDlgLIcA/FVFkR/WY22QAwDgBg0AotwFYGsEeCAxAiwbBgLUHOWP1XSGv0N9XJFFAGAECOAbEQIAAJADAIAQAQAACCGzpJSImqQAwOQIcGp4jyvIf+sq5DtdBfyqXhQoZD/wFskvaTjg9cpztc+tPUsgr0B+xuUPfyOvgI12BcQ8V4CvyS8Qh9wB/nd3waANf7SxEAJ4XCKf+lxDFgMAIMDIEKD2CHtt2ZFwEE/3R8kAQGEkAJAgAAAAOQQAiBAAAIAQMktZpfKsOfPFr+yFAH2TX5hgCmJPLwAYhQDetCPAIerzDFkUANKOAI+OHAHqTYYAtUfDau3R8Ibah2keVIKsCwC6IcDO4SAAAADZt1QBIB0IAABACJkpJST/WykWx3VDgBgAAASgQAD+jtcrL6E+x5CFASBVBLjWwQhQ182eXtbNfkh9DJF1AYAOAQAAyEEAQIAAAACEkNlSisVSZb4qgQAWRwD3oPGIIPW5hWwAAECABAhwNPxG3VFWpjTJD1AfP2R9AKBAAAAAchwA6IUANyWHAAAAhJDZ0t5KpcxXu02HABEAAARIGQH2UZ9XyIKt/nl0ALAsAjyUPgRY1h1Wlx1ld9d2yo9SHzdkLwBIFQH8I0QAAACyOwCMjgYABiIAAAAhZMbyiuXn5xSLt4AAMQDAQgjgdfOXfD7sSdAwAWD1z6MDgNMRYODmn/2y9gH2I+rjhWwCALuHAoCRCAAAQE4AAEoEyLwRAIAQMme5JXzGnGKhAgGsiwBeN2cBN/sx9bmELA4AVkCAVRQI0B1+48puVoLb/ZFeFe4SK4IaABAiAAAAOQUAqBAAAIAQMnNz5ovlfQBgQwQodAACuMVC6nMI2QQAUkWApN8MYEUE6A73LH+A3VP3kPwv6mOE7FGoRZ5TuIuvCe7mQgOApBCgKT0IAABAtgeAWxMAQJoRAACAEDJ3cpQyX90JBLAeAng8fBP12YNsBgBAgN5b/n+14iHcVoP0q2g3+3Hhbv6H/o1/5FAgAAAAOQIACBFgDAAAIWTylHJ59pxi8XMgwAgeCmg8AjyoKPJM6nMH2RAAnIsA4Tev7GaluN0f6dWCJnlecDe/vWg37ynaM3TzPxwECOiBADtE2LNDVGlPBKZeI4TSCgBECAAAQAhZoZlz5aeV+eJlIIB+COBJEwJ4PPx3bre8kPqcQTYGAKchwPIHWVNdl7yI+ngg+xTczcYE9/DntY1/5JgGAfoeCHjUs0V+mnqtEEorABAgAAAAIWSVZhXLS5X54hUgQJoRwDcSBOAvud3yc9TnCrIRAPw0BgCYCQGSejPAcBDgQfaH+of5eOrjgOxTqEl+eO4e3jD3xLf+0cZcCCDedO8Qbup1QyitAKADAmSmgAAAAISQlVLmy68oxeIfQADzIYDHw1/zeORXqM8RZEMASBUBrrc4Aqx4MPzWyodYeX23PJ36GCD7FNzDs4v28pfn7hVy7p6+sQQCaM8F2K7eE9wvP0S9hgilGwCMQAAAAELIas0ukZcpxeJfKSFAIgAAAowIATwe/k+3O/zf1OcGsiMA/KIPAGIiwJP2QoCVD7Ftyx6Un6Bee2SfFu6VH523h2/p3fhHTjwE2G1GBBB/9uyUP6ReT4TSAgAGIgAAACFkxXJD8rtKsfgPEMAECODhL+fny69SnxPIzgDgAARY+TD77YpH+FjqNUf2qmgvnzVvD3913l4htUknAhQYgADe7YJ7dogVeBgmsiUA6IUAiQDgZgAAQsia5c6X31Tmi78ajgCJAMBJCODlL+b55RepzwXkBACwKwI8FH6v/uHwqtI2eRb1eiP7NH+P/Pjcvbxx3j4he+cEANgCAXb0virwCW+T/BL1OiOUamPWSveYeABgAAIAABBCVm5mSH5CKRZPAQEIEMArfu33y09RnwPIxt04GACoEOCx2Ahw9YgQIHyg/uH3P0u9zshehfYKJbSXvx7q3/ybFQHuHxkCeHeIt7w7RIh6vRFKGQDWSkmJAAAAhJDV83rluUqxesAoBMjTEwGC1kQAt090eDzyfOpjjxwAADcOBoAECHCDBRCg/mE83R/p38L98pOhvaJZ2/hHjr0RoPcBgTsC98oLqNcfoZQAgBABAAAIITuUWS9PV+ardwEB0o0AvMfj4zcpCn5+iQwEANsgwMPh9656OLxqHW73RzoXahZKaD//V/H+gZt/uyKAdwgCiL/6tslM6uOAUEoAQIQAAACEkJ2aUyIUZb54EwiQDgTg73v9wk99jJFDAcAGCLAHt/sjvQu1yM+G9ot2beMfOXERYK/+CFBoAgTwbhfCs0O9PtQgz6A+LgglDQAECAAAQAjZrby58stKsfilIxGgIE0I4BPPuvzhb1AfW+SwbnxqIABYEQGuepT9+epH+BTqtUQ2S8pRJc0iNH8ff3vw5r8XACyPAOrwEKDvAYG/8DTJr1AfIoSSBgCDEQAAgBCyY1ml8qw5xeo6Zb7oAQKMDAHy/bwxFJLnUB9T5FQAeGogAJgJAWK+GeAx7Zb/8PtXPcqW43Z/pHehvfKLxc3i6PxmIXsnCgAAAcS77u1iHvWxQigaAGRGAwADEQAAgBCyc0oJz1aK+V/MigAuMyOAn7+U78MXl4iwm/oBIEkEWD0cBHgiHQgQPnDNE8cuoV4/ZM9v/Yub+TsnN/9mRYBd9AigjXuHui9/m/wY9aFDaDAAUCIAAAAhZPemhuQ5SjFfpcznYSBAMgjAe9wB3oCn/CNTAMBN/QCQdgRgeiDAC1c/yqdSrxuyX/P3y6/MbxaPljQLqc0QAHAQAvhSRgDxinc7n0B9DBE6CQDr+gCAEAEAAAghR5Q7P/xNpVg8DASIiwC/yPexH1EfK4QGAID5ESB87JpHw6vWPCbPpl4zZK/qu+XpJc2iuqSZHytp6dv8AwFSRwDPdtHj2aHekoWf5CCzAAAtAgAAEEIOSo5SikWBEuJ/AQJEIICf/8NTIIL19fI06iOEUFQAMCsCXPN4uOu6R49/lXqtkP1a0Bz+xoJm8eQCbeMfOfEQIAYApBsBghQIsDNFBOh7NsBvvDvlt6iPLXJuAwAg3QgAAEAIoZOFQvKMOcXCr4T4C8NGgHnmQYDhvh4wP8D/nR/gq3C7P7IEAJgJAa55jL147RPHp1OvEbJfoafkGSUtYuWCFh7WNv/9AwTQBwHcO8Qxz3ZRqj1TgfpYI+c1djAA0CAAAAAh5Oy3BYRE6ZwQ/7uTEMAV4K+7CkS9EpIfpj4GCMXspqeHAkAsBPipQQhw7RPh49c9Fr62/im8GgPp38KW8HcXtIhfLTggZO9EAAAQQM87AXofEHgo0CQvpj7myHkAcHkMADAQAQAACCHHFwjID84JiUKlWDxBggBFxiCAK8BfcAXEQu3BiNRrjlByAPD0UABIGgF+ri8CXPt4+Oh1Txz/OvW6IHt+67+wVdQsOMDDCw8IqY1pEWAPHQL4dUYAz3bxmmc7n0Z9/JHzAIAYAQAACCEUUV6J/NqcYr5OCfF37IEAXLgKRKe7QCiZ9fJ06vVFKCUAuFkDAGoEeJy9dMPjx2dTrweyZwta2Q8WHOC/7d/4R47ZEaDIHgjQ49mm3hlqgYwjYwGAEAEAAAghFCVPqTxfKRbz5oREu1LMw9ZCAN7jKhSP5xeIMiWAOxyRxQGAFAEeD7fe9Ct5LvVaIPtV3iTPXtjKb17UysSiVj5k8z8AAQYBABBAZwTog4Dfe3bK71KfF8jejV0/EACIEAAAgBBCCdJ+Kz9nvnAp8/hOZR5/y5wIwMOuoOjMC4qKvID8PPWaIaQrAFAhwHVPhq+nXgdkvxYdYKMXtvI/aRv/yNEDAebbAQGaiBBgmwi7t4tqvBIHpRUAbhsIAKkiwOgkESDO6wEBAAghlOKDA/OK+eXKPHGlEhIHlBB/nQIB8go5077lzwvym11BPk1ZIM+jXhuE0goAsRDgxvQiAAAA6daCbnleaStfv6iVqYM3/0AAkyDA9t456tkiP019viAbAwAtAgAAEEJohOXNlV/OLRb+3BC/RZkn9ivzxHO5c/l7eiFAbpC/4gqKh/KK+J2uoJifN4/9Hx7khxwJAAQIAABAurSolY9f1MpfLD3IZe/EAAAggFkQQLzh3iYU6vMG2Q8AxvYDAB0CAAAQQihNKQvkxdpmXZnL5yhzxbzcuWKJMlcsy53HV+fO5Rty5/KGE7Mht6j3/3aVq0gszisS7rwgn6gUyq9rbyig/hwIkbQmBgDcnOinAPoiAAAAjajSNnn+4oO8obSV9Zzc/JsVAfYljwBzCRAgoCcC7EjqTgDp3q42Be6VF1CfR8heAECMAAAAhBBCCJkTANbEAAADEQAAgIZdaSvPKm1lLy0+yKU2QwBARwQYAABAAH0RYJt4MX+b/An1+YTsBQCECAAAQAghhJBJAeCXYUmMAAAAlHJl++QF2rf+i9u47J0TAAAEsDQCcPd2dXWoQZ5BfX4h+wCAIQgw9M0AAACEEEIImRgA4iDATelEAAAAGkaL2/jMsjb2j7L+zX8yCNBqcQTYw7cE97Ifzd0rfpEQAXZbGAH6IOBRb6O8hPo8Q/YBgFQRQIfXAwIAEEIIIWRyACBCAAAASrbKw/LjZW2sUdv4R46dEWDuXv5KaB+f0b8G9d3y9KI9fNXcvVzoiQAFBAjgiYMA+dvF2+5tIkR7xiE7AYDBCAAAQAghhJAFAIAAAQAAKJnKDgllySH22pJDXJZp4wAEmLtPNBU1yY9EW4++uwH4C3ZGgF4I2KbuUmKsAUKxAGDc+ugAYCACAAAQQgghZL5uiQYABiMAAADFa2mrvHhJG9ujbfwjx2gEWJAMAjTrgwDz9vIXi/fwCYnWJtQkP6z9NIAEAe43DgHc28RLnh38cmPOOGQXACBGAAAAQgghhMwJALdEAwADEQAAgGJVcUgo5W3sX4M3/ycBwG4IsJf3zNvHG4L75YdSWaeivUKZu5v/x+YI0JO/TV2nNMkz03fGIbsBABkCAAAQQgghZGYAiIUANxuAAAAANLglh+QnytvZ/vJ2LnsnCgDEugvAqggQ2s9fCO3nY4e7ZsHd8nNFe8RDtkaAPgj4hWeL/Iq+ZxyyMwCkigCZeiAAAAAhhBBCZuyWZ04BgO4I8IvkEAAAgE4m5ajyduFf0s7eOLn5tzkChPZztXg/b/AelueOdPmUJvmBuXtETdEezsyOAN6RIcD7+dtEmXa+6HPiIbsDQEIEWKczAgAAEEIIIWRaAHjmFACQIAAAAPU+5O/Y5ysOs86Kdi61GQIANkSA4n38+dB+NkbvtSzay/537h7+fCoIUKgrAqj6IcD2GAjQCwHqIaVJXqz3+iFrNz4GABiKAAAAhBBCCJkaACgRAADg7KQcVXmYhSra2TsVh7nsHdMhgNAVAYr3c168n68ubZNnpWtZtecIzN3DG+yPAOJV13aena51RNYEgCtiAIBhCAAAQAghhJDpAYAOAQAADm1p27EvVhxm3ZX9G//IMRkCxH09YGoI8GxoP/u+UWs8bzefHdzD/50SAuyyHAL0uLepDVMb5DlGrSsyOQDcLiUpAgAAEEIIIWRWALg1EgAiEGCNcQgAAHBY9fXytBPf+r+rbf77JxUEWGI5BOCsZD9fTfEU+4J98jPBPaLbDAjgSxcCbFdl/jbxW/dW+W2j1xeZFACGgQCX64UAAACEEEIImRkAiBEAAOCgqg+Fv1HZwZ+s7OCydyIAoDIGAFgdAeY3i2fm7w9/h3ThpRwV3C3KivbwsM0R4Jh7m6jRkIl0vZE5AIAKAQAACCGEEDI7AKSEAE/rigAAAAdU3y1Pr+xgNUs72PGlHVxqY3sEaObHSppFjfZ0/gyTVLAv/N9Fu8WzkQgQtBkCuLep0rVN7XRtl5+kXm9kDgAwHAFuBQAghBBCyITd8quBAECEAAAAm7e0K3zZ0k7+VP/GP3LMjgCLhokAJc3isUUt8qsZJkxpkmcHd/N1Rbt5DykC7EwvAuRvFa+5t/Lp1OuNiAGAAgEAAAghhBAyLQD8aiAAECAAAMDGLe1gV1Z1MFbVyeVSbUaIAOUmR4AFLfzdkgOizAq3oAf38GlFe/hrtkYA7W6ArepdeECgswBg/GAAMBoBAAAIIYQQMmNr+wHgV3EAIP0IAACwcUs7WYW2+e8fUyLAQX0QYMEBcaSkVX4hw0IFmuTFwT2i3a4IoAFA/lbxfv42c96NgdIFAD0yVQQYOxIEWDsIAQAACCGEEDIrAKztBwA6BAAA2Djtm/CqDv6YnRFgQQt/a6FFvvWPmpSj5u4WoeBu/l66EcBvNAL03gEgFlMvMTKu8Rv6AYAQAQAACCGEEDIzAJAiAADAEc8A6P8ZwEkE6LALArD2xS3ysxk2qLBJfj24WzxjJwTI36Z2acBBvbbIYAC4ox8AaBAAAIAQQggh0wPASQR4xmAEAAA4oqUd/PpIALA6AixsZf9Z2MpCdttcBu6VHyzazVcH93B12AjQZBIE2Cbe9DXZA2fQMACAEAEAAAghhBCyBABQIAAAwBmVtsmzlnby340EASoIEKA02hxgraVt8tMZNq5wNx9ftJv/3coIkL9NeKjXEREDABECAAAQQgghZC0AMBABAADOqaqDZVZ1sB7DEOCQ3gjA3lisfevvkEIt8mPB3WK/FRHAvV3dR71+iA4AJkQCQBIIME5nBBizDgCAEEIIIRO2LgoAGI0AAABnVdXJ7x4MANZAANZU2ib/K8OBFe4R/sLd/J2RIkDAIARw7xD/9DbKj1OvG6IFAN0Q4LbUEQAAgBBCCCHTAsC6Xw8FAEMQAADgyGo65YerOtjLVkGA0oPs1cUH+ewMhxdskl8p3C2eMhUC7IiBANt5NvV6IXMAABUCAAAQQgghZGoAoEQAAIDzqu7gs6IBgNkQoPQgu6+kVV5IvV5mSWmSZxbu5qsLdw99QKBZEMCzXW2gXidkLgCgQIDMtfI9DQFOzq3xZ/Qtyc2YWLMmibk5wdwYfTIj56fJz9hYszr+jLth8KhD57qhc0XkXKvTXBN/xl+dxKwaOhMjpz75mRRrVsafLG1WJJgrk5hlyc3keFMXf7K1qR001dJFfV1BCCFbAgAFAmg/BQAAOLOqTrbHrAiw+CB7pbSVT6deI7MWbGI/Cu7iL5gNATzbxf8L7pcfol4fZD4AoPw5wJBXBEabW6UcHW9uOTVjYs2a+JOpzc0J5qboc3nk3Jhgfnpqxsaa1fFn3A2Dp2foXD90roic65KYa/tmfKy5Jv5M0ObqJOaqoTMxclYlMfV9MynWrIw/WdqsSDDLh87kwXNlglnWN1PiTV38ydam9tRMqVXfn7JMfpv62oIQQvYEAAIEuPFpAIATW9otL67qZG+kggCV6UaANtZT1sYa8a1/4kJN8sOFu/lWsyCAZ4dQ3TvlGOp1QfRN1ABgw1AAiIUAQwAACGBCBIgCAEAApyHAn8bXyA9TX18QQsh2AECEAAAAh1bVyULVMQAgIQIc1hkB2viLSw7x8dRrYrWKdgkluIv/JxECFKQZATw7VFxH0EkAmKgBABAgOgIkAgAgABDABAgwGAB6EaBGbc7IkKOorzEIIWQ7ABgxAvwyZQTAP9ydmpSjqrtYFykCaN/6H+INC7rledTLYdWCu+XngrvFQ2QIsEP8Sns+AfU6IHMBQFIIcPKnAECAZBBgAAAAAVJHgCgAAARIEQFq5VLqawxCCFkeAG6LAgAGIwAAwMFVdRy/tLqTvU+BAEsO8T+XHeKXU6+BHarvlqcHd4mawt2c6YIA9yeHAN4d4rh/u7yM+vMjcwIAECDNCJAIAIAAqd8FAASIjwA1Kp9aJzOprzMIIWTZ1j3bBwDECAAAcHhVXWxZdReXRiHAknamlh/iDZWH5bnUn91uFTWx/y3czZ83CgG8OwS+DUJxASA1BIgCAHq+HQAIAATQCwHqnYsAU2rUV7OXyU9RX2sQQsi6APBsbABINwIAAFD/t8dVXfyX8RBgqX4I8Jvydva/1J/ZzmlP4g/u4g3pRgDf/eIRpUl+gPrzIvMDQCwEGG8EAsS7CwAIkDQAAAGAAIMQ4DGlHj/9Qgih4QMALQIAAFBGbSf7n+ouJtKFAOXtjFcc4qtL2+RZ1J/VKQV389mFu/m/C9OCAOJdb5P8EvVnRNYBACAAEAAIYC8EyK5Vb6G+3iCEkLUBgAgBAACov6ouvqYfAPREgPLD/NeVh9n3qD+fEyvYJz9TuFt064sAvd/+B6k/GzIvAEy6MzoAAAHMgwDD/SkAEGAYzwNIBgFWWBMBplTLXOprDkIIWar1gwEgEQL8Sn8EAACg/upb5DnVnfzPuiFAO2MVh/nqejwhnjYpRwV3i7LC3TysBwL4dopm6o+EzA8Ak2IAABDAIQgQBQCAAPZDgCk16jtZdfLr1NcdhBCyFACsHwwABiMAAABFVnOE1AC/cgAAIABJREFUj6vuZD0jRoB2/nhl23H8o8BEzW1i3yvYzf8wGABSQwD+eqBJXkz9WZAFAMBkCJDUmwGAAEAAOyDAlUbfCaD+Iatenk997UEIIUsBAAUCAABQrKq62H29AJDozQDREOAwe7+yg9Xg4XDmTGmSZxfs5usKm3jPcBDA38TnUH8GZCEAiIMAvQAABAACXJ88AAABzIsAU2rUndTXHoQQskTrn4sDAAYhAAAADa68XX6kqpO9OgwEeLSi/fhXqf9+lLjAHp5VuIv/IxUE8Dfxe6n/bmRBAEgnAqwHAlAjwDgggL0RoC6FOwFqZBn19QchhKwBAM/1AQAVAgAAULSqjoj8kwCQAAEqO9l72rf+9fXyNOq/GyWfd4/8eMEu0ZoMAgTu539zb5MXUv/NyKIAAARIGQCAAM5GgCxLIoDKsuvkaOprEEIIWQMAKBEAAIBiVN3JmpNAgAerOo5fSv23omEm5ajCJhEqaOLvxUKAQBNX/Tv5WOo/FVkHALKiAQAQAAhgFgRIBABAgJEgwD8mLZOfoL4OIYSQabv9uWNDACDdCHDL4AEAoBjVdMrPVneyt6MjAHurqpOFtA0k9d+JRl5hk/x64S7xTDQECOzia6j/PmSdJjb0AYCZEGDsSBBgrQUQIAoAAAGAAFQIMKVW7c6sl6dTX4sQQsi0AHD7c8clMQIAAFDMlnay0gEA0MVlVQdrq2iXn6H+25C+Be6VHyxs4qsLdnH1FALw32kPDqT+25DFAOCuPgCIhQBx3wwABHAkAlxhVQRIBAAORYDsWnU19bUIIYRMDgCkCAAAQDHTftdf3cUf6fv2n/2n91t/ZOsKd/PxBbv43wuaOC/Yw/6H+u9BFgUAIIA1EeAEAAAB7IEAk8kQQO2ZXCNnU1+PEELItABgGAJEfx4AAADFra7r+Neru9jOpd14/7tTKmyS/xXczfGPNzQyABgJAgwCACAAEAAIYDkEeDO7SuIZQQghFAsACBEAAIAQQkiXJg8GAIchwOgkEWC4rwcEAtgcAVbaDgGenVApz6W+LiGEkGkBgAIBAAAIIYT0BIDJgwGAEAFivhkACGAMAtxgLALEBAAgAB0C1Kjbqa9LCCFkLgD4zUAASDcCDH4eAAAAIYSQ3gAQCwEmmQkBogAAEAAIYBsEWK4fAkwZMQLIEuprE0IImQsACBEAAIAQQigdAAAEAAIAAYAAfQigssl18sfU1yeEEDIFANzRDwBECAAAQAghlC4AAAKkFwEynYYAiQAACJAeBFg2cgSYUqu+lFUn/4v6GoUQQqYAAF0Q4NfDQwAAAEIIIV0BoGEgAExO4XkAVkaAtLwZAAhAggATgABpQYDsOvWIosgPUF+nEELIFABAhQAAAIQQQroDgAkQYAgAAAFMiAA9dAiQ6C4AIEB6EKBWvYb6OoUQQqYBgHQjwNpoCAAAQAghpCMATOkHACCAsQiQCACAAEAAEyBAdp3aM7VOzqC+ViGEkGkAwHAEAAAghBDSGQBiIUCWUQhw8qcAQIBkEGAAAAABUkeAKAAABIiLAG9kLZVfpL5eIYSQ4W34bXQAMBQBAAAIIYTSAABAAAsjQCIAAAIAAUb6c4Ba9ddT6+U51NcshBAyHAA2/DY6ABiGAAAAhBBCaQIAIAAQwOkIMDFVBKh3DgJk16pbqK9ZCCFEAgAJEeC5NCIAAAAhhFAaAYACAZJ+M8BIECAeAAABgABAgKQQYHKNnEt93UIIIRIASDcCxHwzwK8BAAghhAwCACCAMxEgAQAAARyMALXqscnL5Pepr10IIUQCABQIAABACCGkJwBk3z0UAIxEgPG3q++Nv119SpsrImd9/8iYMy7GjL0t+mRqs27gjBk8t8aZW+RTo5OcMbFmTYK5OYm5cehkRs5Pk5+xsWZ14hl3Q+So0ee6oXNF5Fyrw1wTf8Zrc3WCWTV0Jg6e+uRnUqxZmWBWqMLsCDC5Vv1/E+vlR6ivXwghRAIARiMAAAAhhJDeAJBWBNgQHwG0jT/1OiBkliaulFcmBAATIMCUWrVDUeQHqNcLIYTS2p0xAMBIBAAAIIQQSgcAUCHA+A0AAIROJUdNXKnutQQC1MmV1KuFEEJp7c7fHWu6MwYAGIUAAACEEELpAgAaBAAAIBRZZr28YOJK9c+6IMCV6UOAybWqOnmZnEy9XgghlHYASDcC3BYHAQAACCGE0gkAxiMAAAChwWXVy8smrlDfMzsCTKlV/51zpbyEer0QQih9APC7PgDQFwHCSSMAAAAhhJBeTY0FAIYiAAAAoWhlLZfepN4MYBQCxH4o4DNKuTyber0QQih9AECLAAAAhBBCujR1o3RPjQIAxiIAAAChWE1coW6yAgJMqVPvpF4rhBBKLwCkEwHiPw8AAIAQQkg/ANjYI4eNAHfpgQAAAIRilVkvPzhxhfq0FRBg8jLpp16vRGXXygu1mV4jP5+9RH5haoX8mPafp1XJD1H/bQghKwAABQIAABBCCOkNAEQIAABAKHETrpSXTFypvmF2BJhcq76XVScvo1ijUEiekVMtvzGtSihTq8TKnKXqxqlL1QM5S8XTU5eKV6YuFSJnqSoHz7T+qVRlToUI51SKV3IqxbPTKtWuaRXqpmkV4sppFcIzdYn8blapPIvisyGEiAHgrsEAoDMCJHwzAAAAIYRQOgCADAEAAAglatIKmT1xhaoOFwEmG3YngPr89Hp5QXpXQ46aVim/nl0lQtnVauPUKvG7qVWC5VSpMuZE2fxHQ4C4Uy54Trn4bU65unVahViYXS6/pSjyA+n9rAghUwAAKQIAABBCCKULADZGB4D0IgAAAKFkmrhSvWaSBgAmR4DJdep+bZOu52fPqZMXTa0Sc6dWq3uzq8XrU6tVOWCq+ibtCFAxeMRb0yvU/dPLRfHUxfKzen5mhJDJAIAMAQAACCGE0ggAxiMAAAChZNK+bZ60Uu2wAgJMqZO1I/28ObXyS9nVom5qtXgiu1qoQzb9JkGA6ZFTLn6t/Wwgp1x+SZ+jjhCiB4DfnwIACgQAACCEENITAHKiAICxCAAAQCjZptbLj01aqb5kdgSYXKeKyTVyXKqfT6mX502pEQXZ1eLB7BrRM7VGlQPGCASoHCECnMKAn09bIuZnlcrz03M2IISMA4CRIMBvRoYAAACEEEJ6A0BUBLjbKAQAACCUShNWyB9MXKGGzY4AU+rUf2Yvk59K5jNNrZNfnVKj3j2lRn07u0aVkWNtBOh9dsA708rVjTmLaR6QiBAaQQ2RAJAGBLg9CQQAACCEEDIEAAxAAAAAQsNr0kq5UAOApBFguX4IMCW1OwGeUOrlmbE+R3at/F52jdo4pVYV2bU9sndqtLEXApwa8cj0JTxH72ckIITSCAANkQBAgAC3PQcAQAghNPKmNsiv5mxUH87Z1AcAdAgAAEBoOE1aoW61BALUqrcN/tun1snM7Fr10ZOb/sFjJwQYAAAn7gpYIp7MqeATaM4chFDKAECJAAAAhBBCI2lqgzxn2ib1+pyNarh3898/FAjQ+1MAAABCw2lCpTx30gr1OcMRINFPAaL9HKBW5mt/c3ad/ObkWrU1uy7Gxt9BCHACAh7IKZc/pD6XEEJJAAAVAtz23DEAAEIIoWGVc4+cPm2j+pdpm3pk/9AjAAAAoeE2uV5+eeIK9S3TI0Ct+v/Zuw/gqM5z/+PCNW6xkzhx4pvEN+2fxOl2kpuGsbpQo1l0BAYb29gYhJCEGqte6DIgkBBNdFFMscFUUYUQohfJTuIUx0lsJ+6wp716/nNWXrGSdqVdafe8p/y+M8/MnTtz75WeczQ374ezez6JnsHWqV8O6PzvAQHaPhbQEp/EquNT6EHe9xNCqBsA4IMAAACEEEK+FVdJ34qvYrvil7eQY1wAgD8CAAAQ6k2RNhocOZO16B4BOoxXAGAZBGj9ssABU5Xp/Wx0C+97CiH0WRXNnQGgwgMA+IoAi71GAAAAQggh75pYQbfGV9GU+OXskwHLW2iABwDggQAAAIT8V+RMNtsJAEAA4yLAZx8LOB87lR7hfU8hhIKCgipVAGjuDADaIgAAACGEUPcNWkHh8cvZ686Dv+t0+xSApggAAECot6n/ahyZzY4AAUyCAEmKFD9FyUpIoJt531sIBVkdACpVAOCKAAAAZKGI+kzbpyQk1OD/ASLkbTGr6H8GrGCbBq5oIXXcAYC+EAAAgJA/irbRVyNmsn9aGgFSzYMAjpmqHBkwjb7B+95CKMjqAMAVAQAAyCJN3yv+fPo++cT0fTJN2ys9z/vnQcgI/wI4cAVNG7iCfew8/HNFgArvEAAAgJD/isymvpHZTLYSAsSaHwHeH/iiHMv73kIoyOoAwA0BAADI5KXtp3un75PLkvdKsnr4Vyd5n/T+tFq6n/fPhpBeG7ic/jBwBbswqMPB3wgIAABAyL9FzKRkVwAAAvQQAabrCgFaBk5lJTYb3cT7/kLI0gDgLwQo9wEBAADItBH1mb5fSZy+T/r39P2tB3/XSd4rl/P+ERHSWwnL6cuDVrCVg1YoLYNWtpBjDIAAbQBQAQBAyP9Rn8hsthkIYDYEYDRgCtsenkx38b7DELI0AGiNAAAAZMZSDgrfT9kn7U/ZL5NzOiJA8j6JpeyTfsn7Z0VIFxH1GbRKSRy8Unlv0EpGN6YVAHxFgHiOCAAAQMj/9bPR3RHZ7EonBOgOAIAAukeAgVOVCzFJ9D+87zGELA0AGiPAm4svCXG8d4GQP5q8mz6fuk+el7JPkl0P/54RQD6qHnx4/9wI8WzgKnp08Erl1OCVjJxjZAQAACAUmCKz6EeRM9mnQADvECAu0Agwza8I8Gb8FPo+73sMIUsDgOYfB7gkHCi/Kv6Y904Q6mlpB+S41APS31MPyJS6v3W8QYBp+5QRvH92hHg0YCXdN3gVKxu0UlEGr2LkGBMgAAAAocAVlUXDOwKA3xCgOwAAAgQUAQZMUd4ZlEQ/432PIWRpAND+OwHs8qJLQkVF88f4cjRkmGbsF/5f6n5pr+Pg7zoeAKATAuyV/jGplu7m/XsgpGVPrFQShqxS/j1kFSN12gCAFwIs8x8C9AcAIBTQImeyhUAAkyHA1LYnAd6Pn0L/x/seQ8jSAOArAvjyZoAu3g7w7sLL9ok2wjeDIv1mq6W70w7Is9P2S1LaAZnU6TkCyIW8fx+EtGjIKvrRkNXKkSGrWw/+rmNUBIjugAAAAIQCW4KNbovIZid1jQBdAAAQoFsE+GDQVHqE932GkKUBgBMC0MJL9nOLLlx/jPeeEHL3uH/aQelvaQdlcsxnANBTBEjeJ4kp+4Tv8f69EApUsRV055DVLGfIKkV8Qj38uwEAfyHAAM4IAABAKPBF2ejrETPZuz16MwAQQP8IMEV5L34yPcz7PkPI0gDAEQFaFl20b1h86fo3eO8LofRa4QdpB6QDMw7KpE4bAPgBAabvlXbw/v0QCkSDV8pDnlilvKUe/F3HrAgAAEBIm6KyKTRiJlNMjwBp/BEgngMCDJiqvDU4mR7ifZ8hZGkA4IUAi1pfF3h90SV7yaLL+Kw00j7bTroz7aCcM+OgJDgP/10hQGpPnwTYK/fn/bsi5K+GraLvPFHNXk2obn/wNzsCAAAQ0q6ImZTp9qMAQACzIMDVAVPoPt73GUKWBgC+COCYtxZfup5IeHUa0qiMA0LcjEPSX9MPyTRDnQ4A4GcE+OPk3XQ7798Zod6UUEO3JVQraU9UK3b18O8cqyBA/woAAELaRX0iZrJtQAATI8AUtrefjW7hfachZGkAqOwOAAKPALToolD70iURrwpBAf12//RD4t70QxK1jkwBRwDHlwJK03n/7gj1tGFr5f4J1cqfhroc/LkjwPLAIYDbNwMAABDStJgZ9IXIbPZnfyJAf10jAOsdAqQYEgEW8b7PEAqyOgDoAwHsbOFFobr8/Cdf4b1LZJ6S6uiO9FoxJ/2QaL9x+NcOAZL3SR9P3UNf470HhHxp+Hp6cOgaVj10DSPHVLeO1ggwUA8IAABASPOibPTTiGx2DQigbwQY0CsEUMbxvs8QCrI6AOgCARxj/2DhRSHNdplu471TZOwyDgtxGYekv2TUSuQcPgggr+S9C4S8qV8t3TJsjTJl2Brl47bDfzcAYHoEAAAgxKWoLBrtDgCAACZBgCmKPX4a/YL3fYaQoatoEip7CwD6QQCBXrpov/zSRXsY770i4zWj1v7djFrxVdeDf08RIM0fCLBPaknaJ/2G914Q6qqEddRvWLVyZdgaRs6xLAIAABDSRREz2TIggMYIkKzlkwBKc+xEupP3fYaQYatsEjL8AQABRYCuAMANAix0QIC4q+yS/Tu894uM8bh/Zq2Yk3FYtGfWSqSObhBgv9xos9FNvHeEUMeGr6cHhq9h1cPWKC3D1t44/AMBAAAI8S5qMt0emc1O9woBsvyHAB4BAAjQYwSIn8IW877PEDJsy14Xov0FAHpDgIUXBeGlS2IRXhuIunrcP7NW+nPmYYnaRmcIkHxAnMB7Twg5S6ihm4dVKy8MW6t8MHwtI3UcAGBRBPD4ZgAAAEJcC8+kb0Vms/8CAQyIAEneIIDSMiBJjuZ9nyFkyKqa6J7KZrvsNwDQGwJcEtWnAd5edEkcg9cGImeZR+zfyqqVdmYdlkiddgAQSAQ40BMEkN5J20/38t4ZQsPX0/8NX6eccR78XYcrAngEAI4IAABAiHuRWTTUEwBoigDdfRQACNBTBHg7IQ3/+QihHlXZJOzx61MAOkQABwRcEOoWX5J+xXvfiF+2Wvpc5mFpZtZh8XrWkdbDvxEQYPo+eR7v3SHrllBDXxy+jlUMX6ewEesYDVfHSwQYalkEAAAgxLtIG3upKwAwMgJEp7FrMWnsXPQMti16BlsdM4MtipnBiqNTWWFMKnspJpWtjEllW6JTlYbYVOUjsyIAPgqAUA+rbBKe8CcA6BkBFl4Q2EsXhBWLLn/6Vd57R9qWfVjun3VE+mO2evB3HSMgwD5JSj4gPMx7h8hiEfUZvkYZP2Kt8q568HcddwAABAAAIKSXwm308wgbUyJtXQOAIRBgBpP7p7N69YDfP4P6R2fSQ0FBvj3VGp9CD8alySGxacrMmDTlcGyqIpgBAeKnKmzgFPpt4O4khEyarZZuqWyyNxkJARb3BgEuOiDgo5cuCCl4baD5yzxx/aHsw9LL6sHfdQKJADMCgwD7ee8SWafh6+mnI9Yrx0d2OPhbFgGqfEUAAABC/KI+kTPZCcfh3zmGQwAm9U9nO6LS6YkoG33e3xtKSKI7YlPl/rGpbG1MinLNyAgwIEk5gy9MRqgHVTYLA/wNAF4hwFWOCNA6byy8JMTy3j/yf5N30+3ZR6WM7CPiteyj7Q//RkWA1H3yYN57ReZu1Br6/Ih1bP7IdYo8cj0jxwABun8KoBMCAAAQ4lWkjca1O/wbCgHYH6PTaXLsNLpfq33Fp9A9ManK2NgUpdGoCBCfpDyp1b4QMlWVzfZ1FkUA9YsC97x0UfgB72uA/JPtiByRfUR6feZRiZxjEgR4U31tIe/9InM2Yp0yfNQ65e22g7/r8ECA1b4hwGBdIQAAACEexdroznAb+6dbANAzAqSzi9GZNCIhgW7mub/o6XJUbKpy1GgIEJ+k/DNhEt76hZDPVfyZ7q1otjebCgEueY8AZRcFqeyiOK+iEd8oatQyj1z/xsxj0maby8FfMwQ4pBEC7JNm8t4zMlejauj7o9az/aM2MBq1vnX8gQDDLI0AAACEeBRuo2kRthZSxwgIEJXO/tE/k4b5+pn+QBczXQ6LTVGuGgoBpimZvPeGkCGrunL9ocom4R9WRYCXHBAgvvPSBfFpG+HzREZJ/S6HmcekNNsx8VPbMYkcY1IEmL5fupa2n77Je+fI+E3cSXeOXs8KRq1XRMfh3zlAAD8gAAAAIa0Ln013ReSwd5wAoGsEyGByVAabqz5+H6TTEmx0W2yaMiM2VfnUCAgQP1X5L14LiFAPq2y2f6uiyX5VrwhQrgECtEKAcGbBeekPvK8H6rrco3JozlGpqe3g7zIzOSBAuiZPAkibeO8dGbvR6+S4UeuVv4zewEgddwBgfgRoCSACAAAQ0rrwHEqJyGkhx+gYAaIy2BuRGfRIkEGKS6ZvxaYq9V4hwHTOCJCk4ClJhHrayr/QfRVN9o2WR4ALQkvZRWF92YVrX+d9TVD7Cuqu/Y/tmLQx55hEzjE9Auy/gQDJ++XHeV8DZLzGbqD/Hb2R7Ri9sfXg7zqWRYAVviNA968HBAAgpPW//ofb2LttAOAvBMj2LwJEZbCNgfhWfy2eBohJZfNiU5UWPSOA+hRAeDLdxXtfCBm6yteFQZXNwt+sjACfPQ1w7aXzQvZcfAEb9yoa6dacY1Ky7Zj4cc5xiRxjOQSQPp2+X0nkfS2QcUqoodtGbVAyRm9Qro1RD//OMQkCDNEdAgAAENKySBs92+7w3wEBIjkjQFQWU6IyaXKQwYuZLg9yvDZQCwSY1jMEiEtSXuC9J4QM39y/0x2VzUJaZbP9EysjgGPOi2/NPy8mEunry1qsku2E9FjuMelS7nGJ1GkDAMMggOwHBJB2JR+kh3hfC2ScxtRQvzEblCvqwd91AokAw7tDgDVmRwAAAEJaFmFjF90CgA4QICqTidFZNDTIJMWk0q9jUpX3evN9AAFFgKnKm7zfpoCQaaq4fP2bFU32TZZHgAsiLbggHlpwUfwp72tilQqO0NdyT0hrc46LLc7Dv6YIcJg/AqQckF+fflCO4H0tkHEav54eTNzENiRuYjRGnQ4AAAQIHAIAABDSrohcCvZ4+OeMAJFZ7OOobAoNMlkxyfTjmFTlbb0iQPw0OZ73jhAyVRVXr/erbLKf54EAvrwZoGcIIHZCgJc8IoCgLLgglC+8Sl/ifU3Mmq2Wbsmtk6bmHRc/yjshUa5zdIoAGQFAgNQD0rW0A1LG5N10O+/rgYxRv1q6ZcxGZWriJuUj9fDvHCCAdggAAEBIu8Jz2JaI3G4AgAcCZDJ7ZDb1DTJpMSn0vdgU5V09IkB8EtvJez8Ima4aopsrm+zPVjYJ71kZAcrUOS/8d8FF+wvqYZX3dTFTucelvnnHpQvqwd91fEEAm8ERIPWgtA2P+yNfGrdZ+l3iJuX82E0KJTrmBgAkegAAMyHAkNXKh0+sYjsDiQADvEAAAABC2hRmowcjcpnsAAANEMCrNwNkO/7lX4nMosFBJk/9OIDjNYF6Q4CpihyfQg/y3g9Cpqz8In2hstleVtlsly2NAI4RLi24YDfdY15aV3iSHsg/Ia3OOyG2dDz8mxoBXA//B+Q/ph6Q+/O+Fsg4jVhH9yfWyMvHbpJbxtYopAKAVRDAcfhfpbQMWc3WJqykryasVkZ6ejOAVggAAEBIm8JyaWrb4V9XCECTgixSdJocE5uiyL1BgPgAIEBckpLOezcImbqqJuH7FU32V02JABd9QQDH7Jp30f5t3tfEaNmIbsqrExPzToj/ya+TyDmWQoAD0vW0g3KOrZY+x/t6IINE1CexRkkcWyO/6zj4uw4nBBihNQKsVt4YsurG92M4AYAnAsQtBwAgpEXhuexkeEcA4IwAkVmsMshixaQoGbGp3bwZQHMEUC7w3gtClmhZkxBX2ST8yfIIcF4QF1wQy0qb6B7e18QIFZySfpl/QjzlevDXBAGO6ggBDkq7Mo/Yv8X7WiDjNLZG/Pm4zUrduBqFnOMOARK1RoB1WiGAci1hNcuJKmv//RiuAMALAQAACAW+iHz6RngOa1EBINxXAAgQAkRmsSuxNrozyGLZbHRTbCrbrzcEGDiFfsh7NwhZ5j3tFU3ClMom+0c9RoCuAEBDBFjYuycB1LcFvF12UZqo/us27+uix2x19MX8OrGsoE5kBSclKvAAAL4iQA4HBMjsOQL8eUatHMv7WiDjNLGG7h1XI5eN2ywr4zYr5BiLIUBCNds1bCX9r7v9dASAgCOA26cAAAAIBbrwHEpxHv71gACR2UyIttHPgyxaXDo9EJuq/EtPCBCfpGTx3gtClqqq6dqDlU1CdUWTvcXKCOCAgPPCiXlnpF/yviZ6qaaGbi48KT2Xf1J833Hwdx2LIED6IdGeflDMSaqjO3hfD2SQiPo8uVkZ/eRm+V9PblZInTYAsAgCJKxR/jR0tRzd1ZrcAYC/EMDbNwMAABDS7vF/3SBAFmUGWby4FGWEEwB4IEDnpwCUBt47QciSLW2SflnZLJwAAggt888J1Ysuf/rVIAtXUCc+UlAn1heelEidTgBgCQQQD6TXCj/gfS2QcXpqG/2/Jzcr+5wHf9dxBwBmQ4ChaxRp6BpWNrqa7upuV54AQEsEAAAgFNj62ei+sFymhOd1BoCAIEA3rweMnMn+1M+G7+9Ri0lVDusFAeKTFDYomb7CeycIWTIi6lP5+vXEymbhX1ZGAAcEnBM+nX9OzCl7w1rvdS8+Rl8orBfLCupFpbC+9fBvGQSobZ30WukfGQfFRN7XAhmniTvpzic3yzlPbpaF8VsUelIdHSPAyEAgQDU7NGy195/jVAGg7e0AnBAAAIBQYAvPpUGOw79zOCNAhI3wUb7PikmmHzveCuAvBEjuHQIMnKaM4L0ThCxd2Rv0+Ypm+6yKZruoCwS4zAkBzqsQIL4+75wQE2Ty1O8/KK6XJhaeFP9TpB78XccyCCAKGYfEfNtO630xEOp5T26VBz25Rf6bevB3HV8QYKyBEWDoWuWt4WvkJ3zdmxMAeCIAAAChwBaexxa2AwCeCJDNDvLeh96KSWFVDgDQAQLEJ7GVvPeBEFLfFnDZ/t3KZnuNnhFgkRYI0Dr7550TfxRkwoobxF8U1gt1RfUiqYd/55gNAbK6QICMWvFg1mEB30KLvO7JLfTt8VuVVydsbX/w1wUCbNAAAdYo8rA1rGzUGvp8T/bnCgC8EAAAgFBgC8tjTZ0AgBfmhTP9AAAgAElEQVQC2CiM9z70VtR0+k5MqqLoAwGUP/LeB0LIpaXN9qiKZnuzX14PaGAEmH9ekOafE+eUNNK9QSZobh19sbheWFJcL7DiUyIVqaMhAnj1esAAI0BmrfS3rMPCYN7XAhmnsSvpcxO2KDMnbJXt6uHfOZZCgDXKkaHV9OPe7LEjAPQKATwCQDcIAABAKGBFFtDX3B7+OSBARDY7w3sfei0mlW1pAwDOCBD3Ij3Aex8IoQ6vDaxsFqZVNtk/NCUCXPD6SQCaf07894Lz4gSjvjZQ/a6H4npxfFG98J568HdOkYUQIPOwKGYdFouT93b/ZWUIOXtqixz51Fb5j64HfyshwPB1yjvD1yhj1Tcd9HaX7gBAcwQAACAUsMJyKaZLANAQAaKyaDjvfei1mFT6dTsA4IgA8UnyIN77QAi5aeHVj75U2Wwvq2iyK1ZGgFYIEM7OuyD1DTJQs06JPy8+JZwocTn4mx4BOn0fgFibdcycH+dAgWn8dnrwqW1y9VPbFHpqa+u4RYAt+keAUT1AgOHrFDZiHasesY7u99dOPQGApggAAEAoYIXlUWa3AKABAkTY2PtRk631hc6+FpuiXNQFAiSxQt67QAh1UdUb4i8qmoSjVkKABW4QQJ1558Rds89cfyhIx80/R/cVN4hlxQ2CUtIgkmMshgBZh6W3sw7j2/2R99lq6ZantylTntoqf+w4/DvHjwgwTu8IsFY5O2oN/cbfu1UBYKgHANAMAQAACAWs0DxWE57vBQAEHAFYJe9d6L2YVCW9EwBwQIC4aWwn710ghLxoWZMQV9Es/LXHCHC15wiwWE8IcF64pr42cG4d3RGks8f9Z9WLiaUN4r/bDv6uYwUEOCJKWUfEspTjdA/v64GM01MvS32f2qpcfHqbQuq0AwALIMCI9coHI9YpUxJq6OZA7DdhbSsAcEUAAABCASssj70epgJAfs8AwF8IEJFNwbx3ofeik+mh2FSlhTsCJClv8t4FQsjLqs/TXRXN9vyKJrvdyggwv/VpgDcXnBGGBOmg4nrxZ6UNwrHS0yKVNrSOpghQ5xkB8jRDAPGQ7ajwMO9rgYzThB30wNPb5NVPb5Nbnn659fCvKwTYFGAEWKe0jFjHVo2upq8Ecs8OAFjTCgD+QoDBviIAAAChgBRroztD85iiAgBXBJjJ3rHZjPl9TVoXm6qcdgsAmiKA0pIwie7mvQuEkA9VvnHt65VNQrXVEcABAWfF2gVnxJ/yuA6zz9NdsxrEktLTguw4/DunCwQoNh0CiP/MOiYm+uPLypA1Uv9D4jPblcSJ2+T3JqoHf9exCAKMXK80j1wna/KqrDYA6A4BVgcQAQAACAWk8EL6sfPw31sEiPAVAWwuCDCTbea9C6MUk8JmewQADRFgQBL9hPcuEEI9aFmT/fGKJvsF3SDAJT4IMP+swOafE6rLztKXtdr97DNC3KzT4luzToukTjsAsAACzDwmyjOPiWW2+p69mxxZs4k7xUcmvqycVA/+rmMVBBi5Xrk2agPLSaih27TaeTsA4IUAKwAACAWi0HyK6ggAPBAg3EYv8t6FUYpNk+O6BACtEGCaHM97FwihHqa+Iq/y9euJFU3Cu2ZAgLKeIsA59WkA4f15Z4Up6heKBWrfpQ3C92c1ivtmNbYe/F3H1AhwzAUBjopHsw6LkGPkdWNfpvueeVkue2a7rDyzvf3hvxMCbPM/AjzJAQFGd0SA9WzXmBr6pta7H9YRAHggAAAAoYAUlkdPuQMArREg3EY/570LoxSWRvfGpCpKrxFgem8RQAHaIGT0ll2mL1Y0CYsqm+2yPxGg3GAI4JizwsV55+0h/txv6XG6Z3ajOHdWoyDNVg//zrEUAoj/sh0VR6tfeOjP3SITR9TnmZeVcRO3y++oB3/nTDQ8AjAfEEB5Y9QGOYLXJVABYFhHANAaAVYoAACEAlBYHtk8AYBWCBCew8SEhMB8ialZi01VXu8WAAKPALN57wEh5KcqmoUfVDYJe0yLAOe9RADHEwHirnkX7d/2x+P+sxvFv6kHf9fROwLk+wsBjoks57hUUdJI9/rnLkVW6Nnt9P1ntysHnnU5+FsKATYo18dsYDljV9LneF4HJwBwRQAAAEIBKayAVXUFAFogQLiNNfPeg9GKSWO7Y9O8AIAAIkDcNLaC9x4QQn6uokkYUtks/MXqCDD/nGCfd1YsUL+wz9cdzj8j/HDOGfHgnDMizVanAwD4igAlPUGAer4IkHNcPJ53TPxZYO5SZMbGb6d7nt0hz31muyw/u0Mhx+gNATYHHAFeGbmOeo2P/gYAfyHAEF8RAACAUEAKzWc7wwq6BoBAI0C4jb3Cew9GKyaNlTkAwAcEiPMzAsRNYzt57wEhFIBW/oU+V9kkZFU02z+1NgKINPes+Nbcs+JIbx5fX3SZ7p7dKJbOPiNI6uHfOZZCgOPiOznHxLF43B/50jM7lKHPbZf/0Xbwdx0rIMBG5W+jN8oDg3RURwDgggAAAIQCUlgB2+8AAJ4IYGMLeO/BaEWnKZPbAIATAsQlKyd47wEhFOjXBjbb1y1tsrf0GAGuBB4BXgowAsxzQIBwfM4Z6VFPu5p7TkyYe0Z8y/Xgrx8EkAKOALknRCXvhLjQVkv3aXuXIiP3zC763nM7lX3P7VDIOe4AgAcCjNcAAcZsUqTEjax4dLXvTxppAgBr2wOA9gigXBq8nL7tj4kJ9JT3fkL1NPO8nz9oNH3n0dfCSvCRMn8Ums+OtwEANwSgTN57MFoxqcrwdgDAAwGmKRd47wEhpEHLmq//vqLZfsZbBFgScAQQuSDAvLMCm3dOqFpw8ZMHnLuZf0H4/twz4r65Zx1PC9BcDwBgbgQQ6/JOiL/ge5ciI5VUQ3c8t1POe3aHLDy3UyHHdIMAz5gPAQ6N2UA/DNJpbQDAHQHcvSKwhQataJ2BbmaAOss7T7xzqtpPnOssuzGx7qayhWLcTLQ6FZ2nv+ssvTFRHWdJ60S6m/IWinAz4c5Z3H7CXGeRc4hCO87C1gnxMMEvdZ7HnVPWfvp1nAWt85i7mU/Ut6uZd2MeczN959AHj82h44/NoaK+c+h3vP9WjFhYATvbDgA4IEB4DiXx3oMRXwUY0xEANEcApYn3HhBCGr42sKLZ/lTFVeEdSyOAY4QP554VkuedEYvmnhHEtsO/CRCgwAcEyKsT3807IY7H4/7Il57bLsc8t1N+c9JOhdRpAwCLIEBijfyvsTXKKPVNB0E6TgWA4U4A6CUC+PKlgEAAIIA3CPDY3BvTdy419ZtLT/azBe5VvmYrNJ81dQIAbxCgOwDwAQHCc+gZ3nswWv3T5BAVALgiwDTlTd57QAhpXMWf6d6KJvvciia7pBsEuMgDARxvC3BMJwDwIwKU6hEBTogs/4S4xFZHX+R9PyLjNOkVeui5Xcr2SbtaD/6uYw0EkJXETfJLE2uM8QizEwCAAH5GABcAAAL4DwEcEDCHLvabS7/h/bdjhEIL2F/dAoCGCBCZQ2N478FoRaXSb5wAwAMBHAAwXfkH7z0ghDi+NrDiqrDHaggwTw8I0MAPAfJOiKcKjku/5H3/IeNkq6HbJu1UZjy/S772vHr4d47eEGBrQBHg5JjNxvqYjCsAAAGsjQDBvUGABRojwFyS+86h6bz/fvReSD77c6gnANAIAcJzaALvPRitmBTqG5PWQlwRIFn5G+89IIQ4V3lViK1osr/BCwG8fjMAEKBXCJBfJ/6noF6aqH4UhPc9h4zTCzvkkEm75Cb14O86ekeACf5CgBr5P2M3K0/bbMb7u+kIAIZGgOXmQgB3AAAE6DBzaKHeP2bDs5B81qQCAE8ECMuhKbz3YLSiZ1BURwDQHAGSlTd47wEhpIMqGunWiiZhSsVV+4dtAAAEMAUC5NeJLQV1UnXhUfoy7/sMGadJr9BXX9glVb+wS2rpePhvhwA7TYoANXLLk5vl6idrjPt34w4AgADuESBGbwjQAQAsjACzeP8d6bXQAnbBCQC8ECA8l7J478Fo9U+jITEzVADwAwKk9BQBlEu894AQ0lGLLn/61YqrwoqlV+3MlAhwztwI0A4A6h2P/DcW1Em/5n1fIeOUUEM3v/CK9OILu6QPX3hFJuf4AwGeNQ4CnBtfI/02yOA5AGBdZwAwAgK4AwAggHkQ4DEfEOAPc2k0778lPRZayE6FFt4AAC4IkMNKee/BaEWn0TgHAHBEgNhk5TTvPSCEdFhFs/SrpU3CSSBA7xBgFicEKKgX3y88KT2Hx/2RLz2/U/rtC7vkc64Hf2shgPzR+C3KFFutOb6JXAWAESoA9AYBuno9oNkQwAMAAAF8Q4C+fkaAvnPok98voG/y/nvSWyEFbI8DADgiQFgu28h7D0YregbZ2gCAFwIks72894AQ0mnqq+HKr1wfs/Sq8LZZEGC+yRGg8KTYUnRSWo7H/ZEvPb+NvvTCK/KyF16V2ORXZZrsAQDMjQDy+olb6WtBJsoJAEAAayOAL28G0CsCPDaHtvD+e9JbIYVsbRsAFHoBAIFAgBx2lvcejFbMDLamHQBwQIDY6Ww97z0ghHReRSPduaTJnrPkqt3eYwToCgDMhgCNfBCg8KRwvrBO+j3v+wUZKKI+U15VEl94RXrXcfB3Hb0hwMuBQgD5jXFb5MggE+YKAEAA/SCA2zcDAAG6fxJgHj3C+29KT4UUsrJ2AMABAcJy2Kf4okbfiklj9Z0AQGMEiE1mL/HeA0LIIFW8Yf/Okib7y0AAnSFAvfBBUb39hZoaupn3PYKM05RXxJ9PflWue/FVmdTpBAB+RIDnOCDAU90gwPgt8rUJW5T0hBq6LcikdQQA3SKARwDQBgF8eTMAEIAfAvSdQyt4/03pqdACSu8EADwQwIaPZ3ib+jaZ6DT2gVsA0BABYqcrmbx3gRAyWEuu2sOXXrVfAQLwRYCieqGluF5YVXjykwd43xPIOKXtp3tffFUue3G3pLy4u/Xw7xEBXjEnAozfomwfv4UeCjJ57gAACKADBOjiowCWQ4B5PiDAHProN3PpDt5/V3oprJBGugUAjREgLIdG8N6FUYpLp596PPxriAAxKcoo3rtACBkw9UuyljbZJy65IrynGwS4oC8EmB1ABCg+JVwoOSn9gfd9gIzV1N1y3IuvSn+foh78XcciCDBhm/zWU1vlJ4Is0kgPAOArAvjyZgAggLURICCvB3RBgD/MoVDef1d6KbyQfu8RALxBgO4AwEsECMtlS3nvwihFp9PkmPRuAEADBBiQSr/jvQuEkIGraP74/qVXhaVLrtgVvSPAAjMgwCnhw+IGwTTfUo60adprwg9e3CMdVA/+rmMVBJiwVRYmbJXzk2qs9a+HIzcoI0d6AIARHgAACGAuBAg1HwLM5P13pZfCSunBLgFAMwRgr/PehVGKnsE2ewUAAUaA+BR6kPcuEEImaMkl8WdLrgiHfUGALt8MAARohwAlp4SW4gZh7axTn36V97VGxmniTrpzyh65eMoeSZy6R6Yp6lgPAfY9tY3+X5AFcwDAekZAAPcAwAMBfHkzABCg8/SdS/j2cmdEfUIL2Qd6QIBIG/0v73XovQQb3dY/nb0frQIARwSITVE+CArCFzcihPzY0iYhrvyK8KZpEeCs9ghQclpsLjltD+d9bZHxHvefulv+i3rwdx2tEWCSNwiww78IoB7+n3pZ/udT25XEIAvXBgBAAI8IEGdmBFhkPgToO5dqef9d6amQQnasWwDQBAEonfcu9F50Gg1QD//O4YYA05VjvHeBEDJhc/9Od5RfFWzlV+3XgAA9R4CS08LHJaeFaRWNdCvva4qM09T99m8nvSa9ktTh4N8OAEyMAE9vk+WJ2+R547fTPUEWrx0A9AABhvkDAVb7hgDevR4QCGBhBGjk/Xelp0IK2eLQIi8AINAIkMuu8t6F3uufzta7AoBfESDVBwSYzpbw3gVCyMRVXL7+zfKr9k1WRIA5vUSA0tPChtIz1/AZLeR1k3fT7VP3SNlTX5OuJ70mk2O6QoDd5kOAp19Wjk/YIf6U97XQLQAAAQKPABV6RgAKKAL00wAB+s6lc7z/rvRUaDFNdACADhAgrIB+yXsfei0+he6JTmefdgSA3iBAbI8RQHmW9z4QQhao4sq1/yu/KtT3CgEu9Q4ByoyCAKfFN0oa7ZG8rxkyVkmvycHT9shX2w7+rmMJBJD/+8x2ZYr6jmXe10L3AGAqBGgBAnSBAGFaIECZtggAAGhfWAn9pA0AOCNAWC5bznsfeq1/Jk1zd/jngQD90+gnvPeBELJINqKblly9nrjkqvCOxzcDWBoBhGuzT4s5ZW/Q7byvFTJOU/fQ15L2StXT9so07bXWsRQCvCy3TNwuV0/cSffzvhZ6BYBR7gDAbAiwwncEiOeAAG0AAAToMQIAANqnomdwIftQFwiQy6TgfHqI90701qMT6db+Gexv0RmeAUA7BFA+Skigm3nvBCFkscov0hfKr9oXLLlil4EAbQBQU1J/7eu8rw0yTuprIKftlaYl7ZU+dhz+naM7BFAChgDPbFcan9km/Zr3tTACAAABTIYA5dZFAABA50IK2d4QVwDgiABheayM9z70VnQGjXMc/p3DEwFS2Gu894EQsnBLLgsPl18W9ukKAc5rjgDNc/Dt/sjHpu2X/pD8mnwxea9M6rQDAB0iQJevB+wBAjyzQ/7g2e3K8wk1+FcMXwDACAjgAAAgABCgKwQAAHQqpJjSVADQAwKE5bFrYTa8Y95Z1GS6PTqD/bEdAHBEgJhUJZX3ThBCKKj8ij2s/Ir9qpkQYG63CCBcm30Gj/sj30p6jb44bZ9cNm2fxJyH/54gwFQDI8AzO5SaCTvoAd7XwlAAsOEGAPiKAMO7QwAXAAACWBsBHtcKAQAAnepXQD93AoBOEGAt753opf4ZlN7p8M8RAeKmE74kFyGkj9TX3C2+Ikwpv2z/KBAI8JKOEGD2GXHX/HP2/+W9c2SgiPpM368kTt8rvTd9n0zJzukKAV4zFwI8u0N+/ZkdMp6W6SkAAAH8gwDLjIMA4WZFAABA54j6BBeyt3uMAAX+R4CIXAoOsngxGfQ//dPZJx4BQHMEUP4VFER9eO8FIYTatbDp2oOLLwvViy/bW3qHAKL+EOCM+MbcM/Yo3jtGxipln/TL6XvlBvXg7zpWQYBnd8ifPrtTSZlYQbfyvhaGBwAgAFcEiDYiAizUIQLMAwC4K7iIVbkCAG8ECMtjlxJsdFuQheufwTb3z2ih/j0EgAAgAN7SgBDSb0svSr8svyKcMAMCzDkrXJ97Rsyx1dLneO8VGacptXRfyj65LGW/pEzf3/7wbxUEeG6nsmvSK/hG6d4CwGhXADAiAqwKDAIMAAIYEwEAAG4LLaKojgDABQHafxRgbpBF659BT/XPbCHH6AQBoqfL+EcohJC+I6I+5VfEhPIrwt8NjAC7Zp+3f4v3LpGxStmnJEzfJ/07Zb9MzvEHAiT5GwFe7R4BXugBAjy3U/7TpF1yNO/rYCYAMAIC+PJmAFMjgAsAAAEAAN72aAXdGlzI/qMrBMhlLaG5NCDIYsVk0ff6Z7BP2gBADwiQqrxv9ScyEEIGqqqJ7im/bC9dfMUu9goBLmqDAJ8d/v8075wQw3t3yFgl7xV/nLJfPuJ68LcUAuyU7c/vknPG4mmZgACArwjg8c0AQAAgQEcA6A0CLPARAQAAHgsu7vwxAO4IkMfei8inbwRZpH42ujsqg11sd/jXEgHSPCAAHv9HCBmxJVeE7y2+Yt/lKwIs1BgB5p0T3sXj/siXbLV0d8p+eXbqfklKPSBTqgcAMDUC7FT2TNpB3+V9LcwOAD4hQFevBwQC6BoBIsyMAAAAj4UUUt+QYi8AQGMEUL8PoJ+N7gsyeY9OpFv7Z7LX3B7+NUcA1m6i0+gx3vtBCKEet+iKPXTxZfsl3SLAWfEfvHeEjFPaATkudb/0V8fB33W6QoB9ZkIA6e3ndimJvK+DqQFgY3sAAAJ4/6WA/kKAGL0hwGIDIwAAoMuCi9hVXSJALjvSz2bmfxyhPlFZbEWXh39eCJCqvI5v/0cImeK1gYsuC0mLLts/1BUCAACQl82otX837YD0WtoBmdTpBABmR4BdkvT8LnlW8l66i/e1MHNjnAAABGiHAL68GQAIoDMEAAB0WXAxpTgAQI8IkMe2mfNz6NQnKpPN6Z/VQo7RGwLMUNJ4bwghhPxW+flPvrL4klC5+JKd6QYBAACoi9SPh8w4KOemHpDsaQdlcowGCDCNAwJM9oAAz78iH560Q/wR72thFQAY4wQAPSJAV28GAAIAAdwMAKDr+s2h+0OK2HXdIkAu2xs+2zzw289Gt0RmsuVth3+9IUAqs4cn01d47wkhhPxe+RXxF4suCUd5I8BnHwUAACC3pR2UQ9IOyE0znAd/19EbAuwJBAJI/3nxFWliEOFRRK0BwFcE8OXNAEAAHxCg0nwIEKIxAvRdAADoruAitrQNAPyMAGH++WLAhn42uj/I4EVNptsjM9nmqKwWUkefCMAqeO8JIYQC+trAxZeEzE4AoD0CAABQu9L20zdnHJK2qQd/17EOAkjKC6/Ii6a8bP4vgdIzAPBDAOU/Q9ewki5ndes84eMMVmel9zOw4yz3PPHdzbL2E+vtVLCSGA/Tv7tZ0n4ifZjw8i5mUecJdTNhi2i3Twjwkv8RAADQff0K6QchRaxFzwgQlsf+GG6jnwcZtBgbfTsyi512Hv57iwDRAUEA1hKVTg/z3hVCCAW0xZeEOLdPAWiLAAAA5GhiI92afkhKTT8kfZp+SKYZ6lgPAU69+Ir0KO9rYdU6AsAYDwAQSAQYtkZp4r0H5J9CF9F4n58E8DMCAAC8K6SIbW8HAN4gQKHmTwLYI/JoYpDBisimIVHZ7MOo7PaHf70hQHQa28F7VwghxAUAOCAAAAAFpdXKj884JF1JPyRR68jkFQIcMD4CqIf/ya9K/31hj/SMzUY38b4WVs4dAGiNAAAAswFADz4O4EcEAAB4V2gx/aLTUwC6RAAHBNREFtDXgnRehI2+GJnFKh0Hf9fxBwJk+BsBWEtsBj3Ce2cIIaQJAJR39XrA3iDABa8RAABg4abX0lczDknVGYfElhuHfwshwKtSy5TdUvWze/GlQ3poTI17ANASAQAAZgQAPggAAPCt4CLa1gkAdIIA4R0RIJd9GJZHUxJq6OYg3UV9+mdRYlQWe6fT4V+nCBCdxl7mvTWEENIOAK4IxBkBAAAWTP0PLRm10gsZteKHGbUSOUcvCJCsBQK8Kl94cbf0B97XArUHgMRN7gHAEwKM8hcCAADMCQAuXwwYygEBAADeF1ZCPwkuYgo3BOjuKYBOTwI4vhvgTHguxenly2IjbBQVkc1ORs30cPDXGQKoABCdzpSYNPoZ790hhJC2AHDFPQAEGgEWtCIAAMBiZR+S/i+zVjrjevDvDgFm8ESAvf5FgCl7pI+n7paSbLV0C+9rgdwDAE8EAACYEAA4IsBjAACfCimmSrcAoGME+AwCzoXm0hAeHyNT/29GZdOgyJmsMXJmCznHOAjAlmm9M4QQ0gUAcEQAAIBFmnGMvpBZK5ZlHhaVzFqJ1LEcAuyWdr24n77J+1qg7gGAFwIAAMxThBsA0BoBAAC+FT6bvhJcRB8aEQE++36At8PyWFlEXuD/RTssi34Ymc1yIrPZn10P/kZCgP7p7OPIDP1/nwJCCAUMADghAADA7BH1yTosjs84LL6XeViitrEQAkzdI7/+4mtyOO9LgXwDAB4IMHwtAMBMABDuBABOCPBYGQDA10IKKTWkmMi4CPDZ5LCG8FxWEJFLwf1s9Lne7iXWRndGZFN45ExWHGFjZyNtLeQYD4d/IyBA/3RK9c9dgxBCBmmpGwDggAAAABOXdUz8WVateCLrsETqtAOA7hDgkPYIMN3PCDD1Nel60h4pa/Juup33tUDeAoBCPBEAAGA+AHCPABRQBAAA9LxHK+jW4GK6YAoEyP1sctj18Fx2LDyHLYvIpekRNooNzaNfhNro26FF9KWoMro9wUa39bPR/ep/LyKPHo2w0cCIHEoLt7EVETZWHz6TiW2H/o5jRASYwS48OpFu5X2/IYSQ5gCwxA0AdIsAl/yKAAAAE5a8l+7KPCLmZB4WxawjrYd/qyHA1D3SruS99m/xvhbI+8a1AYB3CDA6AAgAADA5AAQSAdw8BQAA6FmhRfSr4CJSTIUALhPRcXK6GduNMQMC9J/BWHQm/Y73fYYQQpq3tKkVAHggAADAvGUdFYdnHZbezlYP/q7TQwRINxgCJO2V/jp1jzyA93VAPQOAsW0A4EcEWO89AgAAzAkAvBAAANDzgotpfisAAAHMhgD901kZ7/sLIYT4AcBVzwCgEQIAAEySrdb+3azD4mvqwd91dI0A+/2IAK9J0rTX5LJJtXQ372uBegcAYz0AgBYIAAAwTxHl7QGAEwIAAHqY+lj8jY8CAAFcESCyNwiQzRcB+qezqwlJdAfv+wshhPgCAF8EAAAYvKQ6uiP7iJgz86goZB9tf/i3DAK8Jh+eukf8Ee9rgfwAADWtAMALAQAAJgOA8vYAwAEBAAC9KLiEfhRSTPYuEcANAAAB9IoATIqaQb/ifV8hhJA+AIAfAgAADJztsBCffVT6y8yjEjlHWwSQOSOA9M9p+5QRvK8D8jMA8EQAAICpACBCBQCNEaDDlwICAHpZSAlNvQEAQABdIUCmbwjQP5Om8b6fEEJIXwCgAQJ0AoCLAAAjZqu99nXbManG9eDvEwIc1icCpHiJAMn7JDZ9n1wxeTd9nve1QAECgG4QYEzAEAAAYEoA4IcAAAA/9HgxbdIEAT4DACCA/xEgKp1tDwqiPrzvJYQQ4g4AS90AgMYIAAAwUBMb6daZx6QpM4+Jn9iOSaROIBEgQ58I0Ji8X8IjhFYAAC4IAMri1+YAACAASURBVAAwGwD4BQEW9hgBAAB+qJ+N7g4uoStAAGMiQFQGeyMsje7lfR8hhJA+ASAgCCB2hQAAAINkOyaH2Y5Kzc6Dv+tYAgH2Se8lHxAnBBH+BcHMADCuIwB0hwAb/Y0AAAAzAgBHBAAA+KngUvp+cDH9FwjgXwSICjACRGWy9yPS6Qe87x+EENIVAHBGAACAzis4Ql+zHZeqbUfFlhw3h3/dIsBBPyHAPqll+n6pOn03fZn3tUDaAABfBAAAmBUAOCEAAMCPhZRS3+BiEgyDAHlWRwAmRWZSGO/7BiGEdAkAmiJA+y8FBADoNFst3ZJzXErKOSZ+lHNcIsccax3LIMA++WzqPuk3vK8F0h4A+CEAAMDMABBoBAjujAAAAD/3eAmNDSmmFiCA3hGAtURl0Hje9wtCCOkPAJpuAAAPBAAA6DPbcemXOcfEhtzjEqnTBgDdIcBR4yKA6+E/5YD0YcoBaUpCDd3M+1ogjQFg8w0A8IQAiQFFAACA2QFAYwQAAASgx0voxZASVwDwHgFCjYoAOcZCgKgMSuN9nyCEkH4BQEME6PilgAAAfWWroy/mHBfLco+LzHn454UAmdwQQNqVWktf530tEEcA4IoAAAAzAUDkEvcAoCECAAAC1OPFlAcE0A8CuAJAVBYr5H1/IISQ/gGAEwIAAPSRjeimvBPSxLzj4n/zTkiU6xxPAGBOBLiackAO5n0tkE4AgBsCAADMBgDdIsDigCIAACCABRdTKRBAbwjA5vO+LxBCSNcAUOEKABwQ4KVLAADe2Y6LP887IdapB3/XsQoCpB6UrqUdlHMm76bbeV8LxB8AnvQAANohAADAjADADQEAAAHv8WJKAwL0AAFm+h8BIjNZCe/7ASGEDAEAPBEAAMAvWy3dl39CXJhXJyodD/+6R4Ba/yBA2kHp5bT99E3e1wLpCwD4IgAAwKwAEGgEcPtmAACAdghQ1LMvBuwpAngEAEsiAGuJyqJM3vcBQggZCgD8hgCXfUOAly4JAAAOFdQJcfknpLfy6yRyjsUQ4M9ph+QY3tcB6RcAPCHA2IAjAADAzACgOQIAADQruJTGBBeTCATQGAGymByVTRN5X3+EEDIkAAQaARa5QYCFAABNK6wXHs4/IR52PfjrEQGyAoYAkpB+SM5LqqM7eF8LpH8A0AQBOgDAaACAaYryAACaIgAAQNMeL6XQ4CL6sNcI0B0AAAEcE5nNPo7KpAje1x0hhAwNAFojAABAm2yNdGf+STEn/6QoFJyUqMADAHhCAHcAYDQEmHFIPJR6WPgh72uB9Nu4LZ0BQHsEAACYCQCiPACAZggAANC8x0rpeyFFdBkIEGgEYG+E2+jHvK83QggZqmUqADR3BgAtEQAAoM3j/gUnpb86Dv6uYxEESD8k/jPjoJjI+zog/TdBBYAtnQFAWwQAAJgNALgiAACAS78rpXtCimgLECAwCBCZzV4dYKP7eF9nhBAyJABUqgDAEQEAAIEr/7j9O4V14u7CkxKp0wkAzI4Ah0Qpo1acY6ulu3lfC2QcABivAgBXBAAAmAoAlrYCQKARINQTAgAA+EXUJ6SYkm98L0ALPwToDgAMgwBMisym1KAg6sP78iKEkKEBgCcCLLwMAPB3FY10a8FJKa2wXrQX1rce/g2FAEd6jwDph8RjWYfFn/C+FsiYAOAJAcZpggAAANMBAEcEAADwr18h/TikmC4BAXqHABHZ7C8RNvod7+uJEEKmAQCvEOBqzxHA05sBAAD+rahOjiqsl/5YpB78XcdACJDdCwTIqBXfyTwkjlX/5YX3tUDGBgB+CAAAMCUABBIBFnlGgJCFAAA9FD6b7gouogXBxcQMjwC52iJARDZjEdlsUT8bnuZDCCG/AwAPBFgEAPBLpcevPVh4SqguqhdJPfw7x2sEqPOMAHlGQIBasSXjsFRtq6X7eV8LZB4A6DUCbPIdAQAAJgYADggAANBXoUX02+BiugIE8A4BImayP0VkUzDv64YQQqYGAK0RAADQu2y1dEvxSWFK0Snh46JTIjnGYgiQWSudzaiVfsP7WiBzAoDWCAAAMBcA9O8IABojAABAfz1aQbeGFNOU4GL2kdkQIMJXBLC5R4CImexapI3l9LPR53hfL4QQsgQAaIkAAICeV9gg9SuqFy4XnxLJOZZCgMPi+9mHpUk2opt4XwtkbgDQEgEAAOYDAD4IAADQe30L6GvBRWxlcDHr/LEAiyJAxEzGImysOsxGD/K+PgghZDkA0AoBAAC+N7eOvlhySqgoqhdaXA//VkKArCNSTfoBeoD3tUDmA4AJXQGABggAADBPURU3ACDQCODp9YAAAP0XUkgPhxSzmpAi1mJlBAifyfZH2ugR3tcDIYQsDQD+QoDyLhAAAOB9NTV0c3GD/fniU8IHJQ0iqeMOAHSNAMe6RoDuXg+YdUS6lHlEeoz3tUAmBoCtCmmDAMwtAgAATAYAFTcAgAcChAIADFO/UvplcBHb1u6JAJMjQHgOY+E2tj3CRr/mvX+EELJE3gBAoBEAAOBdJaelX5c2CI3Og7/rBBIB8nWCANlHxU+yj0jTJzbSrbyvBbIAAHBEAACACQGgNwhQ3jsECF3IAAAGK7SI/l9IMasIKWLXzYsAzB5hY1URNvoB730jhJCl8hYAAokAiwEAXTb/HN1X2iCWlZwWlFI3h3+vEKDe2AiQfUTclXni+kO8rwWyGAB0hwCbA4MAYwAA5gQATggAADBuYSV0b3AxTQwpZOfNggDhOaw5IofS+tnwxh6EENI9AAQKAQAAXVd0xv7dkgZBKD0tkmN6hQCS0RDgjewjciTva4AsDAAcEAAAYC4AiHYFAA4IELoYAGCGHi+i/wsuZPODi9g/jIYAYTnsnxG5bEFkLv2W9x4RQsjy+QoAvUYAN18KCADovtIGsaANAKyAAEfF67aj0kxbLV7/g3QAAFvdA0CgEAAAYD4ACDQChHeBAAAAc2Wz0U3BxfRYSBGbFVLILvuMAAVaIQC7Ep7DZofa6HH1Z+a9N4QQQr0AAF8RoLs3AwAAum/2ebqr5LT4d7MjQOu/+ouvZh63f4f3zpF1AeApNwCgJQIAAMwJALwQAABg7sJK6JvBRfRkaCFbEVLIXueGALnsjbBctjIij8YH5xM+socQQmYDAH8iAADAu2Y1igntAEADBCjwFQFO9AIBjkp/yz0mDOK9Z2TtnADAEwEAAOYFAB4IEAYAsFRRhfTlkEIKDymk5JBCtjq0kJ0KKWDv+gsBQvPYu2F57FRYPlsdlkvTI3IpPNxGX+H9eyOEENIAAPyFAAAA7yttEA+aDQFsx0TJdlwsmb2X7uK9X4QcALCtFQB4IcCYjTIAwMQAEO0BAAKFAAAApNbPRneHF9KPwwopNKSQhocU0vMhBZQWUsCKQ/NZSWg+mx9awBao/3VYASsOK6C08Hx6PiSPhoflUqj6P/u7UrqH9++BEEKIMwD4AwHKAQBeN7teeLikQZA6AoBhEeCYeCTvmPgj3ntFyBMA8EAAAIB5ilEBoLIzAGiJAAAAhBBCCPkVAHqLAAAA35rVIM5z9xSAoRDguPivvGNiIhH14b1PhNwCQDdPAQQSARIBAKYCgBgVAAKIAF2+GaAcAIAQQgihAABAZXcA0AUClF8BAPhS6XG6p7RB/KchEeC4yPKOS9VFp+hLvPeIkLsmugIAJwRI3AQAMBsA8EQAAABCCCGEAgIAPUUAAIDvlTSKY2d1BAA/I0ChvxHguHSmoE76Ne/dIdQdADztCgCBRIAa9wgAADAnAPBCgLByAABCCCGEAgQAPUEAAIDvqY/Oz2oQjmqKACd7hgB5deL7eSekKTU1dDPvvSHkLQDwRAAAgHkBgA8CAAAQQgghFEAA8BUBAAA9a06D+IvS04KiVwTIOyG25NVJ1bYTeD0QMiYA8EAAAID5AUB7BAAAIIQQQijAAOATAgAAetysBmGJCgB6Q4C8E9KF3Drp97z3g5CvTXy5PQDwQAAAgPkBwF8IEOkVAgAAEEIIIaQFAHiLAACAHje3jr5Y2iC8pxcEyK8TP80/KebYLtNtvHeDUI8B4OUuAEALBAAAmKaYKhof6wEAtEMAAABCCCGENAAArxEAANCrZjVKzzkBwF8IUNQjBBB35Tdc/wbvfSDkFwDgiQAAAHMBwLIWChgCLPEGAQAACCGEENIIALxCgKsAgN5kI7qptFFo6DECnOodAhSclP5YcEKO5L0HhPwFABOdANAbBNjSCwQAAJgPALgiAAAAIYQQQhoCQLcIAADodbPOSL8tPS20aIkABfXi9cKTYk7Zbrqd9++PkL8BgAcC3HgKAABgSgDghgAAAIQQQghpDABdIgAAwC+VNgqrZzXeAIBAIkCh+rh/vf1bvH9nhDQBAK0RAABgXgDwIwJ4/2YAAABCCCGEOACARwQAAPilwpOfPDCrUfgwkAhQeFJ8q/iUmMD7d0VICwDghgAAANMU7w4ANEcAAABCCCGEOAGAWwQAAPitWaeFaQ4A6AUCuAWAekEqrBfLbLV0N+/fESEtAYALAgAATAUAce4AQFMEAAAghBBCiCMAdEIAAIDfstXSLbMahYv+RICiU2JtYb3wMO/fDSFeAKA5AgAATAcAPUKACn8hAAAAIYQQQpwBoB0CAAD82uxGe4g7APAZAerFfxbXi4lE1If374SQlgDwzPbOAODpSwEDggAAAHMBQFUrAPBDAAAAQgghhHQAAG0IAADwe7MbxZqeI4AgFzeIZbZ6+jzv3wMhbgDAAQGedA4AwHwA4GcE6O8DAgAAEEIIIaQbAHAgQBMAwN+V1F/7+qzTwqe+IkBxg3C6qEH6Fe+fHyHeAMAVATYDAEwJAJwQAACAEEIIIV0BQCUAICDNOi1kznYCQHcI0CC8W9ogjsfj/sjquQIANwQAABi+uGX0QNwyGhu/jB1uBwA8EGAJ+29EOSVHltP3ee8FIYQQQpwDAJg322W6bVaj+HpXCFDSILSUnBaqC8/Sl3n/vAjpEQC4IAAAwHAl1NDNA5fRo3FVlBa/nB2Pq2IsvqqFnMMdAZzfCVDO3oxcwirCl1Jcv5X0Od57QwghhJDGAQDMXWmjEKsCgFsEaBDOzG6U/o/3z4iQnnrWDQBojgAAAMM0cBn9cMByNmtAFfvXgOUtpE68c1wAIN4DAHBBgBtvB/gkcglbFVlOfYPw9BdCCCFkjQAA5m9Wo/hKewQQPixtEKbU1NDNvH82hPQIAM+6AYBAIwAAwDhFraHPxy+nxIEr2P6By1mL8+DvOoFEgGi/IkDrRJSz1yOXsJywCvom7/0ihBBCKIABAMzf3DP27846LQizTgsts08La2ad+vSrvH8mhIwIAJohAABAlyWspm8OXM5eGriCXRu4ooWcM0AdEyDAZ08FyBHlbGvUYsKXwSKEEEJmDABgjWY1Ss/NPm1/nPfPgZAhAGCHQlwRAACgqwavoO8NWsmWD1zOxEEuB3/dI8DSniJAC0WWt1B4OdsTvoR+z3v/CCGEEPJjAACEEHIDAIFEgK3dIAAAQBcNXE0/HLSSrR+4QlEGrWQ0aGULqQBgJQSIaIWAQ+HlFML7eiCEEELIDwEAEELIAwBwQoDxWwEAPBtdTXcNWslyBq1QxMGOg7/rWAsBVABom8XsYNQSepj39UEIIYRQLwIAIIRQFwCgAQIAAHQSUZ9Bq5TEQauUfw1exUg9/DvHJwRYHjgEiOGPAFLEYlYWX0X38L5cCCGEEOpBAACEEOoGADRGAACA9g1aQY8MXqnUD1EP/q7TDQIMtCICtELA38IX0RO8rxtCCCGEfAwAgBBC7QHgOXcAoCECAAC0K6GGbh68UskcvEqR1MO/c4AAXiBAKwTsiCqjL/O+jgghhBDyMgAAQgjd6NmdrQDAEwEAANo0eC099MRq5ciQ1TcO/oZBgEpdIcA7YUsomvf1RAghhJAXAQAQQqgDAOxsBYAeIcDLvUcAAEDge6JaSRiySnn/idWM1AECdEaASN8QoCVsMSuLKqPbeV9bhBBCCHURAAAhhNwAgEYI8JQbBJgAAAhY6gF1yGq22nnwdx29I0Cs3hGgvIXCytm5sCX0Pd7XGSGEEEIeAgAghJAHAOCEAACAwDRwNX0poVo5nFDd+fDvNQJ4BAATIsCSHiLAYvbf0IX0OO/rjRBCCCE3AQAQQqgLAOCAABO2AQD83dBq+nHCauVN9fDvHCBAQBFADC+nsbyvO0IIIYQ6BABACKH2ADCpIwBojAAAAP82dLUcmbBa+dD18A8ECDwChLdCQJnNRjfxvgcQQggh9FkAAIQQ6gwAPBEAAOC/hlYro4auVpShbg7/ukWAKv4IEOVPBFjENj5aQbfyvhcQQgghBABACCGPADDJAwD4CwGe9oAAAAD/NLRaGT60WpGHrmGkAoCRESDO4AgQvohtBQIghBBCOggAgBBCngGABwI8BQDodQlrlPEJaxTmOPw7x48I4N2bAYAAQACEEEJIZwEAEEKoAwDsag8AWiMAAKB3DatWJgxdo7Bhrod/bxBgtYUQwA0AAAEQQgghCwQAQAihGz3vBABeCAAA6FUJa5QRw9YoLerh3zlAAJ0hwGK2JaGGbuZ9ryCEEEKWDACAEELtAeB5JwBwQgAAQM8asY7+MHStYh+2lpFjdIUALYZBgP5afDHgYlbG+35BCCGELBkAACGEOgNAoBFgYhcI8NTLAABfS6imbw1bq7wz3Hn41ysCrPAdAeKNigDl3TwJUE7P875vEEIIIcsFAEAIIfcAwAsBAAC+lVBDXxy+VmlWD//OCSQCOAAACNBrBAhbzJSIhRTL+/5BCCGELBUAACGEPAMAHwQAAHjbxAq6ddha5bDr4R8IYCAEKGcfRS6iH/G+jxBCCCHLBABACKGuAUB7BAAAeNvwdaxkxDpGw9XpCgHWWAgBlhkHAVo/CsD+HFVGn+d9LyGEEEKWCACAEEI3ev5V9wDgFwTY7i0CAAC8adga+fERaxVFBQAggH8QIJoTAoSVszW87yeEEELIEgEAEEKoPQC88IpMgUSAZ7pFAABAdyXU0JeHr1P+6Tz8mxUBBlgIASKW0Cje9xVCCCFk+gAACCHUGQD4IgAAoMuI+oxcz3aO7HD41wIBfHkzgKkRYGkgEIB9EraEvsf79kIIIYRMHQAAIYTcAwA3BAAAdNmIdcqUkesZqeMOAIAAxkWAsHJ2op+NbuF9jyGEEEKmDQCAEEKeAYALAgAAPDZqDX19xHrlYycAeHoKAAigfwTw/GYASuZ9nyGEEEKmDQCAEEJdA4DmCAAA8Nio9aym7fBvFgRYofxl0Eq2a+BKNnvgSnp68HIKG7iKHo1bRt+NW0YPxFbQnbEVdP/g5fTt2BX0yIAVFD1gOSUPWM4q46vY0QFV7FN/IECMThAgfDH7OGwhPcj7XkMIIYRMGQAAIYS6B4BuEWCndwjg1esBAQBuG7VBjhi1npE6RkaAQauUdwetYtWDVyrjBlfRQ73dS0IN3TZgBfWNryJbfBU7FlfFmNERIKKcrffPXYMQQgihdgEAEEKoPQBM9gAAmiEAAMDtIXfkeqXZCQA8ECChVwigCINXsl1PrFQSJlbQrYHc1aBK+npcFaXFLWPNRkaA8HIKCeSeEEIIIUsGAEAIoQ4A8KpMXBEAANCpURuUzFEbGDnGEwAEEgGqe4YAg1cp7w1ZqWSPXEdf4LG32CoKjVvGDvmEAJX6QIDwcnb50QBjCUIIIWS5AAAIIeQGAHgiAACgXerhefR65cM2ADAAAgxZpfw7YbUybXQ13RWkg2Kr6LfxVWyPXhAg0lsEWEyTeO8OIYQQMlUAAIQQ8gAAvBAAANCu0etZ3ugNjNTROwIMWa2wIatY9cDV9KUgHTZgGcXFVrE3OyJArE4RILyc/V39+AfvvSGEEEKmCQCAEEJdAIAfEeA5bxFgOwCg47/+OwFA3wigNA5dQ48E6TzHWwWqWFFcFZONgAAR5TSR984QQggh0wQAQAihG73oAQA0RQAAQFujNrB818M/LwTo9s0Aq1mF0f6lOr6KHotdxt7mhgBLvESAxexvRtstQgghpNsAAAgh1B4AXuwIAFojAADA0diX6b7RG5QPRm/sBgA4IkDCauWjJ6qVhCCDFltB98c6vxtAxwgQvpgm8N4VQgghZIoAAAgh1BkAuCIAAMDR6A1K2piNjNQJKAKs7SECVCt/TVhD3w8yeAk1dHNcFVuqFQJE9QABwhezP9lsdBPvXSGEEEKGDwCAEELuAUBTBNjhggAAgKAgoj5jNipvOAFAbwiQsEa5OmwDfSPIRMVVUZq+EYAieO8IIYQQMnwAAIQQ6gAAu28AgL8QYJIvCAAACBqzUQ5zPfzrCQGGrlFO6/Vb/ntb7DJK0i8CsM2894MQQggZPgAAQgi5AQCeCAAACBqzkW12BwA8EKANANY6Dv9/Gl1NXwkycXHLWH6vEKAiMAgQUc7E8HJz7x4hhBAKeAAAhBDyAAC8EMDiADB8PT0wZpMiJW7qAgB4IMAa5d0R6+h7QWaPqE/sMrZcjwgQWU4pvNeDEEIIGToAAEIItQeAKa4AwAMBdlgbAEZvVFLVw79zdIEAa5Trw9fTL4IsUj8b3RK7jO33NwL07yUCRJSz11Wg4L0fhBBCyLABABBCqDMAcEUAiwPAmE1KgysA9AoB1vsHAUasUZ4JsljRK+mrsVXs37pDgCX0a967QQghhAwbAAAhhNwDgL8QoMs3A7hDAAsDwPj19GDiRrmlIwBwRYA1bGuQRYuppMjYKsb0hAARS1g+770ghBBChg0AgBBCngGABwJYGQDGblKeHbtJoUTH8EeA4euUt0auoy8EWbi4KjbPAQC6QQB2jvdOEEIIIcMGAEAIoRu9+FpnANAaAawMAIk1yh4VADwhwBiNEWD4emVokMVLWER3xy1j/9AXAtD/8t4LQgghZMgAAAghdKMkFQD2dAYALRHAqgCQUEN3J9bI9rE1rQDAGwGGr1WO4QvnWoupolEdAYAnAkQtoUm8d4IQQggZMgAAQgi1B4CpKgBwRACrAkBijTzIcfh3TlcIsDHACLBWkUeupZ/w3oluIuoTt4wd6y0CRPsNAdhu3itBCCGEDBkAACGEOgOAvxDghR4gwHO7rAkAY2vkue0AgCcCrGVree9Db8VXUXAbAHBHAPZJQg3dzHsnCCGEkOECACCEkHsA8AoBXvU/AlgVAMbVKMfHdQQATggwfD39gvc+9Fh8FTupCQIs7R4Bwsvpx7z3gRBCCBkuAABCCHkGAB4IMMmCADCxgm4du0m+pgKAJwRI1A4BXuO9D70WW0VD4l0BgCsC0ATe+0AIIYQMFwAAIf9XfMzarw0zGwBojQBWBIBxW8VHxm1uPfzzRoDh6+Uo3vvQa+pj9/HL2F/1gQBsKe99IIQQQoYLAICQ/7IR3VRQL03MrxM/LDgp9+f98yD/AYCWCGBJAKhRJjkAgDMCjFyvvNOvlm7hvQ89F7+MlagA4CsCxPgZASKXsrO8d4EQQggZLgAAQv6psE76fUGddL7gpESfTbPtMt3G++dCvgNA0mvuAcBXBJjcQwSwJABslle4AwDNEWAdK+O9C70Xs5x+5gQAvgjA5IS5dAfvfSCEEEKGCgCAUO+ynaCvFNZJKwvqxBaXw79j8uul6bx/PtQzAOCJANYEAOXYk04A4IkAa+g3vHdhhOKWsSt6QID+FXhVI0IIIeRTAACEevO4v5hYeFJ8r/CkRM5pBwAnxY8LGulrvH9W1DMASNrDBwGsCQDy2yoA8EUA5T31ffe8d2GE4qvYHFcA8AkBKv2JABTHexcIIYSQoQIAIOR7xfXSo4X1Yn1hvURt4wkB6qSVvH9e1EMA4IQAz79iLQAYu5I+N26zzJwA4AkBxvoTATZ0npEb2DbeuzBK8VUUH7+8PQBwQYAl9ALvXSCEEEKGCgCAkG/f7l9YL5YV1otKUb1E6nSHAPnqRwPqJTxWbFQA4IAAVgOA8TX0fdfDPzcEWK8k8d6FUYoppy/ELWfMWwSIDRgCsNm8d4EQQggZKgAAQt497l9SLz1TdEr4b9EpkYrq1WkFAG8QoOCk2KD+7+D9e6AeAkAPEODFXiCA1QBgwlY56sktnQFAawQYtZF+xXsXRiq+il10AABHBIhayrbw3gNCCCFkqAAACHVd6Snpl8X1QkPxKZHUcQBADxAgv06cwPt3Qd4BwDR3ABBIBHilPQJYDQDGb1aeHa8CAE8EWK+0JNTQ3bx3YaTiq9imAU4A4IQAUUtZI+89IIQQQoYKAICQ++afo/uK68WyolOC4jz89w4BxHdstXQf798LeQcAPBHAagDw5BYlUwUATwgwThMEUN7mvQejFb+cFaoAwBMBopayv/LeA0IIIWSoAAAItY+I+hTXi4nFDeI7JQ0ilXQ4/PcGAfJPivN5/37ICwDY2woAvBDAcgCwWS5yAgA3BNigHOG9B6MVX0XjnQAwwAMABBwBlrJ3ee8BIYQQMlR6AICKZvvHFU0i3uWLuFfcIP6iuEE46Tj4u46fECC/TpQK64WHef+eyAsA4IsAVgOABa4A0GsE2NQDBNjAVvPeg9GKW0EhrgDgCQHiAokAS9mnvPeAEEIIGSo9AEDr2OXKZnvZosv4DCbi87h/aYNYVtIgKKUdD/+fTbG/ngSoEw/y/n2RlwDQQwSY0nsEsBQAjN8sV3UEAA4IsIj3HoxW7Ar6VUcA0BoB+lcwFkTUh/cuEEIIIcOkHwD47GmAJuHNpc32KN57QdZ53H/WaTGx9LT479LTIjmmoXUCiQB5J4XBvH935L7pHQGgNwiwu8cIYC0A2CKvdwcAWiLA6I1sFu89GK345fSwOwAIOAJ0eAogYS7dwXsXCCGEkGHSGwC4fCxg15LXr/0P7/0g8zbrjPjTWQ3CsVnOg7/rBBoB6qS/2xrpTt47cdwWKwAAIABJREFUQO4BILkjAGiPAJYCgAlblB0TPACAZgiwgeXw3oPRGlxFDw1c4R4AtESAgQvpS7x3gRBCCBkmvQLAZx8LeL/ydfvT6r/S8t4TMk8ljXTvrNPiglmnBVk9/DtHawQoqJNsvHeBPAMAZwSwGgDsnrBVoQldAYDfEIC5RYDRG5Us3nswWvFV9OD/b+/Oo6Sq7gSOt1s0LolbEpMYjcZoZpwkM4mZyWSZ7MuYEFFsEYHGBRuSMzMkM0mIRi1AZGlooGmg+71GlmYvgW4k0bgia3dD79t7jSYY45JoolGg7n31XnHnvIaGou2GXqrqVtX7fs65f+SPnNPc+05Oft96dWvokkOqtwjwoxRFgO8Z6sO69wIAgIyR3gHg6NcCdphtzrW69wqZb1adHFJQ67xUUOuozhUXAFIdAaZWOZHpVeLjuvcEvQcAjREgaAFgU2cA0BgBRq2NTde9D5lm6HJ1dVcA0BkBvlumLtS9FwAAZIxMCABH3gaI+pcEljeqc3TvGTLP7Bp5dUGt8+SsWkd1rf5EgBkDiQDVfYgAu6KP6N4bHO/nTx0fADRFgEAFgDvXe48cDQAniwCPJCcCjF4bK9a9D5nmR4vVv8QHAF0R4Dvl/P8CAACyMAAceRvAls8bHeLbuvcNmWHmDnXe7DpndkGdjMYP/+kUAR6sdr+pe5/QLQA8eXwA6G8E+OngI0CgAsBd692VxwUAHRFgbWyZ7n3INEMfVl/pHgB0RIDPG+oM3XsBAEDGyLQAcDQEWHLFohf2f1D3/iF9za5zhs+qdV6eXecof83yl7YIEO09AuyKtoa2qNN17xe6BYCTRYDfJTUCBC0AlLwrAKQ+AmzWvQ+ZZugSdUNPAWBQEaCsnxHAiAnd+wAAQEbJ1ABw+G0A8TfDEndySSDiza6Vn5pV6zzdNfjHr7SNAFXRCbr3DccCwM+7AoCuCBCwADB2gzt1bE8BYEP/fhlgUBFgrWfr3odMc+MS9fMbewkAqYoA15uxl3XvAwAAGaXUFt/SPcgPellyO5cEwqhVZxfWOZNm10lZ2MPwn9YRoMp5u6BGXaJ7D3EsAGiNAAELAHdt8H7mBwCdEWD0Oi+az6vk/XLjkpjhB4DeIsANKYgA15uxRt37AABARim1otdpH+AT8zaAY1pi8tJ96izde4rUm1Uvby6sd14qrHfU0ZWgCDAzdW8ClOneRxwfAPobAX6WqAgQsABw53pv9NiNhwOA1giwRl2tey8yyY1LYltuXHo4AGiLAEbsGd37AABARiluf/si3cN7gkNAh2kLLlULiNmN8urCOueJOfGDfyoiwO4kRIAqJza1Jnqd7j0Nuu4BQEsECFgAuKvC/Xp8ANAVAUav9XJ170WmCIXUqTcu8f5649KY0hkBfmDElureCwAAMo5hyZd0D+6JXyL88N53PqB7b5EchbvUewsbnElzGqSY0+AoPwBkQwSYWuXs4k6L9AsAKY8AAQsAYzepKzoDwEneAkh2BMhb6y7QvReZ4saH1WcPD/9dS1MEMFVI914AAJBxTEuW6x/Yk7As+YZpidsZqLLL3AY5dG6D82Ln4B+/siUCVDt5uvc4yHoLACmNAAELAP6vYNy1wXV1R4C8tW6b7r3IFDcu9f7npuMCQB8iwMOJjwA/KFNjdO8FAAAZx7DlUO3DenLXs4steY3ufcbgFLWIT8xtcH47t8FRXSvbIsCRrwK8GqpW79O930EOAL94qucAkLIIELAA4Lt7o/v7owEgmREgfIIIsM49NCbMZZx9cdOS2EY/APQWAYamKgIY6iu69wIAgIxTtFedadjylTQY1JP4NoCQpi1D/r9V936j/6/7z2twJs9tkGJu47HhP8sjQIHufQ96ANAaAYIYADZ4lXfHBwBNESAv7I3TvRfpLjeszr1xqXegKwDojAA3LFXn694PAAAykmHJn2sf0lOwDFs+b3SIb+veb/TNnHrx7XkNjj2v0VH+6gwAKY4ABToiQJXjTNnNWyu6A0B/I8D/9icCPH6CCPBYEAOA+6AfAHRHgLywt0P3XqS7Ycu8UTcti6nOpTEC/NCMvaR7LwAAyFiFL6n3mpZ8IRARwBKHDFsu8X8BQfe+o2fzG8UVRY3Opq7BP34lPQLUpkcEmFodNXWfQxB1DwA6IkAQA8DYjd4tXQFARwSI/xrAHevVlbr3I50NWxZ7/GgA0BkBzNhvde8FAAAZzf9k3B+OdQ/oqQsB8nXDjozWve84xv+KxrxGeX9Rk4wUNTnKX4GLAFXOwWlV0V8XPcbXVdIlAKQ6AgQyAGxSV/QaAFIcAfLC7mTd+5GublyhLh221HOHxQcAbREgNkn3fgAAkPEMW96vezBP+bLkVsOWn9K990E3v1F8s6jRae8a/ONXECKAHwAeqnY2P1gtrtB9FkE2sZcAkMoIEMQA4Btb4b6aFhFgnftX/3vuuvcjHQ1bFpvrD/9d6+QBIIkRoEx9R/d+AACQ8fyfzDNt+bD2oTzlbwMIYVryvnCreo/uMwiaea2Ry+Y3ORvnNznKXz0FAB0RYFYKI8C0aueFaVXyet1ngcMB4Je9BIBURYCgBoC7K7wNd1ccCwD9jgDrE/omwE9170e6GbFKXXzTUu9AfADQFQF+WBbzvr+CX0sBACBhEcCwxFzdQ7metwFEm9kR+aruMwiCUKt6T1GzvKeoWR6c3+yoznWCCDAv2yJA56f+MjKtWoZCW9RZus8DcQHgaVf1NwL8XwIjQGADQKX3s84AkA4RYJ37p9wwQTjesOWxB4ctP3741xUBhpTF6nXvBwAAWcewnVzDEm8F8G2AQ6Ylyw37nYt1n0G2Km4RXy9uctqKuwb/+BWUCFDjPPVQLV89SdsAMJgI8MTgIkBQA8DYTc61+V0BIIUR4PZeIkDeOu/nuvckrb77v8zbf7MfAHRFgOO+BhCbrntPAADISiWW+Lhpicd0D+VaQoAt/2xYzm26zyCbFDUdvLS4xQkXtzjKH/67VsoiQL3+CDB9t/OHmbvlj3SfBfoQADRFgJ8GNAD48je6f7w7TSLAmHXuO3lh9VHde5IObl4eW+cP/11LfwRQ39C9JwAAZLUy2xlu2vI13UO5pvWEsVd8QvcZZDKjVp2xoEX+orhZ7C9ukaozAAQsAsyokXLmbmdK4S71Xt3ngX4EAA0R4KePBzgAVLjmcW8B6I4AYXdtTsDllrvfjB/+TxQBbkpBBBhSFnuHr2cAAJACS/ep801blpqWiKXBUJ7aZYmI0S7v8QdZ3eeQaRa2iG8saBZtC1qk6lpBiwAz9jiPT6sTV+k+CwwwAKQ4AgQ5AIyrcK/3A0A6RYC8sBvYN3ZGrlDvy13mPd9TANAVAYYsjgU+ygAAkFKGFfmSYYsW7UO5hmXYosOwBK8e9oHRfuDDC1tleXGLOBQ//A8kAhRpiACzBxoBjg8ALxfscfJ0nwX6FwAm9hQAThABfp7gCBDkAJBvqDPyK9y/pVcEcN+8c726PCeAcpfHVuaWx1RuLwFARwQYUqZu0r0vAAAETmiLOt2w5ATTFvuDeklgcfvbF+k+h3R9Nha2yAkLW8TbC1ul8tcCfwUoAszcLaMzdztFoVZ+SzxTA4DOCBDkAODL3+gu7QoAvV0KmKgIcEcfI8CYdd42/3/bcgLk5hXe2M7hv2slJQIc6l8EWBw78J1ydY7uvQEAILD878b735HXPZRrWq/5dyPoPoN0sqAt8h8LW0Vz1+AfvwIUAZ6cuVteo/ssMDATnzkWAHqMAE8lPwIQANzvxgeAtIkAYXdeTkAML1dfyl3uRY4LAMmMAEv6GgFiK3XvDQAA8C8JtOQQ05Ivp8FQrmM9a7bLq3MCbEHrgUv81/0XtopDi9rePfynJAI0ao4Ae5xXeN0/SwLAM8cCgI4I8LOAB4BQSJ2aX+G+mJ4RwPtlTpa7aZX65C3l3uu3dB/+TxIBhqUgAnD7PwAAaWRRs7rAtGRZ5yvy+ofyFC9x0LDlL4N2SWBYqdMWtcn/Wdgq/u4P/vErKBGgoE5GC/Y4BQt43T+7AoDGCBD0AODLr/RC3QNASiLAIyeJAOvcQ2PC3uicLHXravWRW8q9F29ZEVN+AEinCHDDw7EXcpQ6RfceAQCAbsyOyFdNS7TpH8pTvwxLNJntB7+YEwALrciXStpFQ0m3wT/REWC+hghQ2McIMKvOeXZWvfxH3WeBJAWAPkSAXyQhAhAAcnLyH1WX3V3huukYAcasc928sJd1b/vctkpdmbvCe6Fz+O9aaRUB1D269wgAAPTC/yTcvyTQsMWBoF4SWNaqLszJQv6/q6RdFJW0iVhJu1R+AEhsBHDSPgLMqnNeLax38hSfRmVlAPhVfADQEAF+9gQBwJdf6a7Lr3x3AEhUBLhz8G8C/CInS9y6TF07fIX38vD44T+tIkDs4A8NdbHufQIAACdR0iY/aVryad1Duab1qmE7uTlZ9Lp/Sbv4SWm7eLNz8I9fgYkA0i2sdQpn7lDn6T4PJDcA6IwABIDDxm+KfnGcHwDSNQIc/onAgtywOi0ng92yyv3e8BXeW/7w37USFgGWJSYC3LAktkj3PgEAgD7yPyU17Mhow5Kvp8FQnvplid8sbotk9G9IG20H/63UErWl7VJ1reBFALl1VqPzT7rPAqkLALoiAAHgmHGV3s60jwDrvC0jN6gP52QYP1zcujI25ZaVXmz4ymPD/0AiwM1JjABDl8RiQ5erQF+0CwBARipuf/siw5ZLgnhJoP9VCMOS/5dpvyPdeWb+xY7tIlZqSdW5dESAZq0R4LXCOmcUr/sHMwBoigAEgCPu3uj+px8A0j0CjAm7f75jrfvtnAwxcoW6dPjK2DO3rowpf3UGgDSNAEMfjq3RvV8AAGAQuCQw/S8J9IfdkvZIXmm7fN2w/L/78ApCBDg2/MtYYYMsL65RF+k+D+gNAL1FgF8mLwIQAOKMq/S2JyQCbEj21wE63wYIj9qgPpiTpr62RZ0+fJU3YfhK7+2u4T+dI8DQJZ43dLn6B937BgAABqlorzrTtGXItIQMYATwDFvOL9qr3peThkqt6HWGJWqMzr/13SvVEaBYQwQorJc7Cuudz+o+C6TePX4AePbdASBhEeDJPkUAAkCc/I3ud7sCQKIiwF3JjABh980x67zx/rCdk0ZGrFJfG7HKaxyxKqZu9Ve3AJCOEWDokthK3fsGAAASqKxVXGXY8kndQ7mm9arZEUmbn5Jauk+db9qiyA8Ux2LFCQJAtkUAf/ivl3+bUy8nhJQ6Vfd5QF8AuMcPAHojAAGgm3GV3hOZFQE8lbfOfTEv7E0Ys1SdpXPvRqxSX7l1VWyzP/jHr3SPADcu8ZwhZeoqnXsHAACS9Lq5aYnbTVv+NQ2Gcg1LbFryfORjOvffsMSdvV3SGIQIMLdRenMb5cJFzeoCXeeA9HDPM05nANAcAQgA3eRXOJ8eV+l6aR8B4gLA4bsBPJUXdl/KW+dNzAurj6Zqv3LD6tyRq70xt63ydt7WbfBPWAQ40S8DJCYCzEjVfgEAAA0M+52LDUsuD+IlgaYt9pu2/Kn/U3up3PPFe51/MW2562R/XzZHgLkNsmpOk/O5VO470j0ARJXmCEAA6MG4SteIDwCZFAEOL9cbs857YkzYG31HWH0g0fszqlydM2KVe/2IVbFlt63y9t+2OqaOroyLAN6fR65Iz6/JAQCABDNt8U3TFnv1D+VaQkBdmRX9fGpe95fF8a/7a4sAJwoASY0A8o05Tc5YXvdHzwHgxBFgYnIjAAGgB/mPqovHVbhvZFoEGNPTWuseGr3Oaxq91p2TF3ZvHBlW1+Qb6ow+b4ZSp4wKqytGrXa/P3KN98DI1d7Wkas9Z+TqmPLXccN/JkaApd7opD5MAAAgvSzdp84yLTHFsIWjfyhP7To8lIt5iy11XlK+btERyTNs+eeB/W1ZEAEaZWxekywtbFUXJnp/kW0BQFsEIAD0YnyFN7p7ABjXSwDoLQKMTZcIsM6/J6BrxdTodV40b61n562L/W702lh49JpY2ag1sbmj18Rmjl4bM0avia0buTb2+Mg1Xv3I1d7BUWtiqmuNjF+ZHgGWxp7yA4fuZw0AAGhQ1iH/wbDkNt1DuZ4QIF8ybXlDwvbSdj5jWnL7oP6mDI8A8xrlnnn10S8kak8RhADQjwjwdMIiAAHgBPIrvCezNQLEr9Fre16j/BU3/GdTBLhpqRfJLefiPwAAAq3rU2vTkm8EMgTYYrPRGrlsoPtX3qjOMSwxKVFvU2RiBChqlG8WN8kJ4XBq71hAZgaAe7d0DwApjwAEgBMYu0Fdml/hvkkE0B8BbklwBLhpmTdB9/MFAADSRFmrutCwpRHQSwIPmrac2N9LAsssOeTImwQJjhKZEQGKmuSh+U2yfFHj/g8m78lENgYAzRGAAHAS4yq9kT0FgKRGgPXpHwFGZnIEWBZ7klf/AQDAu5S1i++YlnxB/1CuYVlit39z/8n2yGxzrjVsuSWZf0u6R4D5zbKuqCn6xdQ8lcjGANBbBPhV8iMAAaAPxlW4a9I9AtyeyRFgZQojwDLvr7cuVh/R/UwBAIA0viTQf63dtITUPpSnfAnXtEVRT5cEGrXq7ES+7j/oCNA+8AiwcMARQL7F6/5IVADQFAEIAH3wk7A6d1yl296fCHA0ABAB0iYCDFvuxYYtc/9T9/MEAAAygNkurzYs+Yz+oTz1y7DlK4Ylh8W/7m/a8o8a/o60iADFzeLQ/GZZPq95/4f0PpXItgCgIQIQAPpofKW6ZnyF+07WRIB1AYwAy7yQ7ucIAABk2CWBZZbIN23xpu6hXM8S601LPq05RuiNAM2icX5L5Mu6n0VkbwC499mURgACQD+M2+SNGF/hHiICpDYCDE9ABLh5Wey3oZA6VfczBAAAMlBZ8/4PmZYs1z+QB3PpiQDiQHGznBjaok7X/fwhewLAr3sKAKmNAASAfhq/yZ08vpcAEJQIMCrTIsByr+2Gpep83c8OAADIcIYlvmHYwtY9EAdxpTYCiM1FTQcv1f28Ibvc89zhANBbBLgnNRGAANBfSp0yrtItH3AE2Jj4CHBHukaA1ekQAbzXblqpLtf92AAAgCxx5DK8GaYtorqH4qCtRESARSeIAAtaRMvC5sjXdD9jyOIA8NzhAJDyCPDU0QhAABiA/35MnTm+0nu6twiQn/ERIJYVESB3ufd27jL1ed3PCwAAyEKG5XzatOUu3UNx0FZyIoA4sLBNTAq3qvfofq4QgACgMQIQAAYu/1F19vhKbzsRIE0jQLkXyV2uCLgAACB5QkqdatjiJ6Yl/q57MA7SSmQEWNgq1hRbB/mNaKQ2APQ7ArgJiQAEgMH58W/UBeMrvca0iwCPZE8EuHUgEaDcc25Z7l6v+/kAAAABsaD1wCVcEphZEWBRq9i7qEV8T/ezg+C4r3sA0BABfvE0ASAhEWCTVx2UCDA6HSNAXAAYvsKTuSvcH+l+LgAAQACVdcjrTVvu0z0cB2UNJAIsahcHS9rEpKK96kzdzwuCFwDu6x4AjkSAe1MUAQgAiZEfVu8ft8nbSQTQHQG8g7csd7+t+3kAAAABVt6ozjFtMcu0hat7QA7C6k8EWNQuHjG53R+aA4DOCEAASJyfhNW54yu8x8dpiAB36ogAa9MsAqzwXr9lhfqi7ucAAACgU5ntfMawZZXuATkIqw8R4HmjTf6n7mcCwRYfABIaAZ7pewQgACRWblidNr7CLSECpDYCDF/h/T53hbpG9/kDAAC8+5LAdvFfpiXe1j0kBzMCiIOllryX2/2RjgFARwT4JQEgKcZXePfmV7oxIsDgIsCIPkSA4Su87blh9QHdZw4AANCrko6DHzVssUH3kBykCFBqiY2L2yKX6z574LgAsPX4AJDqCEAASJ5xFe714yrdtxIeATboiwB56RcBivMNdYbuswYAAOiTMksOMW35R92DcjavUls+b9i87o/08sAWZ8T9zzmvdgaArScJAEmMAASA5PrJJnVVfqXXmKwIcFcQIkCPAcA7eOsKb4zu8wUAAOg3o1adbVhiBpcEJnhZImJYYtLSfeos3WcMdAltEVfd95zzu/u3RlXX0hkBCADJ99+PqTPHVbozevpKABFgABFgpdd620r1ad3nCgAAMChGu/M5wxa12gfnLFiGLR41bXGF7jMFuvxsl3rv/VudqfdtdZz44V93BCAApE5+pfuD/Ar3tYyIAOH0iwAjVnmxEatic77/GD/ZCgAAsuiSwDJL5HNJ4AAHf0v+ybCdXN3nCMQLbXN/+MC26B8e2BZV/rrfXwONAFsSGwEIAKk1pkKdP67SNcZVuIeIACeOAMcN/6u950eucb+u+/wAAACSYsnzkY8ZlqjUPVBnyjIsIUxLTC58Sb1X99kBXULbI5fdvzVa0TX4x690iQAEAD3GbXK/k1/h7iUCnDgCjFjtidtWx6bwqT8AAAgELgnsw7Lk04YtP6X7rIAu+bXqjAe2RyeEtjnvhHoY/k8UAe5LcQSYSADQxr+9flylNyG/wn37aASo6HsEGKshAoxJZARYc9IIsPm2VepK3ecEAACQUostdZ5piyLDEp72YTuNlmHLFw1bDtV9PkC8+7dFv/bA9mhbaHtUHV1pHAEIAPrlb1AfHlfhloyrdKNEAH/492pGrnG/pftcAAAAtCq1otcZlqjXPXhrX5aQhi0e8n89QfeZAF0eqlIfCm2Ploe2OYeOG/7TPAIQANLH2E3qivwKd/m4StcLYgQYucZrGrna/VGOUqfoPgsAAIC0ENqiTjdt+b+GLQ4EdPiPGB0H/033OQDxF3dO2hH9cWiH8+akHVE1afvhlSkRgACQfn68Xl2ZX+EW5290DyYlAqxPswiwxtt62xr3hwz+AAAAvVjcFrncsMVm7QO5hmXY8s9muzNC9xkAU7ZHPz9pu7O7c/CPXwONAFtTGwE6A8CzbpvufUTP8h9VF+dXePfmb3T/oDsC3J7gCDBqrSdGrY2Vj1qtCLoAAAB9ZVhymGHLVwIaAn73cIfggiikXGiLOn/yDmfBpB2ON3lHVPkrERHgfh0R4Bm3Svd+4sRCIXVq/kb3u/kVXvjuCjeS2RHAqx+12vuf21apC3TvKwAAQEYyfq/eb1hygWmJmO6hPPVLHDRs+SujVp2h+xyQ/ZRSp0zZ4YyavMN5bfLOw4N//MrECPCrZ6K/0b2v6Ls7K9V5+Ru9UfkV3ua7K1yRthFg3XERoGV02HtgZFhdo3v/AAAAsob/3XjTEo36h3ItIaC5tD3y77rPANlrSpX8h8k7nS1TdkaVvzoDQCZGgO4B4FmnQPfeYmDyH1Vnj93o/nDsRnfh2Ap3b7pEgLyw+/cxYW/TmHXe+DvXq8t17xMAAEB2XxJoyV/4n4zrH8pTvPw3ICy5aOk+db7uc0D2CNWqs6fscqZP2eE4XcN/VkWALc6tuvcYifGTsLrk7gp32N0b3bljN3jP3bXBfTPZEWDMI250TNhruX2du/L2sPdfd6x1PpsbVqfp3gsAAIBAKbHEx01LPKZ9KNezXjVt5xbdZ4DMN6VK/mjKruiLD+6Kqin+6hYAMj4CPONEf/WUukj3PiN58sPqsrHr3e/dtdH78V0b3IK7Nnjrx27wdty5wbXu2uC+ftd699CJI4B74PZH3BfvWO/V3h72HrvjEbf09ke8ibc/4uWOCTv/nBtW79H9bwQAAMARZbYz/PBArH0oT/kyLPFbP4ToPgNknulV4uNTdkYf9Qf/+DWoCLD9xBHgAQ0R4J5nnSd07zXS482xH/9GXdC5Vh1eo8rVObr/LgAAAAzwkkDTFkWGJTzdQ3nKlyUihiUmhVv5lAon518mOaUqOmHqLmd/9+E/KyPAs+4PdO85AAAAgCQwrMiX/MvytA/lekJAo39Jou4zQPp6qNr9xoNVUWtqVVR1rl4CQLZEgHuejTbkKHWK7n0HAAAAkMRXPQ1LTjBtsV/7UJ7iZVjikGnJ8rJWdaHuc0D6KKhRl0zdFS2fuss5dHT4z9QI8FzfIsA9W5zYPc9Gv6x77wEAAACkwMMd4krTlk/oHsq1hABbvmJa8mbdZwC9wmF12tTq6H9NrXL+/lBVVHWtIESAe7c4s3XvPwAAAIAUK7PkENOSL+seyrUsS/yGSwKDaeou53MPVTvVD1VH1dGlMQKEUhgB7t3iPOG/CaT7DAAAAABosKhZXWBY0ux8RT5wbwOIA6Yt/5eBKBimb1cXTKt2Fk2rcmLTqqPKXz1FgKn9jQA7MyUCOM+FqtX7dJ8DAAAAAM0MO/IV0xJtuodyLSHAEvWGHf2C7jNAciilTple7eQ9VOP8ZVq10zn4x68gRIBfPxd9JLRFnaX7LAAAAACkCf/n8gxL/tqwhAhgBPAMW84v2ssnpNlkRo1z7bRquXV6jaP8Nc1fgYoAzoH7n4vm6z4HAAAAAGl8SaBhy9/pHso1rVfNjkie7jPA4IRq1dnTa5xJ06ul0zX8Z3QE2Nb/CPDr55zNoS3ccwEAAACgDwzbyTUt+Zc0GMpT/0aALTYvbotcrvsM0H/Td8sh02ucF2fsPn7wT8cIMCkJEeC+rdE/3beNX7oAAAAA0E9L96nzTVsUmZaI6R7KU7/EQdOWE8NKnab7HHBy03eLK2fsdn7jD/7xKzARYKsTvW+rUxTaos7VfRYAAAAAMliQLwk0LdFY1hH9V91ngJ4ZteqMmbvlhJk1cn/34X8gEaDPPw+YThFgq/Pcfduda3WfBQAAAIAsGrT8T8SDeEmg/waEYUtjsaXO030OOGb6HvH1GXuctpl7HDVz9+EVpAhw/zbntfu2O3k5Sp2i+ywAAAAAZCFjr/iEYcsntQ/lGpZhy1dMi+9X61ZQc+CSgj2yfMZueahz+O9aAYkAD2xzYg9sjRoTn1Lv130WAAAAAAJySaBhydeDGQLEZqM1cpnuMwiakFKnzqyIQ9oWAAAMN0lEQVSL5s/cI98u2OMofx0XADIoAvTplwF6iAAPbI/WhbbylRQAAAAAKbaoWV3gvxpvWOKQ7qE89YtLAlNpdl308wW1sqag1lGd60gASFQEmJb2EcB564Ht0Qm5YZ43AAAAABqVdkT+w7BEeyDfBrBEg2FHv6D7DLLV9GZ1QUGtU1RQK71ZXcP/YCNATeZEgNB251BoR7Q8tFN9UPdZAAAAAMBxlwSalpABfBvA9X8ukUsCE0cpdUpBvZNXsMf5iz/4x6+gRIDQ9qg9eZv7Ld1nAQAAAAA9KmsVV5mWfCqQbwPY8hXDksN0n0Gmm7lbXjOr1nl6dp2jZvmrWwDI+giw3Tk4ebszKdSq3qP7LAAAAADgpJ/emh2RPNOSbwQzBIjNS56PfEz3OWQao1adPavOmTS7Vjr+8N+1AhUBdjibQ9u5YBIAAABAhilrVRcG9ZJAwxYHuCSw7+bUySGz650/FsYN/hkfAXb1HgGmdIsAk3dGX5iyw71e9zkAAAAAwKAY7ZGvmZawdA/lWkKAJepLreh1us8gXc3ZLa6cXef8trDeUV1rtoYIMF1TBJi8w4lO3uHMCG1RZ+k+CwAAAABIiKX71FmGJSYF+ZLABa3qXN3nkE6XRhbWyYlz6qWIH/4HHQH2ZFIEcJ4N7ZSf0n0WAAAAAJAUJW3yk4Yln9E/lGtYlny5tF3elBNwhQ3iG4UNTvucekd1rSBFgCm7nFen7HLydJ8DAAAAACRd0C8JLLXFZnPvwUtzAmZO7YEPz22Q5XMaHHV0BSoCOO6UXU5RqFq9T/dZAAAAAEBKlTXv/5BpyXLdA7mOZVji74YlJwThksDQFnX6nHo5YU6DfHtug6P8FbQI8OAuZ8/UGu6CAAAAABBwZZb4umELO3AR4HAIqCuzop/PyVJz6qLXzWmUu+c2Hh7841dPEaBQQwSYMZAIUN3XCOD8bUpVdEJIqVN1nwUAAAAApIXCl9R7/UsCDVs4AYwArtGeXZcELmpWF8xrcIrmNcjYPH/471pZFwGiPUaAqVXOoam7ouUPbVMf0H0WAAAAAJCWDMv5tGnLncGLAFKVtss/lNri+zkZfr/D3EYnb26jfN0f/ONXUCLA1Kpo47Sa6L/rPgsAAAAAyJxLAm3516BFgM4QYGXmJYHzmp3PzGuUO4uajh/8ExoB6tI3AjxU5RyYXhWd6N95oPssAAAAACCjLGg9cEmQLgnsFgHe8i8JzITvjs9qVOcUNTmTihql4w//XStIEeChKmfzg7sjH9N9FgAAAACQ0co65PWmLfcFLQIc+VrAzkXtzj/lpKmiRjlkfqPzx/jBf6ARYI6GCNCfXwboJQI8P6NGfE/3OQAAAABA1gjSJYHdI0DXJYHljeqcnDRR1CI+Mb/ZeXx+s6M6Vy8BIFsjwLQaGZle40wq2qvO1H0WAAAAAJCVymznM4Ytq4IXAaQy2uXvF1l6P21euk+dVey/7t8kxdHhP2ARYPpuZ/OD1eIKnecAAAAAAIG5JLDMEvmmJd7O6gjQPQB03g0gVUm7CC96Yf8HU73v81vFN4ubHKu42VH+elcAGEwEaMiICPDy9GonL9X7DgAAAACBZ7Qf+HC2XxLYawSwxFslKboksNg6+JH5zbK8uMVRnetIAAhKBJhRI6PTdztFM3eo85K91wAAAACAEzA65A8MW74YtAjQudrlDrPNuTYZ++r/nF1xi5xQ3CzeWdAiVXHnSk4EmKshAhT0KQLIrTNqkrO/AAAAAIABMGrV2f4lgaYtokGLACWWiJYk+JLABa2RryxoFc3+4B+/ghMB5F9n7o7m+183SdSeAgAAAAASqKTD+axpyerAvQnQeTeAfMFoF98dzP6VtaoLF7aKooUtIragVarOlU0R4ERfBfDXbhkr2CPLp9WoixL3VAIAAAAAksL/Xnw2XhJo9CEClLYfuSSwsX+XBPqfdC9sieQtaJFvLGyVqmsFKQLMrJX1s2qj/5a8JxMAAAAAkBTZeElgXyNAabt4s6Stb5cElrQ4n13YKnctihv8ExoBmtI7AhTskW/NrpUTwmF1WmqeTAAAAABAUpRZcohpyz8GLwJ0rm0lrfIfe9qXWY3qnEVtYsbCVuEtapOqcwUkAsTdBxCeV7X/Q6l/KgEAAAAAybwkcIZhCS9oEaCkXURL2sSMpfvUWV37Udoih5S0yZeODv7xS0MEmJfiCDCr1ukoqBff1vtUAgAAAACSptSKXmfaoi4QEeDYWwCHQ0CbsEvanREl7fKpks7/fHj1FAEWZmsEqJUHZtfJXxq16gzdzyIAAAAAIEWXBBq2eCdwEaD7yqYIUH/SCLB5Vl3kct3PHwAAAAAgxRZbBz9i2mK97iGeCJDcCDC73vn9rAb5A93PGwAAAAAgDS4JNCz5ku5BPiMjQMvgIkBREiNAYb2Mzq5ziha0qnN1P2MAAAAAgDRR3qjOyfRLAokAx1ZhnbNlVn3Pv34AAAAAAEDO4r3Ov5i22BPkCLAogyNAYYPzamG9k6f7OQIAAAAAZIDQFnW6YckJpi326x7oiQA9B4B3RYB6GZtbL42iavU+3c8PAAAAACDDlHQc/Khhiw26B3oiwIkjwJwGWTuvPvoF3c8LAAAAACA7Lgn8k+6hngjQbfhvkG/Oa5IT/J911P2MAAAAAACyhPF79X7TFkWZdkngoCJAW/IjwPwBRIC5DfLQ3AZZXlSvPqD7uQAAAAAAZCmj3fmcYYvabI0AJUmPAM7gIkCjbJrTEP2y7ucAAAAAABAAmXhJYOZHAHmgqMmZFGpV79F9/gAAAACAgDFtcYVpycd1D/cZHQGa+xQBNs9rjVym+7wBAAAAAAGXSZcEZlQEaHJeKGoU39d9vgAAAAAAHLV0nzrfvyTQtERM95CfKRGgt18GKGqSwn/df+k+dZbucwUAAAAAoEdlduTLhi1a0j4CnCgA6I0Az8xvlp/SfY4AAAAAAJyUUavO8C8JNGxxQPegnykRYH6z88r8FidP99kBAAAAANBvD3eIKw1b/k73oJ/eEUC4xS2iaKalztN9XgAAAAAADIphO7mmJf8SuAjQetIIsK24yfm07vMBAAAAACAwlwSmMgIsaBF/K26RE0JKnar7XAAAAAAASArDjnzFsEVr2gWAFESABS3i0MJWWW7Y71ys+xwAAAAAAEjJJYGmLScalhCBiQAtoqG4OfLvuvceAAAAAICUM/aKTxi2fDKbI8DCVvH3hW1yQlip03TvNwAAAAAA2i8JNCz5erZFgIVtYnNR08FLde8vAAAAAABpY1GzusCwpWFY4lBGRID23iPAonaxd2GL+K7uPQUAAAAAIG2ZHZGvGpZoz8gI0CYiJW1iUtFedabufQQAAAAAIGMuCTQtITMmArSJzSWW+LjuvQMAAAAAIOOUtYqrTEs+ldYRoF2+bLQ5ubr3CgAAAACAjKaUOsXsiOTpviTw3RFARI12UbSgVZ2re48AAAAAAMgaZa3qQt2XBHZFgFJLPme2Odfq3hMAAAAAALJWaUfkP0xLWJoiwGslHZE8/60E3fsAAAAAAEDWW7pPnWVYYlLKLgm0RMy0ZHlx+9sX6f63AwAAAAAQOCVt8pOmJZ9ObgAQdWUd0X/V/W8FAAAAACDQui4JNC35RkK/72+JtwxLTggrdZrufyMAAAAAADiirHn/h0xbrBrsJYFH/vvLFr2w/4O6/00AAAAAAKAXhh39gmHLJwcy+Bu2eNTscP5Z978BAAAAAAD0kdkurzYtMcWwRI1hC6eXoV+Ylqw2bHn/wx3iSt1/MwAAAAAAGISivepMs8251v8JwbIOeb3ZEfmq/5+NWnWG7r8NAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAQE6G+X/EGfsLWkz3AgAAAABJRU5ErkJggg==', 'base64')),
+
+-- Azure OpenAI 1.0
+('azure-openai', '1.0', TRUE, 'Azure OpenAI', 'WSO2', 'OpenAI models deployed in an Azure OpenAI resource.',
+ 'hosted', 'azure-openai', NULL, '{"header":"api-key","type":"apiKey"}', '{"logoUrl":"https://raw.githubusercontent.com/wso2/api-platform/main/llm-provider-specs/azure-openai/icon.png","openapiSpecUrl":"https://raw.githubusercontent.com/wso2/api-platform/main/llm-provider-specs/azure-openai/openapi.yaml"}', 'validated', '2026-11-17T13:13:47Z',
+ decode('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', 'base64')),
+
+-- Azure AI Foundry 1.0
+('azureai-foundry', '1.0', TRUE, 'Azure AI Foundry', 'WSO2', 'Models deployed in Azure AI Foundry.',
+ 'hosted', 'azure-ai-foundry', NULL, '{"header":"api-key","type":"apiKey"}', '{"logoUrl":"https://raw.githubusercontent.com/wso2/api-platform/main/llm-provider-specs/azureai-foundry/icon.png","openapiSpecUrl":"https://raw.githubusercontent.com/wso2/api-platform/main/llm-provider-specs/azureai-foundry/openapi.yaml"}', 'validated', '2026-11-17T13:13:47Z',
+ decode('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', 'base64')),
+
+-- Gemini 1.0
+('gemini', '1.0', TRUE, 'Gemini', 'WSO2', 'Google''s Gemini models through Google AI Studio and Vertex AI.',
+ 'hosted', 'gemini', 'https://generativelanguage.googleapis.com', '{"header":"x-goog-api-key","type":"apiKey"}', '{"logoUrl":"https://raw.githubusercontent.com/wso2/api-platform/main/llm-provider-specs/gemini/icon.png","openapiSpecUrl":"https://raw.githubusercontent.com/wso2/api-platform/main/llm-provider-specs/gemini/openapi.yaml"}', 'validated', '2026-11-17T13:13:47Z',
+ decode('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', 'base64')),
+
+-- MistralAI 1.0
+('mistralai', '1.0', TRUE, 'MistralAI', 'WSO2', 'Mistral AI''s hosted models.',
+ 'hosted', 'mistral', 'https://api.mistral.ai', '{"header":"Authorization","type":"apiKey","valuePrefix":"Bearer "}', '{"logoUrl":"https://raw.githubusercontent.com/wso2/api-platform/main/llm-provider-specs/mistral/icon.png","openapiSpecUrl":"https://raw.githubusercontent.com/wso2/api-platform/main/llm-provider-specs/mistral/openapi.yaml"}', 'validated', '2026-11-17T13:13:47Z',
+ decode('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', 'base64')),
+
+-- OpenAI 1.0
+('openai', '1.0', TRUE, 'OpenAI', 'WSO2', 'OpenAI''s hosted models through the Chat Completions and Responses APIs.',
+ 'hosted', 'openai', 'https://api.openai.com/v1', '{"header":"Authorization","type":"apiKey","valuePrefix":"Bearer "}', '{"logoUrl":"https://raw.githubusercontent.com/wso2/api-platform/main/llm-provider-specs/openai/icon.png","openapiSpecUrl":"https://raw.githubusercontent.com/wso2/api-platform/main/llm-provider-specs/openai/openapi.yaml"}', 'validated', '2026-11-17T13:13:47Z',
+ decode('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', 'base64')),
+
+-- TypeSafe 1.0
+('typesafe', '1.0', TRUE, 'TypeSafe', 'WSO2', 'TypeSafe''s evaluation models.',
+ 'hosted', 'typesafe', 'https://api.typesafe.ai', '{"header":"Authorization","type":"apiKey","valuePrefix":"Bearer "}', '{"logoUrl":"https://raw.githubusercontent.com/wso2/api-platform/main/llm-provider-specs/typesafe/icon.png","openapiSpecUrl":"https://raw.githubusercontent.com/wso2/api-platform/main/llm-provider-specs/typesafe/openapi.yaml"}', 'validated', '2026-11-17T13:13:47Z',
+ decode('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', 'base64')),
+
+-- vLLM 1.0
+('vllm', '1.0', TRUE, 'vLLM', 'WSO2', 'A self-hosted vLLM inference server, reached through its OpenAI-compatible API.',
+ 'self-hosted', 'openai', NULL, '{"header":"Authorization","type":"apiKey","valuePrefix":"Bearer "}', NULL, 'validated', '2026-11-17T13:13:47Z',
+ NULL);
+
+-- Insert provider patch versions with definitions and templates
+INSERT INTO provider_patch_version (
+    provider_name, version, definition_yaml, gateway_template_yaml, platform_template, release_date
+) VALUES
+-- Anthropic 1.0.0
+('anthropic', '1.0.0',
+'# --------------------------------------------------------------------
+# Copyright (c) 2026, WSO2 LLC. (https://www.wso2.com).
+#
+# WSO2 LLC. licenses this file to you under the Apache License,
+# Version 2.0 (the "License"); you may not use this file except
+# in compliance with the License.
+# You may obtain a copy of the License at
+#
+# http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing,
+# software distributed under the License is distributed on an
+# "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY
+# KIND, either express or implied.  See the License for the
+# specific language governing permissions and limitations
+# under the License.
+# --------------------------------------------------------------------
+
+apiVersion: modelhub.api-platform.wso2.com/v1alpha1
+kind: ProviderDefinition
+metadata:
+  name: anthropic
+  version: "1.0"
+spec:
+  displayName: Anthropic
+  description: Anthropic''s Claude models through the Messages API.
+  wireFormat: anthropic
+  hosting: hosted
+  defaultUrl: https://api.anthropic.com
+  auth:
+    type: apiKey
+    header: x-api-key
+  links:
+    logoUrl: https://raw.githubusercontent.com/wso2/api-platform/main/llm-provider-specs/anthropic/icon.png
+    openapiSpecUrl: https://raw.githubusercontent.com/wso2/api-platform/main/llm-provider-specs/anthropic/openapi.yaml
+  template:
+    groupId: wso2-anthropic
+    managedBy: wso2
+    version: v1.0
+    promptTokens:
+      location: payload
+      identifier: $.usage.input_tokens
+      fallbackIdentifiers:
+        - $.message.usage.input_tokens
+    completionTokens:
+      location: payload
+      identifier: $.usage.output_tokens
+      fallbackIdentifiers:
+        - $.message.usage.output_tokens
+    remainingTokens:
+      location: header
+      identifier: anthropic-ratelimit-tokens-remaining
+    requestModel:
+      location: payload
+      identifier: $.model
+    responseModel:
+      location: payload
+      identifier: $.model
+      fallbackIdentifiers:
+        - $.message.model
+    cachedTokens:
+      location: payload
+      identifier: $.usage.cache_read_input_tokens
+      fallbackIdentifiers:
+        - $.message.usage.cache_read_input_tokens
+    cacheWriteTokens:
+      location: payload
+      identifier: $.usage.cache_creation.ephemeral_5m_input_tokens
+      fallbackIdentifiers:
+        - $.message.usage.cache_creation.ephemeral_5m_input_tokens
+        - $.usage.cache_creation_input_tokens
+        - $.message.usage.cache_creation_input_tokens
+    cacheWrite1hTokens:
+      location: payload
+      identifier: $.usage.cache_creation.ephemeral_1h_input_tokens
+      fallbackIdentifiers:
+        - $.message.usage.cache_creation.ephemeral_1h_input_tokens
+    reasoningTokens:
+      location: payload
+      identifier: $.usage.output_tokens_details.thinking_tokens
+      fallbackIdentifiers:
+        - $.message.usage.output_tokens_details.thinking_tokens
+    serviceTier:
+      location: payload
+      identifier: $.usage.service_tier
+      fallbackIdentifiers:
+        - $.message.usage.service_tier
+      valueMap:
+        batch: batch
+        priority: priority
+    providerFields:
+      inferenceGeo:
+        location: payload
+        identifier: $.usage.inference_geo
+        fallbackIdentifiers:
+          - $.message.usage.inference_geo
+      searchContextSize:
+        location: payload
+        identifier: $.web_search_options.search_context_size
+      speed:
+        location: payload
+        identifier: $.speed
+      webSearchRequests:
+        location: payload
+        identifier: $.usage.server_tool_use.web_search_requests
+        fallbackIdentifiers:
+          - $.message.usage.server_tool_use.web_search_requests
+    cacheAccounting: additive
+',
+'apiVersion: gateway.api-platform.wso2.com/v1
+kind: LlmProviderTemplate
+metadata:
+  name: anthropic
+spec:
+  displayName: Anthropic
+  groupId: wso2-anthropic
+  managedBy: wso2
+  version: v1.0
+  promptTokens:
+    location: payload
+    identifier: $.usage.input_tokens
+    fallbackIdentifiers:
+      - $.message.usage.input_tokens
+  completionTokens:
+    location: payload
+    identifier: $.usage.output_tokens
+    fallbackIdentifiers:
+      - $.message.usage.output_tokens
+  remainingTokens:
+    location: header
+    identifier: anthropic-ratelimit-tokens-remaining
+  requestModel:
+    location: payload
+    identifier: $.model
+  responseModel:
+    location: payload
+    identifier: $.model
+    fallbackIdentifiers:
+      - $.message.model
+  cachedTokens:
+    location: payload
+    identifier: $.usage.cache_read_input_tokens
+    fallbackIdentifiers:
+      - $.message.usage.cache_read_input_tokens
+  cacheWriteTokens:
+    location: payload
+    identifier: $.usage.cache_creation.ephemeral_5m_input_tokens
+    fallbackIdentifiers:
+      - $.message.usage.cache_creation.ephemeral_5m_input_tokens
+      - $.usage.cache_creation_input_tokens
+      - $.message.usage.cache_creation_input_tokens
+  cacheWrite1hTokens:
+    location: payload
+    identifier: $.usage.cache_creation.ephemeral_1h_input_tokens
+    fallbackIdentifiers:
+      - $.message.usage.cache_creation.ephemeral_1h_input_tokens
+  reasoningTokens:
+    location: payload
+    identifier: $.usage.output_tokens_details.thinking_tokens
+    fallbackIdentifiers:
+      - $.message.usage.output_tokens_details.thinking_tokens
+  serviceTier:
+    location: payload
+    identifier: $.usage.service_tier
+    fallbackIdentifiers:
+      - $.message.usage.service_tier
+    valueMap:
+      batch: batch
+      priority: priority
+  providerFields:
+    inferenceGeo:
+      location: payload
+      identifier: $.usage.inference_geo
+      fallbackIdentifiers:
+        - $.message.usage.inference_geo
+    searchContextSize:
+      location: payload
+      identifier: $.web_search_options.search_context_size
+    speed:
+      location: payload
+      identifier: $.speed
+    webSearchRequests:
+      location: payload
+      identifier: $.usage.server_tool_use.web_search_requests
+      fallbackIdentifiers:
+        - $.message.usage.server_tool_use.web_search_requests
+  cacheAccounting: additive
+',
+'{"completionTokens":{"identifier":"$.usage.output_tokens","location":"payload"},"description":"Anthropic''s Claude models through the Messages API.","displayName":"Anthropic","id":"anthropic","managedBy":"wso2","metadata":{"auth":{"header":"x-api-key","type":"apiKey"},"endpointUrl":"https://api.anthropic.com","logoUrl":"https://raw.githubusercontent.com/wso2/api-platform/main/llm-provider-specs/anthropic/icon.png","openapiSpecUrl":"https://raw.githubusercontent.com/wso2/api-platform/main/llm-provider-specs/anthropic/openapi.yaml"},"promptTokens":{"identifier":"$.usage.input_tokens","location":"payload"},"remainingTokens":{"identifier":"anthropic-ratelimit-tokens-remaining","location":"header"},"requestModel":{"identifier":"$.model","location":"payload"},"responseModel":{"identifier":"$.model","location":"payload"},"version":"v1.0"}', CURRENT_DATE),
+
+-- AWS Bedrock 1.0.0
+('awsbedrock', '1.0.0',
+'# --------------------------------------------------------------------
+# Copyright (c) 2026, WSO2 LLC. (https://www.wso2.com).
+#
+# WSO2 LLC. licenses this file to you under the Apache License,
+# Version 2.0 (the "License"); you may not use this file except
+# in compliance with the License.
+# You may obtain a copy of the License at
+#
+# http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing,
+# software distributed under the License is distributed on an
+# "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY
+# KIND, either express or implied.  See the License for the
+# specific language governing permissions and limitations
+# under the License.
+# --------------------------------------------------------------------
+
+apiVersion: modelhub.api-platform.wso2.com/v1alpha1
+kind: ProviderDefinition
+metadata:
+  name: awsbedrock
+  version: "1.0"
+spec:
+  displayName: AWS Bedrock
+  description: Models hosted on Amazon Bedrock through the Converse and InvokeModel APIs.
+  wireFormat: bedrock
+  hosting: hosted
+  auth:
+    type: apiKey
+    header: Authorization
+    valuePrefix: ''Bearer ''
+  links:
+    logoUrl: https://raw.githubusercontent.com/wso2/api-platform/main/llm-provider-specs/awsbedrock/icon.png
+    openapiSpecUrl: https://raw.githubusercontent.com/wso2/api-platform/main/llm-provider-specs/awsbedrock/openapi.yaml
+  template:
+    groupId: wso2-awsbedrock
+    managedBy: wso2
+    version: v1.0
+    promptTokens:
+      location: payload
+      identifier: $.usage.inputTokens
+      fallbackIdentifiers:
+        - $.usage.input_tokens
+        - $.message.usage.input_tokens
+        - $.usage.prompt_tokens
+        - $.inputTextTokenCount
+    completionTokens:
+      location: payload
+      identifier: $.usage.outputTokens
+      fallbackIdentifiers:
+        - $.usage.output_tokens
+        - $.usage.completion_tokens
+        - $.results[0].tokenCount
+    totalTokens:
+      location: payload
+      identifier: $.usage.totalTokens
+    requestModel:
+      location: pathParam
+      identifier: model/([A-Za-z0-9.:%-]+)/
+    responseModel:
+      location: pathParam
+      identifier: model/([A-Za-z0-9.:%-]+)/
+    cachedTokens:
+      location: payload
+      identifier: $.usage.cacheReadInputTokens
+      fallbackIdentifiers:
+        - $.usage.cache_read_input_tokens
+        - $.usage.prompt_tokens_details.cached_tokens
+    cacheWriteTokens:
+      location: payload
+      identifier: $.usage.cacheWriteInputTokens
+      fallbackIdentifiers:
+        - $.usage.cache_creation_input_tokens
+        - $.usage.prompt_tokens_details.cache_write_tokens
+    serviceTier:
+      location: payload
+      identifier: $.serviceTier.type
+      valueMap:
+        flex: flex
+        priority: priority
+    providerFields:
+      cacheDetails:
+        location: payload
+        identifier: $.usage.cacheDetails
+    cacheAccounting: additive
+',
+'apiVersion: gateway.api-platform.wso2.com/v1
+kind: LlmProviderTemplate
+metadata:
+  name: awsbedrock
+spec:
+  displayName: AWS Bedrock
+  groupId: wso2-awsbedrock
+  managedBy: wso2
+  version: v1.0
+  promptTokens:
+    location: payload
+    identifier: $.usage.inputTokens
+    fallbackIdentifiers:
+      - $.usage.input_tokens
+      - $.message.usage.input_tokens
+      - $.usage.prompt_tokens
+      - $.inputTextTokenCount
+  completionTokens:
+    location: payload
+    identifier: $.usage.outputTokens
+    fallbackIdentifiers:
+      - $.usage.output_tokens
+      - $.usage.completion_tokens
+      - $.results[0].tokenCount
+  totalTokens:
+    location: payload
+    identifier: $.usage.totalTokens
+  requestModel:
+    location: pathParam
+    identifier: model/([A-Za-z0-9.:%-]+)/
+  responseModel:
+    location: pathParam
+    identifier: model/([A-Za-z0-9.:%-]+)/
+  cachedTokens:
+    location: payload
+    identifier: $.usage.cacheReadInputTokens
+    fallbackIdentifiers:
+      - $.usage.cache_read_input_tokens
+      - $.usage.prompt_tokens_details.cached_tokens
+  cacheWriteTokens:
+    location: payload
+    identifier: $.usage.cacheWriteInputTokens
+    fallbackIdentifiers:
+      - $.usage.cache_creation_input_tokens
+      - $.usage.prompt_tokens_details.cache_write_tokens
+  serviceTier:
+    location: payload
+    identifier: $.serviceTier.type
+    valueMap:
+      flex: flex
+      priority: priority
+  providerFields:
+    cacheDetails:
+      location: payload
+      identifier: $.usage.cacheDetails
+  cacheAccounting: additive
+',
+'{"completionTokens":{"identifier":"$.usage.outputTokens","location":"payload"},"description":"Models hosted on Amazon Bedrock through the Converse and InvokeModel APIs.","displayName":"AWS Bedrock","id":"awsbedrock","managedBy":"wso2","metadata":{"auth":{"header":"Authorization","type":"apiKey","valuePrefix":"Bearer "},"logoUrl":"https://raw.githubusercontent.com/wso2/api-platform/main/llm-provider-specs/awsbedrock/icon.png","openapiSpecUrl":"https://raw.githubusercontent.com/wso2/api-platform/main/llm-provider-specs/awsbedrock/openapi.yaml"},"promptTokens":{"identifier":"$.usage.inputTokens","location":"payload"},"requestModel":{"identifier":"model/([A-Za-z0-9.:%-]+)/","location":"pathParam"},"responseModel":{"identifier":"model/([A-Za-z0-9.:%-]+)/","location":"pathParam"},"totalTokens":{"identifier":"$.usage.totalTokens","location":"payload"},"version":"v1.0"}', CURRENT_DATE),
+
+-- Azure OpenAI 1.0.0
+('azure-openai', '1.0.0',
+'# --------------------------------------------------------------------
+# Copyright (c) 2026, WSO2 LLC. (https://www.wso2.com).
+#
+# WSO2 LLC. licenses this file to you under the Apache License,
+# Version 2.0 (the "License"); you may not use this file except
+# in compliance with the License.
+# You may obtain a copy of the License at
+#
+# http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing,
+# software distributed under the License is distributed on an
+# "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY
+# KIND, either express or implied.  See the License for the
+# specific language governing permissions and limitations
+# under the License.
+# --------------------------------------------------------------------
+
+apiVersion: modelhub.api-platform.wso2.com/v1alpha1
+kind: ProviderDefinition
+metadata:
+  name: azure-openai
+  version: "1.0"
+spec:
+  displayName: Azure OpenAI
+  description: OpenAI models deployed in an Azure OpenAI resource.
+  wireFormat: azure-openai
+  hosting: hosted
+  auth:
+    type: apiKey
+    header: api-key
+  links:
+    logoUrl: https://raw.githubusercontent.com/wso2/api-platform/main/llm-provider-specs/azure-openai/icon.png
+    openapiSpecUrl: https://raw.githubusercontent.com/wso2/api-platform/main/llm-provider-specs/azure-openai/openapi.yaml
+  template:
+    groupId: wso2-azure-openai
+    managedBy: wso2
+    version: v1.0
+    promptTokens:
+      location: payload
+      identifier: $.usage.prompt_tokens
+    completionTokens:
+      location: payload
+      identifier: $.usage.completion_tokens
+    totalTokens:
+      location: payload
+      identifier: $.usage.total_tokens
+      fallbackIdentifiers:
+        - $.response.usage.total_tokens
+    remainingTokens:
+      location: header
+      identifier: x-ratelimit-remaining-tokens
+    requestModel:
+      location: payload
+      identifier: $.model
+    responseModel:
+      location: payload
+      identifier: $.model
+      fallbackIdentifiers:
+        - $.response.model
+    cachedTokens:
+      location: payload
+      identifier: $.usage.prompt_tokens_details.cached_tokens
+      fallbackIdentifiers:
+        - $.usage.prompt_token_details.cached_tokens
+    reasoningTokens:
+      location: payload
+      identifier: $.usage.completion_tokens_details.reasoning_tokens
+    audioInputTokens:
+      location: payload
+      identifier: $.usage.prompt_tokens_details.audio_tokens
+    audioOutputTokens:
+      location: payload
+      identifier: $.usage.completion_tokens_details.audio_tokens
+    serviceTier:
+      location: payload
+      identifier: $.service_tier
+      fallbackIdentifiers:
+        - $.response.service_tier
+      valueMap:
+        priority: priority
+    cacheAccounting: inclusive
+    resourceMappings:
+      resources:
+        - resource: /responses
+          promptTokens:
+            location: payload
+            identifier: $.usage.input_tokens
+            fallbackIdentifiers:
+              - $.response.usage.input_tokens
+          completionTokens:
+            location: payload
+            identifier: $.usage.output_tokens
+            fallbackIdentifiers:
+              - $.response.usage.output_tokens
+          cachedTokens:
+            location: payload
+            identifier: $.usage.input_tokens_details.cached_tokens
+            fallbackIdentifiers:
+              - $.response.usage.input_tokens_details.cached_tokens
+          reasoningTokens:
+            location: payload
+            identifier: $.usage.output_tokens_details.reasoning_tokens
+            fallbackIdentifiers:
+              - $.response.usage.output_tokens_details.reasoning_tokens
+',
+'apiVersion: gateway.api-platform.wso2.com/v1
+kind: LlmProviderTemplate
+metadata:
+  name: azure-openai
+spec:
+  displayName: Azure OpenAI
+  groupId: wso2-azure-openai
+  managedBy: wso2
+  version: v1.0
+  promptTokens:
+    location: payload
+    identifier: $.usage.prompt_tokens
+  completionTokens:
+    location: payload
+    identifier: $.usage.completion_tokens
+  totalTokens:
+    location: payload
+    identifier: $.usage.total_tokens
+    fallbackIdentifiers:
+      - $.response.usage.total_tokens
+  remainingTokens:
+    location: header
+    identifier: x-ratelimit-remaining-tokens
+  requestModel:
+    location: payload
+    identifier: $.model
+  responseModel:
+    location: payload
+    identifier: $.model
+    fallbackIdentifiers:
+      - $.response.model
+  cachedTokens:
+    location: payload
+    identifier: $.usage.prompt_tokens_details.cached_tokens
+    fallbackIdentifiers:
+      - $.usage.prompt_token_details.cached_tokens
+  reasoningTokens:
+    location: payload
+    identifier: $.usage.completion_tokens_details.reasoning_tokens
+  audioInputTokens:
+    location: payload
+    identifier: $.usage.prompt_tokens_details.audio_tokens
+  audioOutputTokens:
+    location: payload
+    identifier: $.usage.completion_tokens_details.audio_tokens
+  serviceTier:
+    location: payload
+    identifier: $.service_tier
+    fallbackIdentifiers:
+      - $.response.service_tier
+    valueMap:
+      priority: priority
+  cacheAccounting: inclusive
+  resourceMappings:
+    resources:
+      - resource: /responses
+        promptTokens:
+          location: payload
+          identifier: $.usage.input_tokens
+          fallbackIdentifiers:
+            - $.response.usage.input_tokens
+        completionTokens:
+          location: payload
+          identifier: $.usage.output_tokens
+          fallbackIdentifiers:
+            - $.response.usage.output_tokens
+        cachedTokens:
+          location: payload
+          identifier: $.usage.input_tokens_details.cached_tokens
+          fallbackIdentifiers:
+            - $.response.usage.input_tokens_details.cached_tokens
+        reasoningTokens:
+          location: payload
+          identifier: $.usage.output_tokens_details.reasoning_tokens
+          fallbackIdentifiers:
+            - $.response.usage.output_tokens_details.reasoning_tokens
+',
+'{"completionTokens":{"identifier":"$.usage.completion_tokens","location":"payload"},"description":"OpenAI models deployed in an Azure OpenAI resource.","displayName":"Azure OpenAI","id":"azure-openai","managedBy":"wso2","metadata":{"auth":{"header":"api-key","type":"apiKey"},"logoUrl":"https://raw.githubusercontent.com/wso2/api-platform/main/llm-provider-specs/azure-openai/icon.png","openapiSpecUrl":"https://raw.githubusercontent.com/wso2/api-platform/main/llm-provider-specs/azure-openai/openapi.yaml"},"promptTokens":{"identifier":"$.usage.prompt_tokens","location":"payload"},"remainingTokens":{"identifier":"x-ratelimit-remaining-tokens","location":"header"},"requestModel":{"identifier":"$.model","location":"payload"},"resourceMappings":{"resources":[{"completionTokens":{"identifier":"$.usage.output_tokens","location":"payload"},"promptTokens":{"identifier":"$.usage.input_tokens","location":"payload"},"resource":"/responses"}]},"responseModel":{"identifier":"$.model","location":"payload"},"totalTokens":{"identifier":"$.usage.total_tokens","location":"payload"},"version":"v1.0"}', CURRENT_DATE),
+
+-- Azure AI Foundry 1.0.0
+('azureai-foundry', '1.0.0',
+'# --------------------------------------------------------------------
+# Copyright (c) 2026, WSO2 LLC. (https://www.wso2.com).
+#
+# WSO2 LLC. licenses this file to you under the Apache License,
+# Version 2.0 (the "License"); you may not use this file except
+# in compliance with the License.
+# You may obtain a copy of the License at
+#
+# http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing,
+# software distributed under the License is distributed on an
+# "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY
+# KIND, either express or implied.  See the License for the
+# specific language governing permissions and limitations
+# under the License.
+# --------------------------------------------------------------------
+
+apiVersion: modelhub.api-platform.wso2.com/v1alpha1
+kind: ProviderDefinition
+metadata:
+  name: azureai-foundry
+  version: "1.0"
+spec:
+  displayName: Azure AI Foundry
+  description: Models deployed in Azure AI Foundry.
+  wireFormat: azure-ai-foundry
+  hosting: hosted
+  auth:
+    type: apiKey
+    header: api-key
+  links:
+    logoUrl: https://raw.githubusercontent.com/wso2/api-platform/main/llm-provider-specs/azureai-foundry/icon.png
+    openapiSpecUrl: https://raw.githubusercontent.com/wso2/api-platform/main/llm-provider-specs/azureai-foundry/openapi.yaml
+  template:
+    groupId: wso2-azureai-foundry
+    managedBy: wso2
+    version: v1.0
+    promptTokens:
+      location: payload
+      identifier: $.usage.prompt_tokens
+    completionTokens:
+      location: payload
+      identifier: $.usage.completion_tokens
+    totalTokens:
+      location: payload
+      identifier: $.usage.total_tokens
+      fallbackIdentifiers:
+        - $.response.usage.total_tokens
+    remainingTokens:
+      location: header
+      identifier: x-ratelimit-remaining-tokens
+    requestModel:
+      location: payload
+      identifier: $.model
+    responseModel:
+      location: payload
+      identifier: $.model
+      fallbackIdentifiers:
+        - $.response.model
+    cachedTokens:
+      location: payload
+      identifier: $.usage.prompt_tokens_details.cached_tokens
+      fallbackIdentifiers:
+        - $.usage.prompt_token_details.cached_tokens
+    reasoningTokens:
+      location: payload
+      identifier: $.usage.completion_tokens_details.reasoning_tokens
+    audioInputTokens:
+      location: payload
+      identifier: $.usage.prompt_tokens_details.audio_tokens
+    audioOutputTokens:
+      location: payload
+      identifier: $.usage.completion_tokens_details.audio_tokens
+    serviceTier:
+      location: payload
+      identifier: $.service_tier
+      fallbackIdentifiers:
+        - $.response.service_tier
+      valueMap:
+        priority: priority
+    cacheAccounting: inclusive
+    resourceMappings:
+      resources:
+        - resource: /responses
+          promptTokens:
+            location: payload
+            identifier: $.usage.input_tokens
+            fallbackIdentifiers:
+              - $.response.usage.input_tokens
+          completionTokens:
+            location: payload
+            identifier: $.usage.output_tokens
+            fallbackIdentifiers:
+              - $.response.usage.output_tokens
+          cachedTokens:
+            location: payload
+            identifier: $.usage.input_tokens_details.cached_tokens
+            fallbackIdentifiers:
+              - $.response.usage.input_tokens_details.cached_tokens
+          reasoningTokens:
+            location: payload
+            identifier: $.usage.output_tokens_details.reasoning_tokens
+            fallbackIdentifiers:
+              - $.response.usage.output_tokens_details.reasoning_tokens
+',
+'apiVersion: gateway.api-platform.wso2.com/v1
+kind: LlmProviderTemplate
+metadata:
+  name: azureai-foundry
+spec:
+  displayName: Azure AI Foundry
+  groupId: wso2-azureai-foundry
+  managedBy: wso2
+  version: v1.0
+  promptTokens:
+    location: payload
+    identifier: $.usage.prompt_tokens
+  completionTokens:
+    location: payload
+    identifier: $.usage.completion_tokens
+  totalTokens:
+    location: payload
+    identifier: $.usage.total_tokens
+    fallbackIdentifiers:
+      - $.response.usage.total_tokens
+  remainingTokens:
+    location: header
+    identifier: x-ratelimit-remaining-tokens
+  requestModel:
+    location: payload
+    identifier: $.model
+  responseModel:
+    location: payload
+    identifier: $.model
+    fallbackIdentifiers:
+      - $.response.model
+  cachedTokens:
+    location: payload
+    identifier: $.usage.prompt_tokens_details.cached_tokens
+    fallbackIdentifiers:
+      - $.usage.prompt_token_details.cached_tokens
+  reasoningTokens:
+    location: payload
+    identifier: $.usage.completion_tokens_details.reasoning_tokens
+  audioInputTokens:
+    location: payload
+    identifier: $.usage.prompt_tokens_details.audio_tokens
+  audioOutputTokens:
+    location: payload
+    identifier: $.usage.completion_tokens_details.audio_tokens
+  serviceTier:
+    location: payload
+    identifier: $.service_tier
+    fallbackIdentifiers:
+      - $.response.service_tier
+    valueMap:
+      priority: priority
+  cacheAccounting: inclusive
+  resourceMappings:
+    resources:
+      - resource: /responses
+        promptTokens:
+          location: payload
+          identifier: $.usage.input_tokens
+          fallbackIdentifiers:
+            - $.response.usage.input_tokens
+        completionTokens:
+          location: payload
+          identifier: $.usage.output_tokens
+          fallbackIdentifiers:
+            - $.response.usage.output_tokens
+        cachedTokens:
+          location: payload
+          identifier: $.usage.input_tokens_details.cached_tokens
+          fallbackIdentifiers:
+            - $.response.usage.input_tokens_details.cached_tokens
+        reasoningTokens:
+          location: payload
+          identifier: $.usage.output_tokens_details.reasoning_tokens
+          fallbackIdentifiers:
+            - $.response.usage.output_tokens_details.reasoning_tokens
+',
+'{"completionTokens":{"identifier":"$.usage.completion_tokens","location":"payload"},"description":"Models deployed in Azure AI Foundry.","displayName":"Azure AI Foundry","id":"azureai-foundry","managedBy":"wso2","metadata":{"auth":{"header":"api-key","type":"apiKey"},"logoUrl":"https://raw.githubusercontent.com/wso2/api-platform/main/llm-provider-specs/azureai-foundry/icon.png","openapiSpecUrl":"https://raw.githubusercontent.com/wso2/api-platform/main/llm-provider-specs/azureai-foundry/openapi.yaml"},"promptTokens":{"identifier":"$.usage.prompt_tokens","location":"payload"},"remainingTokens":{"identifier":"x-ratelimit-remaining-tokens","location":"header"},"requestModel":{"identifier":"$.model","location":"payload"},"resourceMappings":{"resources":[{"completionTokens":{"identifier":"$.usage.output_tokens","location":"payload"},"promptTokens":{"identifier":"$.usage.input_tokens","location":"payload"},"resource":"/responses"}]},"responseModel":{"identifier":"$.model","location":"payload"},"totalTokens":{"identifier":"$.usage.total_tokens","location":"payload"},"version":"v1.0"}', CURRENT_DATE),
+
+-- Gemini 1.0.0
+('gemini', '1.0.0',
+'# --------------------------------------------------------------------
+# Copyright (c) 2026, WSO2 LLC. (https://www.wso2.com).
+#
+# WSO2 LLC. licenses this file to you under the Apache License,
+# Version 2.0 (the "License"); you may not use this file except
+# in compliance with the License.
+# You may obtain a copy of the License at
+#
+# http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing,
+# software distributed under the License is distributed on an
+# "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY
+# KIND, either express or implied.  See the License for the
+# specific language governing permissions and limitations
+# under the License.
+# --------------------------------------------------------------------
+
+apiVersion: modelhub.api-platform.wso2.com/v1alpha1
+kind: ProviderDefinition
+metadata:
+  name: gemini
+  version: "1.0"
+spec:
+  displayName: Gemini
+  description: Google''s Gemini models through Google AI Studio and Vertex AI.
+  wireFormat: gemini
+  hosting: hosted
+  defaultUrl: https://generativelanguage.googleapis.com
+  auth:
+    type: apiKey
+    header: x-goog-api-key
+  links:
+    logoUrl: https://raw.githubusercontent.com/wso2/api-platform/main/llm-provider-specs/gemini/icon.png
+    openapiSpecUrl: https://raw.githubusercontent.com/wso2/api-platform/main/llm-provider-specs/gemini/openapi.yaml
+  template:
+    groupId: wso2-gemini
+    managedBy: wso2
+    version: v1.0
+    promptTokens:
+      location: payload
+      identifier: $.usageMetadata.promptTokenCount
+    completionTokens:
+      location: payload
+      identifier: $.usageMetadata.candidatesTokenCount
+    totalTokens:
+      location: payload
+      identifier: $.usageMetadata.totalTokenCount
+    remainingTokens:
+      location: header
+      identifier: x-ratelimit-remaining-tokens
+    requestModel:
+      location: pathParam
+      identifier: models/([a-zA-Z0-9.\-]+)
+    responseModel:
+      location: payload
+      identifier: $.modelVersion
+    cachedTokens:
+      location: payload
+      identifier: $.usageMetadata.cachedContentTokenCount
+    reasoningTokens:
+      location: payload
+      identifier: $.usageMetadata.thoughtsTokenCount
+    serviceTier:
+      location: payload
+      identifier: $.usageMetadata.serviceTier
+      fallbackIdentifiers:
+        - $.usageMetadata.trafficType
+      valueMap:
+        ON_DEMAND_FLEX: flex
+        ON_DEMAND_PRIORITY: priority
+        flex: flex
+        priority: priority
+    providerFields:
+      cacheTokensDetails:
+        location: payload
+        identifier: $.usageMetadata.cacheTokensDetails
+      candidates:
+        location: payload
+        identifier: $.candidates
+      candidatesTokensDetails:
+        location: payload
+        identifier: $.usageMetadata.candidatesTokensDetails
+      promptTokensDetails:
+        location: payload
+        identifier: $.usageMetadata.promptTokensDetails
+      responseTokensDetails:
+        location: payload
+        identifier: $.usageMetadata.responseTokensDetails
+      toolUsePromptTokenCount:
+        location: payload
+        identifier: $.usageMetadata.toolUsePromptTokenCount
+    cacheAccounting: inclusive
+',
+'apiVersion: gateway.api-platform.wso2.com/v1
+kind: LlmProviderTemplate
+metadata:
+  name: gemini
+spec:
+  displayName: Gemini
+  groupId: wso2-gemini
+  managedBy: wso2
+  version: v1.0
+  promptTokens:
+    location: payload
+    identifier: $.usageMetadata.promptTokenCount
+  completionTokens:
+    location: payload
+    identifier: $.usageMetadata.candidatesTokenCount
+  totalTokens:
+    location: payload
+    identifier: $.usageMetadata.totalTokenCount
+  remainingTokens:
+    location: header
+    identifier: x-ratelimit-remaining-tokens
+  requestModel:
+    location: pathParam
+    identifier: models/([a-zA-Z0-9.\-]+)
+  responseModel:
+    location: payload
+    identifier: $.modelVersion
+  cachedTokens:
+    location: payload
+    identifier: $.usageMetadata.cachedContentTokenCount
+  reasoningTokens:
+    location: payload
+    identifier: $.usageMetadata.thoughtsTokenCount
+  serviceTier:
+    location: payload
+    identifier: $.usageMetadata.serviceTier
+    fallbackIdentifiers:
+      - $.usageMetadata.trafficType
+    valueMap:
+      ON_DEMAND_FLEX: flex
+      ON_DEMAND_PRIORITY: priority
+      flex: flex
+      priority: priority
+  providerFields:
+    cacheTokensDetails:
+      location: payload
+      identifier: $.usageMetadata.cacheTokensDetails
+    candidates:
+      location: payload
+      identifier: $.candidates
+    candidatesTokensDetails:
+      location: payload
+      identifier: $.usageMetadata.candidatesTokensDetails
+    promptTokensDetails:
+      location: payload
+      identifier: $.usageMetadata.promptTokensDetails
+    responseTokensDetails:
+      location: payload
+      identifier: $.usageMetadata.responseTokensDetails
+    toolUsePromptTokenCount:
+      location: payload
+      identifier: $.usageMetadata.toolUsePromptTokenCount
+  cacheAccounting: inclusive
+',
+'{"completionTokens":{"identifier":"$.usageMetadata.candidatesTokenCount","location":"payload"},"description":"Google''s Gemini models through Google AI Studio and Vertex AI.","displayName":"Gemini","id":"gemini","managedBy":"wso2","metadata":{"auth":{"header":"x-goog-api-key","type":"apiKey"},"endpointUrl":"https://generativelanguage.googleapis.com","logoUrl":"https://raw.githubusercontent.com/wso2/api-platform/main/llm-provider-specs/gemini/icon.png","openapiSpecUrl":"https://raw.githubusercontent.com/wso2/api-platform/main/llm-provider-specs/gemini/openapi.yaml"},"promptTokens":{"identifier":"$.usageMetadata.promptTokenCount","location":"payload"},"remainingTokens":{"identifier":"x-ratelimit-remaining-tokens","location":"header"},"requestModel":{"identifier":"models/([a-zA-Z0-9.\\-]+)","location":"pathParam"},"responseModel":{"identifier":"$.modelVersion","location":"payload"},"totalTokens":{"identifier":"$.usageMetadata.totalTokenCount","location":"payload"},"version":"v1.0"}', CURRENT_DATE),
+
+-- MistralAI 1.0.0
+('mistralai', '1.0.0',
+'# --------------------------------------------------------------------
+# Copyright (c) 2026, WSO2 LLC. (https://www.wso2.com).
+#
+# WSO2 LLC. licenses this file to you under the Apache License,
+# Version 2.0 (the "License"); you may not use this file except
+# in compliance with the License.
+# You may obtain a copy of the License at
+#
+# http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing,
+# software distributed under the License is distributed on an
+# "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY
+# KIND, either express or implied.  See the License for the
+# specific language governing permissions and limitations
+# under the License.
+# --------------------------------------------------------------------
+
+apiVersion: modelhub.api-platform.wso2.com/v1alpha1
+kind: ProviderDefinition
+metadata:
+  name: mistralai
+  version: "1.0"
+spec:
+  displayName: MistralAI
+  description: Mistral AI''s hosted models.
+  wireFormat: mistral
+  hosting: hosted
+  defaultUrl: https://api.mistral.ai
+  auth:
+    type: apiKey
+    header: Authorization
+    valuePrefix: ''Bearer ''
+  links:
+    logoUrl: https://raw.githubusercontent.com/wso2/api-platform/main/llm-provider-specs/mistral/icon.png
+    openapiSpecUrl: https://raw.githubusercontent.com/wso2/api-platform/main/llm-provider-specs/mistral/openapi.yaml
+  template:
+    groupId: wso2-mistralai
+    managedBy: wso2
+    version: v1.0
+    promptTokens:
+      location: payload
+      identifier: $.usage.prompt_tokens
+    completionTokens:
+      location: payload
+      identifier: $.usage.completion_tokens
+    totalTokens:
+      location: payload
+      identifier: $.usage.total_tokens
+    remainingTokens:
+      location: header
+      identifier: x-ratelimit-remaining-tokens
+    requestModel:
+      location: payload
+      identifier: $.model
+    responseModel:
+      location: payload
+      identifier: $.model
+    providerFields:
+      promptAudioSeconds:
+        location: payload
+        identifier: $.usage.prompt_audio_seconds
+    cacheAccounting: inclusive
+',
+'apiVersion: gateway.api-platform.wso2.com/v1
+kind: LlmProviderTemplate
+metadata:
+  name: mistralai
+spec:
+  displayName: MistralAI
+  groupId: wso2-mistralai
+  managedBy: wso2
+  version: v1.0
+  promptTokens:
+    location: payload
+    identifier: $.usage.prompt_tokens
+  completionTokens:
+    location: payload
+    identifier: $.usage.completion_tokens
+  totalTokens:
+    location: payload
+    identifier: $.usage.total_tokens
+  remainingTokens:
+    location: header
+    identifier: x-ratelimit-remaining-tokens
+  requestModel:
+    location: payload
+    identifier: $.model
+  responseModel:
+    location: payload
+    identifier: $.model
+  providerFields:
+    promptAudioSeconds:
+      location: payload
+      identifier: $.usage.prompt_audio_seconds
+  cacheAccounting: inclusive
+',
+'{"completionTokens":{"identifier":"$.usage.completion_tokens","location":"payload"},"description":"Mistral AI''s hosted models.","displayName":"MistralAI","id":"mistralai","managedBy":"wso2","metadata":{"auth":{"header":"Authorization","type":"apiKey","valuePrefix":"Bearer "},"endpointUrl":"https://api.mistral.ai","logoUrl":"https://raw.githubusercontent.com/wso2/api-platform/main/llm-provider-specs/mistral/icon.png","openapiSpecUrl":"https://raw.githubusercontent.com/wso2/api-platform/main/llm-provider-specs/mistral/openapi.yaml"},"promptTokens":{"identifier":"$.usage.prompt_tokens","location":"payload"},"remainingTokens":{"identifier":"x-ratelimit-remaining-tokens","location":"header"},"requestModel":{"identifier":"$.model","location":"payload"},"responseModel":{"identifier":"$.model","location":"payload"},"totalTokens":{"identifier":"$.usage.total_tokens","location":"payload"},"version":"v1.0"}', CURRENT_DATE),
+
+-- OpenAI 1.0.0
+('openai', '1.0.0',
+'# --------------------------------------------------------------------
+# Copyright (c) 2026, WSO2 LLC. (https://www.wso2.com).
+#
+# WSO2 LLC. licenses this file to you under the Apache License,
+# Version 2.0 (the "License"); you may not use this file except
+# in compliance with the License.
+# You may obtain a copy of the License at
+#
+# http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing,
+# software distributed under the License is distributed on an
+# "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY
+# KIND, either express or implied.  See the License for the
+# specific language governing permissions and limitations
+# under the License.
+# --------------------------------------------------------------------
+
+apiVersion: modelhub.api-platform.wso2.com/v1alpha1
+kind: ProviderDefinition
+metadata:
+  name: openai
+  version: "1.0"
+spec:
+  displayName: OpenAI
+  description: OpenAI''s hosted models through the Chat Completions and Responses APIs.
+  wireFormat: openai
+  hosting: hosted
+  defaultUrl: https://api.openai.com/v1
+  auth:
+    type: apiKey
+    header: Authorization
+    valuePrefix: ''Bearer ''
+  links:
+    logoUrl: https://raw.githubusercontent.com/wso2/api-platform/main/llm-provider-specs/openai/icon.png
+    openapiSpecUrl: https://raw.githubusercontent.com/wso2/api-platform/main/llm-provider-specs/openai/openapi.yaml
+  template:
+    groupId: wso2-openai
+    managedBy: wso2
+    version: v1.0
+    promptTokens:
+      location: payload
+      identifier: $.usage.prompt_tokens
+    completionTokens:
+      location: payload
+      identifier: $.usage.completion_tokens
+    totalTokens:
+      location: payload
+      identifier: $.usage.total_tokens
+      fallbackIdentifiers:
+        - $.response.usage.total_tokens
+    remainingTokens:
+      location: header
+      identifier: x-ratelimit-remaining-tokens
+    requestModel:
+      location: payload
+      identifier: $.model
+    responseModel:
+      location: payload
+      identifier: $.model
+      fallbackIdentifiers:
+        - $.response.model
+    cachedTokens:
+      location: payload
+      identifier: $.usage.prompt_tokens_details.cached_tokens
+    reasoningTokens:
+      location: payload
+      identifier: $.usage.completion_tokens_details.reasoning_tokens
+    audioInputTokens:
+      location: payload
+      identifier: $.usage.prompt_tokens_details.audio_tokens
+    audioOutputTokens:
+      location: payload
+      identifier: $.usage.completion_tokens_details.audio_tokens
+    serviceTier:
+      location: payload
+      identifier: $.service_tier
+      fallbackIdentifiers:
+        - $.response.service_tier
+      valueMap:
+        fast: priority
+        flex: flex
+        priority: priority
+    providerFields:
+      choices:
+        location: payload
+        identifier: $.choices
+      searchContextSize:
+        location: payload
+        identifier: $.web_search_options.search_context_size
+    cacheAccounting: inclusive
+    resourceMappings:
+      resources:
+        - resource: /responses
+          promptTokens:
+            location: payload
+            identifier: $.usage.input_tokens
+            fallbackIdentifiers:
+              - $.response.usage.input_tokens
+          completionTokens:
+            location: payload
+            identifier: $.usage.output_tokens
+            fallbackIdentifiers:
+              - $.response.usage.output_tokens
+          cachedTokens:
+            location: payload
+            identifier: $.usage.input_tokens_details.cached_tokens
+            fallbackIdentifiers:
+              - $.response.usage.input_tokens_details.cached_tokens
+          reasoningTokens:
+            location: payload
+            identifier: $.usage.output_tokens_details.reasoning_tokens
+            fallbackIdentifiers:
+              - $.response.usage.output_tokens_details.reasoning_tokens
+',
+'apiVersion: gateway.api-platform.wso2.com/v1
+kind: LlmProviderTemplate
+metadata:
+  name: openai
+spec:
+  displayName: OpenAI
+  groupId: wso2-openai
+  managedBy: wso2
+  version: v1.0
+  promptTokens:
+    location: payload
+    identifier: $.usage.prompt_tokens
+  completionTokens:
+    location: payload
+    identifier: $.usage.completion_tokens
+  totalTokens:
+    location: payload
+    identifier: $.usage.total_tokens
+    fallbackIdentifiers:
+      - $.response.usage.total_tokens
+  remainingTokens:
+    location: header
+    identifier: x-ratelimit-remaining-tokens
+  requestModel:
+    location: payload
+    identifier: $.model
+  responseModel:
+    location: payload
+    identifier: $.model
+    fallbackIdentifiers:
+      - $.response.model
+  cachedTokens:
+    location: payload
+    identifier: $.usage.prompt_tokens_details.cached_tokens
+  reasoningTokens:
+    location: payload
+    identifier: $.usage.completion_tokens_details.reasoning_tokens
+  audioInputTokens:
+    location: payload
+    identifier: $.usage.prompt_tokens_details.audio_tokens
+  audioOutputTokens:
+    location: payload
+    identifier: $.usage.completion_tokens_details.audio_tokens
+  serviceTier:
+    location: payload
+    identifier: $.service_tier
+    fallbackIdentifiers:
+      - $.response.service_tier
+    valueMap:
+      fast: priority
+      flex: flex
+      priority: priority
+  providerFields:
+    choices:
+      location: payload
+      identifier: $.choices
+    searchContextSize:
+      location: payload
+      identifier: $.web_search_options.search_context_size
+  cacheAccounting: inclusive
+  resourceMappings:
+    resources:
+      - resource: /responses
+        promptTokens:
+          location: payload
+          identifier: $.usage.input_tokens
+          fallbackIdentifiers:
+            - $.response.usage.input_tokens
+        completionTokens:
+          location: payload
+          identifier: $.usage.output_tokens
+          fallbackIdentifiers:
+            - $.response.usage.output_tokens
+        cachedTokens:
+          location: payload
+          identifier: $.usage.input_tokens_details.cached_tokens
+          fallbackIdentifiers:
+            - $.response.usage.input_tokens_details.cached_tokens
+        reasoningTokens:
+          location: payload
+          identifier: $.usage.output_tokens_details.reasoning_tokens
+          fallbackIdentifiers:
+            - $.response.usage.output_tokens_details.reasoning_tokens
+',
+'{"completionTokens":{"identifier":"$.usage.completion_tokens","location":"payload"},"description":"OpenAI''s hosted models through the Chat Completions and Responses APIs.","displayName":"OpenAI","id":"openai","managedBy":"wso2","metadata":{"auth":{"header":"Authorization","type":"apiKey","valuePrefix":"Bearer "},"endpointUrl":"https://api.openai.com/v1","logoUrl":"https://raw.githubusercontent.com/wso2/api-platform/main/llm-provider-specs/openai/icon.png","openapiSpecUrl":"https://raw.githubusercontent.com/wso2/api-platform/main/llm-provider-specs/openai/openapi.yaml"},"promptTokens":{"identifier":"$.usage.prompt_tokens","location":"payload"},"remainingTokens":{"identifier":"x-ratelimit-remaining-tokens","location":"header"},"requestModel":{"identifier":"$.model","location":"payload"},"resourceMappings":{"resources":[{"completionTokens":{"identifier":"$.usage.output_tokens","location":"payload"},"promptTokens":{"identifier":"$.usage.input_tokens","location":"payload"},"resource":"/responses"}]},"responseModel":{"identifier":"$.model","location":"payload"},"totalTokens":{"identifier":"$.usage.total_tokens","location":"payload"},"version":"v1.0"}', CURRENT_DATE),
+
+-- TypeSafe 1.0.0
+('typesafe', '1.0.0',
+'# --------------------------------------------------------------------
+# Copyright (c) 2026, WSO2 LLC. (https://www.wso2.com).
+#
+# WSO2 LLC. licenses this file to you under the Apache License,
+# Version 2.0 (the "License"); you may not use this file except
+# in compliance with the License.
+# You may obtain a copy of the License at
+#
+# http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing,
+# software distributed under the License is distributed on an
+# "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY
+# KIND, either express or implied.  See the License for the
+# specific language governing permissions and limitations
+# under the License.
+# --------------------------------------------------------------------
+
+apiVersion: modelhub.api-platform.wso2.com/v1alpha1
+kind: ProviderDefinition
+metadata:
+  name: typesafe
+  version: "1.0"
+spec:
+  displayName: TypeSafe
+  description: TypeSafe''s evaluation models.
+  wireFormat: typesafe
+  hosting: hosted
+  defaultUrl: https://api.typesafe.ai
+  auth:
+    type: apiKey
+    header: Authorization
+    valuePrefix: ''Bearer ''
+  links:
+    logoUrl: https://raw.githubusercontent.com/wso2/api-platform/main/llm-provider-specs/typesafe/icon.png
+    openapiSpecUrl: https://raw.githubusercontent.com/wso2/api-platform/main/llm-provider-specs/typesafe/openapi.yaml
+  template:
+    groupId: wso2-typesafe
+    managedBy: wso2
+    version: v1.0
+    promptTokens:
+      location: payload
+      identifier: $.usage.input_tokens
+    completionTokens:
+      location: payload
+      identifier: $.usage.output_tokens
+    requestModel:
+      location: payload
+      identifier: $.model
+    responseModel:
+      location: payload
+      identifier: $.model
+',
+'apiVersion: gateway.api-platform.wso2.com/v1
+kind: LlmProviderTemplate
+metadata:
+  name: typesafe
+spec:
+  displayName: TypeSafe
+  groupId: wso2-typesafe
+  managedBy: wso2
+  version: v1.0
+  promptTokens:
+    location: payload
+    identifier: $.usage.input_tokens
+  completionTokens:
+    location: payload
+    identifier: $.usage.output_tokens
+  requestModel:
+    location: payload
+    identifier: $.model
+  responseModel:
+    location: payload
+    identifier: $.model
+',
+'{"completionTokens":{"identifier":"$.usage.output_tokens","location":"payload"},"description":"TypeSafe''s evaluation models.","displayName":"TypeSafe","id":"typesafe","managedBy":"wso2","metadata":{"auth":{"header":"Authorization","type":"apiKey","valuePrefix":"Bearer "},"endpointUrl":"https://api.typesafe.ai","logoUrl":"https://raw.githubusercontent.com/wso2/api-platform/main/llm-provider-specs/typesafe/icon.png","openapiSpecUrl":"https://raw.githubusercontent.com/wso2/api-platform/main/llm-provider-specs/typesafe/openapi.yaml"},"promptTokens":{"identifier":"$.usage.input_tokens","location":"payload"},"requestModel":{"identifier":"$.model","location":"payload"},"responseModel":{"identifier":"$.model","location":"payload"},"version":"v1.0"}', CURRENT_DATE),
+
+-- vLLM 1.0.0
+('vllm', '1.0.0',
+'# --------------------------------------------------------------------
+# Copyright (c) 2026, WSO2 LLC. (https://www.wso2.com).
+#
+# WSO2 LLC. licenses this file to you under the Apache License,
+# Version 2.0 (the "License"); you may not use this file except
+# in compliance with the License.
+# You may obtain a copy of the License at
+#
+# http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing,
+# software distributed under the License is distributed on an
+# "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY
+# KIND, either express or implied.  See the License for the
+# specific language governing permissions and limitations
+# under the License.
+# --------------------------------------------------------------------
+
+# vLLM serves an OpenAI-compatible API, so it needs no transformer policy: the
+# definition reuses the OpenAI wire format and its usage fields. The server runs
+# in the user''s own network, so there is no default URL; the user supplies it.
+apiVersion: modelhub.api-platform.wso2.com/v1alpha1
+kind: ProviderDefinition
+metadata:
+  name: vllm
+  version: "1.0"
+spec:
+  displayName: vLLM
+  description: A self-hosted vLLM inference server, reached through its OpenAI-compatible API.
+  wireFormat: openai
+  hosting: self-hosted
+  # Sent only when the server is started with --api-key.
+  auth:
+    type: apiKey
+    header: Authorization
+    valuePrefix: ''Bearer ''
+  template:
+    groupId: wso2-vllm
+    managedBy: wso2
+    version: v1.0
+    promptTokens:
+      location: payload
+      identifier: $.usage.prompt_tokens
+    completionTokens:
+      location: payload
+      identifier: $.usage.completion_tokens
+    totalTokens:
+      location: payload
+      identifier: $.usage.total_tokens
+    requestModel:
+      location: payload
+      identifier: $.model
+    responseModel:
+      location: payload
+      identifier: $.model
+    cacheAccounting: inclusive
+',
+'apiVersion: gateway.api-platform.wso2.com/v1
+kind: LlmProviderTemplate
+metadata:
+  name: vllm
+spec:
+  displayName: vLLM
+  groupId: wso2-vllm
+  managedBy: wso2
+  version: v1.0
+  promptTokens:
+    location: payload
+    identifier: $.usage.prompt_tokens
+  completionTokens:
+    location: payload
+    identifier: $.usage.completion_tokens
+  totalTokens:
+    location: payload
+    identifier: $.usage.total_tokens
+  requestModel:
+    location: payload
+    identifier: $.model
+  responseModel:
+    location: payload
+    identifier: $.model
+  cacheAccounting: inclusive
+',
+'{"completionTokens":{"identifier":"$.usage.completion_tokens","location":"payload"},"description":"A self-hosted vLLM inference server, reached through its OpenAI-compatible API.","displayName":"vLLM","id":"vllm","managedBy":"wso2","metadata":{"auth":{"header":"Authorization","type":"apiKey","valuePrefix":"Bearer "}},"promptTokens":{"identifier":"$.usage.prompt_tokens","location":"payload"},"requestModel":{"identifier":"$.model","location":"payload"},"responseModel":{"identifier":"$.model","location":"payload"},"totalTokens":{"identifier":"$.usage.total_tokens","location":"payload"},"version":"v1.0"}', CURRENT_DATE);
+
+-- Insert provider models
+-- Anthropic 1.0 models
+INSERT INTO provider_models (
+    provider_minor_version_id, model_name, status, source, checked_on, deprecation_date, successor, pricing
+) VALUES
+((SELECT id FROM provider_minor_version WHERE provider_name = 'anthropic' AND minor_version = '1.0'), 'claude-3-5-haiku-20241022', 'unverified', NULL, NULL, NULL, NULL,
+ '{"cache_creation_input_token_cost":1e-06,"cache_creation_input_token_cost_above_1hr":1.6e-06,"cache_read_input_token_cost":8e-08,"input_cost_per_token":8e-07,"max_input_tokens":200000,"max_output_tokens":8192,"max_tokens":8192,"output_cost_per_token":4e-06,"provider":"anthropic","search_context_cost_per_query":{"search_context_size_high":0.01,"search_context_size_low":0.01,"search_context_size_medium":0.01}}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'anthropic' AND minor_version = '1.0'), 'claude-3-5-haiku-latest', 'unverified', NULL, NULL, NULL, NULL,
+ '{"cache_creation_input_token_cost":1.25e-06,"cache_creation_input_token_cost_above_1hr":2e-06,"cache_read_input_token_cost":1e-07,"input_cost_per_token":1e-06,"max_input_tokens":200000,"max_output_tokens":8192,"max_tokens":8192,"output_cost_per_token":5e-06,"provider":"anthropic","search_context_cost_per_query":{"search_context_size_high":0.01,"search_context_size_low":0.01,"search_context_size_medium":0.01}}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'anthropic' AND minor_version = '1.0'), 'claude-3-5-sonnet-20240620', 'unverified', NULL, NULL, NULL, NULL,
+ '{"cache_creation_input_token_cost":3.75e-06,"cache_creation_input_token_cost_above_1hr":6e-06,"cache_read_input_token_cost":3e-07,"input_cost_per_token":3e-06,"max_input_tokens":200000,"max_output_tokens":8192,"max_tokens":8192,"output_cost_per_token":1.5e-05,"provider":"anthropic"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'anthropic' AND minor_version = '1.0'), 'claude-3-5-sonnet-20241022', 'unverified', NULL, NULL, NULL, NULL,
+ '{"cache_creation_input_token_cost":3.75e-06,"cache_creation_input_token_cost_above_1hr":6e-06,"cache_read_input_token_cost":3e-07,"input_cost_per_token":3e-06,"max_input_tokens":200000,"max_output_tokens":8192,"max_tokens":8192,"output_cost_per_token":1.5e-05,"provider":"anthropic","search_context_cost_per_query":{"search_context_size_high":0.01,"search_context_size_low":0.01,"search_context_size_medium":0.01}}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'anthropic' AND minor_version = '1.0'), 'claude-3-5-sonnet-latest', 'unverified', NULL, NULL, NULL, NULL,
+ '{"cache_creation_input_token_cost":3.75e-06,"cache_creation_input_token_cost_above_1hr":6e-06,"cache_read_input_token_cost":3e-07,"input_cost_per_token":3e-06,"max_input_tokens":200000,"max_output_tokens":8192,"max_tokens":8192,"output_cost_per_token":1.5e-05,"provider":"anthropic","search_context_cost_per_query":{"search_context_size_high":0.01,"search_context_size_low":0.01,"search_context_size_medium":0.01}}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'anthropic' AND minor_version = '1.0'), 'claude-3-7-sonnet-20250219', 'unverified', NULL, NULL, NULL, NULL,
+ '{"cache_creation_input_token_cost":3.75e-06,"cache_creation_input_token_cost_above_1hr":6e-06,"cache_read_input_token_cost":3e-07,"input_cost_per_token":3e-06,"max_input_tokens":200000,"max_output_tokens":64000,"max_tokens":64000,"output_cost_per_token":1.5e-05,"provider":"anthropic","search_context_cost_per_query":{"search_context_size_high":0.01,"search_context_size_low":0.01,"search_context_size_medium":0.01}}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'anthropic' AND minor_version = '1.0'), 'claude-3-7-sonnet-latest', 'unverified', NULL, NULL, NULL, NULL,
+ '{"cache_creation_input_token_cost":3.75e-06,"cache_creation_input_token_cost_above_1hr":6e-06,"cache_read_input_token_cost":3e-07,"input_cost_per_token":3e-06,"max_input_tokens":200000,"max_output_tokens":64000,"max_tokens":64000,"output_cost_per_token":1.5e-05,"provider":"anthropic","search_context_cost_per_query":{"search_context_size_high":0.01,"search_context_size_low":0.01,"search_context_size_medium":0.01}}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'anthropic' AND minor_version = '1.0'), 'claude-3-haiku-20240307', 'unverified', NULL, NULL, NULL, NULL,
+ '{"cache_creation_input_token_cost":3e-07,"cache_creation_input_token_cost_above_1hr":5e-07,"cache_read_input_token_cost":3e-08,"input_cost_per_token":2.5e-07,"max_input_tokens":200000,"max_output_tokens":4096,"max_tokens":4096,"output_cost_per_token":1.25e-06,"provider":"anthropic"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'anthropic' AND minor_version = '1.0'), 'claude-3-opus-20240229', 'unverified', NULL, NULL, NULL, NULL,
+ '{"cache_creation_input_token_cost":1.875e-05,"cache_creation_input_token_cost_above_1hr":3e-05,"cache_read_input_token_cost":1.5e-06,"input_cost_per_token":1.5e-05,"max_input_tokens":200000,"max_output_tokens":4096,"max_tokens":4096,"output_cost_per_token":7.5e-05,"provider":"anthropic"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'anthropic' AND minor_version = '1.0'), 'claude-3-opus-latest', 'unverified', NULL, NULL, NULL, NULL,
+ '{"cache_creation_input_token_cost":1.875e-05,"cache_creation_input_token_cost_above_1hr":3e-05,"cache_read_input_token_cost":1.5e-06,"input_cost_per_token":1.5e-05,"max_input_tokens":200000,"max_output_tokens":4096,"max_tokens":4096,"output_cost_per_token":7.5e-05,"provider":"anthropic"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'anthropic' AND minor_version = '1.0'), 'claude-4-opus-20250514', 'unverified', NULL, NULL, NULL, NULL,
+ '{"cache_creation_input_token_cost":1.875e-05,"cache_read_input_token_cost":1.5e-06,"input_cost_per_token":1.5e-05,"max_input_tokens":200000,"max_output_tokens":32000,"max_tokens":32000,"output_cost_per_token":7.5e-05,"provider":"anthropic","search_context_cost_per_query":{"search_context_size_high":0.01,"search_context_size_low":0.01,"search_context_size_medium":0.01}}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'anthropic' AND minor_version = '1.0'), 'claude-4-sonnet-20250514', 'unverified', NULL, NULL, NULL, NULL,
+ '{"cache_creation_input_token_cost":3.75e-06,"cache_creation_input_token_cost_above_200k_tokens":7.5e-06,"cache_read_input_token_cost":3e-07,"cache_read_input_token_cost_above_200k_tokens":6e-07,"input_cost_per_token":3e-06,"input_cost_per_token_above_200k_tokens":6e-06,"max_input_tokens":1000000,"max_output_tokens":64000,"max_tokens":64000,"output_cost_per_token":1.5e-05,"output_cost_per_token_above_200k_tokens":2.25e-05,"provider":"anthropic","search_context_cost_per_query":{"search_context_size_high":0.01,"search_context_size_low":0.01,"search_context_size_medium":0.01}}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'anthropic' AND minor_version = '1.0'), 'claude-haiku-4-5', 'unverified', NULL, NULL, NULL, NULL,
+ '{"cache_creation_input_token_cost":1.25e-06,"cache_creation_input_token_cost_above_1hr":2e-06,"cache_read_input_token_cost":1e-07,"input_cost_per_token":1e-06,"max_input_tokens":200000,"max_output_tokens":64000,"max_tokens":64000,"output_cost_per_token":5e-06,"provider":"anthropic"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'anthropic' AND minor_version = '1.0'), 'claude-haiku-4-5-20251001', 'unverified', NULL, NULL, NULL, NULL,
+ '{"cache_creation_input_token_cost":1.25e-06,"cache_creation_input_token_cost_above_1hr":2e-06,"cache_read_input_token_cost":1e-07,"input_cost_per_token":1e-06,"max_input_tokens":200000,"max_output_tokens":64000,"max_tokens":64000,"output_cost_per_token":5e-06,"provider":"anthropic"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'anthropic' AND minor_version = '1.0'), 'claude-opus-4-1', 'unverified', NULL, NULL, NULL, NULL,
+ '{"cache_creation_input_token_cost":1.875e-05,"cache_creation_input_token_cost_above_1hr":3e-05,"cache_read_input_token_cost":1.5e-06,"input_cost_per_token":1.5e-05,"max_input_tokens":200000,"max_output_tokens":32000,"max_tokens":32000,"output_cost_per_token":7.5e-05,"provider":"anthropic","search_context_cost_per_query":{"search_context_size_high":0.01,"search_context_size_low":0.01,"search_context_size_medium":0.01}}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'anthropic' AND minor_version = '1.0'), 'claude-opus-4-1-20250805', 'unverified', NULL, NULL, NULL, NULL,
+ '{"cache_creation_input_token_cost":1.875e-05,"cache_creation_input_token_cost_above_1hr":3e-05,"cache_read_input_token_cost":1.5e-06,"input_cost_per_token":1.5e-05,"max_input_tokens":200000,"max_output_tokens":32000,"max_tokens":32000,"output_cost_per_token":7.5e-05,"provider":"anthropic","search_context_cost_per_query":{"search_context_size_high":0.01,"search_context_size_low":0.01,"search_context_size_medium":0.01}}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'anthropic' AND minor_version = '1.0'), 'claude-opus-4-20250514', 'unverified', NULL, NULL, NULL, NULL,
+ '{"cache_creation_input_token_cost":1.875e-05,"cache_creation_input_token_cost_above_1hr":3e-05,"cache_read_input_token_cost":1.5e-06,"input_cost_per_token":1.5e-05,"max_input_tokens":200000,"max_output_tokens":32000,"max_tokens":32000,"output_cost_per_token":7.5e-05,"provider":"anthropic","search_context_cost_per_query":{"search_context_size_high":0.01,"search_context_size_low":0.01,"search_context_size_medium":0.01}}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'anthropic' AND minor_version = '1.0'), 'claude-opus-4-5', 'unverified', NULL, NULL, NULL, NULL,
+ '{"cache_creation_input_token_cost":6.25e-06,"cache_creation_input_token_cost_above_1hr":1e-05,"cache_read_input_token_cost":5e-07,"input_cost_per_token":5e-06,"max_input_tokens":200000,"max_output_tokens":64000,"max_tokens":64000,"output_cost_per_token":2.5e-05,"provider":"anthropic","search_context_cost_per_query":{"search_context_size_high":0.01,"search_context_size_low":0.01,"search_context_size_medium":0.01}}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'anthropic' AND minor_version = '1.0'), 'claude-opus-4-5-20251101', 'unverified', NULL, NULL, NULL, NULL,
+ '{"cache_creation_input_token_cost":6.25e-06,"cache_creation_input_token_cost_above_1hr":1e-05,"cache_read_input_token_cost":5e-07,"input_cost_per_token":5e-06,"max_input_tokens":200000,"max_output_tokens":64000,"max_tokens":64000,"output_cost_per_token":2.5e-05,"provider":"anthropic","search_context_cost_per_query":{"search_context_size_high":0.01,"search_context_size_low":0.01,"search_context_size_medium":0.01}}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'anthropic' AND minor_version = '1.0'), 'claude-opus-4-6', 'unverified', NULL, NULL, NULL, NULL,
+ '{"cache_creation_input_token_cost":6.25e-06,"cache_creation_input_token_cost_above_1hr":1e-05,"cache_creation_input_token_cost_above_200k_tokens":1.25e-05,"cache_read_input_token_cost":5e-07,"cache_read_input_token_cost_above_200k_tokens":1e-06,"input_cost_per_token":5e-06,"input_cost_per_token_above_200k_tokens":1e-05,"max_input_tokens":1000000,"max_output_tokens":128000,"max_tokens":128000,"output_cost_per_token":2.5e-05,"output_cost_per_token_above_200k_tokens":3.75e-05,"provider":"anthropic","provider_specific_entry":{"fast":6,"us":1.1},"search_context_cost_per_query":{"search_context_size_high":0.01,"search_context_size_low":0.01,"search_context_size_medium":0.01}}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'anthropic' AND minor_version = '1.0'), 'claude-opus-4-6-20260205', 'unverified', NULL, NULL, NULL, NULL,
+ '{"cache_creation_input_token_cost":6.25e-06,"cache_creation_input_token_cost_above_1hr":1e-05,"cache_creation_input_token_cost_above_200k_tokens":1.25e-05,"cache_read_input_token_cost":5e-07,"cache_read_input_token_cost_above_200k_tokens":1e-06,"input_cost_per_token":5e-06,"input_cost_per_token_above_200k_tokens":1e-05,"max_input_tokens":1000000,"max_output_tokens":128000,"max_tokens":128000,"output_cost_per_token":2.5e-05,"output_cost_per_token_above_200k_tokens":3.75e-05,"provider":"anthropic","provider_specific_entry":{"fast":6,"us":1.1},"search_context_cost_per_query":{"search_context_size_high":0.01,"search_context_size_low":0.01,"search_context_size_medium":0.01}}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'anthropic' AND minor_version = '1.0'), 'claude-sonnet-4-20250514', 'unverified', NULL, NULL, NULL, NULL,
+ '{"cache_creation_input_token_cost":3.75e-06,"cache_creation_input_token_cost_above_1hr":6e-06,"cache_creation_input_token_cost_above_200k_tokens":7.5e-06,"cache_read_input_token_cost":3e-07,"cache_read_input_token_cost_above_200k_tokens":6e-07,"input_cost_per_token":3e-06,"input_cost_per_token_above_200k_tokens":6e-06,"max_input_tokens":1000000,"max_output_tokens":64000,"max_tokens":64000,"output_cost_per_token":1.5e-05,"output_cost_per_token_above_200k_tokens":2.25e-05,"provider":"anthropic","search_context_cost_per_query":{"search_context_size_high":0.01,"search_context_size_low":0.01,"search_context_size_medium":0.01}}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'anthropic' AND minor_version = '1.0'), 'claude-sonnet-4-5', 'unverified', NULL, NULL, NULL, NULL,
+ '{"cache_creation_input_token_cost":3.75e-06,"cache_creation_input_token_cost_above_1hr":6e-06,"cache_creation_input_token_cost_above_200k_tokens":7.5e-06,"cache_read_input_token_cost":3e-07,"cache_read_input_token_cost_above_200k_tokens":6e-07,"input_cost_per_token":3e-06,"input_cost_per_token_above_200k_tokens":6e-06,"max_input_tokens":200000,"max_output_tokens":64000,"max_tokens":64000,"output_cost_per_token":1.5e-05,"output_cost_per_token_above_200k_tokens":2.25e-05,"provider":"anthropic","search_context_cost_per_query":{"search_context_size_high":0.01,"search_context_size_low":0.01,"search_context_size_medium":0.01}}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'anthropic' AND minor_version = '1.0'), 'claude-sonnet-4-5-20250929', 'unverified', NULL, NULL, NULL, NULL,
+ '{"cache_creation_input_token_cost":3.75e-06,"cache_creation_input_token_cost_above_1hr":6e-06,"cache_creation_input_token_cost_above_200k_tokens":7.5e-06,"cache_read_input_token_cost":3e-07,"cache_read_input_token_cost_above_200k_tokens":6e-07,"input_cost_per_token":3e-06,"input_cost_per_token_above_200k_tokens":6e-06,"max_input_tokens":200000,"max_output_tokens":64000,"max_tokens":64000,"output_cost_per_token":1.5e-05,"output_cost_per_token_above_200k_tokens":2.25e-05,"provider":"anthropic","search_context_cost_per_query":{"search_context_size_high":0.01,"search_context_size_low":0.01,"search_context_size_medium":0.01}}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'anthropic' AND minor_version = '1.0'), 'claude-sonnet-4-6', 'unverified', NULL, NULL, NULL, NULL,
+ '{"cache_creation_input_token_cost":3.75e-06,"cache_creation_input_token_cost_above_1hr":6e-06,"cache_creation_input_token_cost_above_200k_tokens":7.5e-06,"cache_read_input_token_cost":3e-07,"cache_read_input_token_cost_above_200k_tokens":6e-07,"input_cost_per_token":3e-06,"input_cost_per_token_above_200k_tokens":6e-06,"max_input_tokens":200000,"max_output_tokens":64000,"max_tokens":64000,"output_cost_per_token":1.5e-05,"output_cost_per_token_above_200k_tokens":2.25e-05,"provider":"anthropic","search_context_cost_per_query":{"search_context_size_high":0.01,"search_context_size_low":0.01,"search_context_size_medium":0.01}}');
+
+-- AWS Bedrock 1.0 models
+INSERT INTO provider_models (
+    provider_minor_version_id, model_name, status, source, checked_on, deprecation_date, successor, pricing
+) VALUES
+((SELECT id FROM provider_minor_version WHERE provider_name = 'awsbedrock' AND minor_version = '1.0'), 'amazon.nova-2-lite-v1:0', 'unverified', NULL, NULL, NULL, NULL,
+ '{"cache_read_input_token_cost":7.5e-08,"input_cost_per_token":3e-07,"max_input_tokens":1000000,"max_output_tokens":64000,"max_tokens":64000,"output_cost_per_token":2.5e-06,"provider":"bedrock"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'awsbedrock' AND minor_version = '1.0'), 'amazon.nova-2-pro-preview-20251202-v1:0', 'unverified', NULL, NULL, NULL, NULL,
+ '{"cache_read_input_token_cost":5.46875e-07,"input_cost_per_audio_token":2.1875e-06,"input_cost_per_image_token":2.1875e-06,"input_cost_per_token":2.1875e-06,"max_input_tokens":1000000,"max_output_tokens":64000,"max_tokens":64000,"output_cost_per_token":1.75e-05,"provider":"bedrock"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'awsbedrock' AND minor_version = '1.0'), 'amazon.nova-lite-v1:0', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_token":6e-08,"max_input_tokens":300000,"max_output_tokens":10000,"max_tokens":10000,"output_cost_per_token":2.4e-07,"provider":"bedrock"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'awsbedrock' AND minor_version = '1.0'), 'amazon.nova-micro-v1:0', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_token":3.5e-08,"max_input_tokens":128000,"max_output_tokens":10000,"max_tokens":10000,"output_cost_per_token":1.4e-07,"provider":"bedrock"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'awsbedrock' AND minor_version = '1.0'), 'amazon.nova-pro-v1:0', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_token":8e-07,"max_input_tokens":300000,"max_output_tokens":10000,"max_tokens":10000,"output_cost_per_token":3.2e-06,"provider":"bedrock"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'awsbedrock' AND minor_version = '1.0'), 'anthropic.claude-3-7-sonnet-20250219-v1:0', 'unverified', NULL, NULL, NULL, NULL,
+ '{"cache_creation_input_token_cost":3.75e-06,"cache_read_input_token_cost":3e-07,"input_cost_per_token":3e-06,"max_input_tokens":200000,"max_output_tokens":8192,"max_tokens":8192,"output_cost_per_token":1.5e-05,"provider":"bedrock"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'awsbedrock' AND minor_version = '1.0'), 'anthropic.claude-fable-5', 'unverified', NULL, NULL, NULL, NULL,
+ '{"cache_creation_input_token_cost":1.25e-05,"cache_creation_input_token_cost_above_1hr":2e-05,"cache_read_input_token_cost":1e-06,"input_cost_per_token":1e-05,"max_input_tokens":1000000,"max_output_tokens":128000,"max_tokens":128000,"output_cost_per_token":5e-05,"provider":"bedrock","search_context_cost_per_query":{"search_context_size_high":0.01,"search_context_size_low":0.01,"search_context_size_medium":0.01}}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'awsbedrock' AND minor_version = '1.0'), 'anthropic.claude-haiku-4-5-20251001-v1:0', 'unverified', NULL, NULL, NULL, NULL,
+ '{"cache_creation_input_token_cost":1.25e-06,"cache_creation_input_token_cost_above_1hr":2e-06,"cache_read_input_token_cost":1e-07,"input_cost_per_token":1e-06,"max_input_tokens":200000,"max_output_tokens":64000,"max_tokens":64000,"output_cost_per_token":5e-06,"provider":"bedrock"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'awsbedrock' AND minor_version = '1.0'), 'anthropic.claude-haiku-4-5@20251001', 'unverified', NULL, NULL, NULL, NULL,
+ '{"cache_creation_input_token_cost":1.25e-06,"cache_creation_input_token_cost_above_1hr":2e-06,"cache_read_input_token_cost":1e-07,"input_cost_per_token":1e-06,"max_input_tokens":200000,"max_output_tokens":64000,"max_tokens":64000,"output_cost_per_token":5e-06,"provider":"bedrock"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'awsbedrock' AND minor_version = '1.0'), 'anthropic.claude-opus-4-1-20250805-v1:0', 'unverified', NULL, NULL, NULL, NULL,
+ '{"cache_creation_input_token_cost":1.875e-05,"cache_read_input_token_cost":1.5e-06,"input_cost_per_token":1.5e-05,"max_input_tokens":200000,"max_output_tokens":32000,"max_tokens":32000,"output_cost_per_token":7.5e-05,"provider":"bedrock","search_context_cost_per_query":{"search_context_size_high":0.01,"search_context_size_low":0.01,"search_context_size_medium":0.01}}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'awsbedrock' AND minor_version = '1.0'), 'anthropic.claude-opus-4-20250514-v1:0', 'unverified', NULL, NULL, NULL, NULL,
+ '{"cache_creation_input_token_cost":1.875e-05,"cache_read_input_token_cost":1.5e-06,"input_cost_per_token":1.5e-05,"max_input_tokens":200000,"max_output_tokens":32000,"max_tokens":32000,"output_cost_per_token":7.5e-05,"provider":"bedrock","search_context_cost_per_query":{"search_context_size_high":0.01,"search_context_size_low":0.01,"search_context_size_medium":0.01}}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'awsbedrock' AND minor_version = '1.0'), 'anthropic.claude-opus-4-5-20251101-v1:0', 'unverified', NULL, NULL, NULL, NULL,
+ '{"cache_creation_input_token_cost":6.25e-06,"cache_creation_input_token_cost_above_1hr":1e-05,"cache_read_input_token_cost":5e-07,"input_cost_per_token":5e-06,"max_input_tokens":200000,"max_output_tokens":64000,"max_tokens":64000,"output_cost_per_token":2.5e-05,"provider":"bedrock","search_context_cost_per_query":{"search_context_size_high":0.01,"search_context_size_low":0.01,"search_context_size_medium":0.01}}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'awsbedrock' AND minor_version = '1.0'), 'anthropic.claude-opus-4-6-v1', 'unverified', NULL, NULL, NULL, NULL,
+ '{"cache_creation_input_token_cost":6.25e-06,"cache_creation_input_token_cost_above_1hr":1e-05,"cache_read_input_token_cost":5e-07,"input_cost_per_token":5e-06,"max_input_tokens":1000000,"max_output_tokens":128000,"max_tokens":128000,"output_cost_per_token":2.5e-05,"provider":"bedrock","search_context_cost_per_query":{"search_context_size_high":0.01,"search_context_size_low":0.01,"search_context_size_medium":0.01}}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'awsbedrock' AND minor_version = '1.0'), 'anthropic.claude-opus-4-7', 'unverified', NULL, NULL, NULL, NULL,
+ '{"cache_creation_input_token_cost":6.25e-06,"cache_creation_input_token_cost_above_1hr":1e-05,"cache_read_input_token_cost":5e-07,"input_cost_per_token":5e-06,"max_input_tokens":1000000,"max_output_tokens":128000,"max_tokens":128000,"output_cost_per_token":2.5e-05,"provider":"bedrock","search_context_cost_per_query":{"search_context_size_high":0.01,"search_context_size_low":0.01,"search_context_size_medium":0.01}}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'awsbedrock' AND minor_version = '1.0'), 'anthropic.claude-opus-4-8', 'unverified', NULL, NULL, NULL, NULL,
+ '{"cache_creation_input_token_cost":6.25e-06,"cache_creation_input_token_cost_above_1hr":1e-05,"cache_read_input_token_cost":5e-07,"input_cost_per_token":5e-06,"max_input_tokens":1000000,"max_output_tokens":128000,"max_tokens":128000,"output_cost_per_token":2.5e-05,"provider":"bedrock","search_context_cost_per_query":{"search_context_size_high":0.01,"search_context_size_low":0.01,"search_context_size_medium":0.01}}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'awsbedrock' AND minor_version = '1.0'), 'anthropic.claude-sonnet-4-20250514-v1:0', 'unverified', NULL, NULL, NULL, NULL,
+ '{"cache_creation_input_token_cost":3.75e-06,"cache_creation_input_token_cost_above_200k_tokens":7.5e-06,"cache_read_input_token_cost":3e-07,"cache_read_input_token_cost_above_200k_tokens":6e-07,"input_cost_per_token":3e-06,"input_cost_per_token_above_200k_tokens":6e-06,"max_input_tokens":1000000,"max_output_tokens":64000,"max_tokens":64000,"output_cost_per_token":1.5e-05,"output_cost_per_token_above_200k_tokens":2.25e-05,"provider":"bedrock","search_context_cost_per_query":{"search_context_size_high":0.01,"search_context_size_low":0.01,"search_context_size_medium":0.01}}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'awsbedrock' AND minor_version = '1.0'), 'anthropic.claude-sonnet-4-5-20250929-v1:0', 'unverified', NULL, NULL, NULL, NULL,
+ '{"cache_creation_input_token_cost":3.75e-06,"cache_creation_input_token_cost_above_1hr":6e-06,"cache_creation_input_token_cost_above_1hr_above_200k_tokens":1.2e-05,"cache_creation_input_token_cost_above_200k_tokens":7.5e-06,"cache_read_input_token_cost":3e-07,"cache_read_input_token_cost_above_200k_tokens":6e-07,"input_cost_per_token":3e-06,"input_cost_per_token_above_200k_tokens":6e-06,"max_input_tokens":200000,"max_output_tokens":64000,"max_tokens":64000,"output_cost_per_token":1.5e-05,"output_cost_per_token_above_200k_tokens":2.25e-05,"provider":"bedrock","search_context_cost_per_query":{"search_context_size_high":0.01,"search_context_size_low":0.01,"search_context_size_medium":0.01}}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'awsbedrock' AND minor_version = '1.0'), 'anthropic.claude-sonnet-4-6', 'unverified', NULL, NULL, NULL, NULL,
+ '{"cache_creation_input_token_cost":3.75e-06,"cache_creation_input_token_cost_above_1hr":6e-06,"cache_read_input_token_cost":3e-07,"input_cost_per_token":3e-06,"max_input_tokens":1000000,"max_output_tokens":64000,"max_tokens":64000,"output_cost_per_token":1.5e-05,"provider":"bedrock","search_context_cost_per_query":{"search_context_size_high":0.01,"search_context_size_low":0.01,"search_context_size_medium":0.01}}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'awsbedrock' AND minor_version = '1.0'), 'anthropic.claude-sonnet-5', 'unverified', NULL, NULL, NULL, NULL,
+ '{"cache_creation_input_token_cost":2.5e-06,"cache_creation_input_token_cost_above_1hr":4e-06,"cache_read_input_token_cost":2e-07,"input_cost_per_token":2e-06,"max_input_tokens":1000000,"max_output_tokens":128000,"max_tokens":128000,"output_cost_per_token":1e-05,"provider":"bedrock","search_context_cost_per_query":{"search_context_size_high":0.01,"search_context_size_low":0.01,"search_context_size_medium":0.01}}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'awsbedrock' AND minor_version = '1.0'), 'apac.amazon.nova-2-lite-v1:0', 'unverified', NULL, NULL, NULL, NULL,
+ '{"cache_read_input_token_cost":8.25e-08,"input_cost_per_token":3.3e-07,"max_input_tokens":1000000,"max_output_tokens":64000,"max_tokens":64000,"output_cost_per_token":2.75e-06,"provider":"bedrock"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'awsbedrock' AND minor_version = '1.0'), 'apac.amazon.nova-2-pro-preview-20251202-v1:0', 'unverified', NULL, NULL, NULL, NULL,
+ '{"cache_read_input_token_cost":5.46875e-07,"input_cost_per_audio_token":2.1875e-06,"input_cost_per_image_token":2.1875e-06,"input_cost_per_token":2.1875e-06,"max_input_tokens":1000000,"max_output_tokens":64000,"max_tokens":64000,"output_cost_per_token":1.75e-05,"provider":"bedrock"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'awsbedrock' AND minor_version = '1.0'), 'apac.amazon.nova-lite-v1:0', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_token":6.3e-08,"max_input_tokens":300000,"max_output_tokens":10000,"max_tokens":10000,"output_cost_per_token":2.52e-07,"provider":"bedrock"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'awsbedrock' AND minor_version = '1.0'), 'apac.amazon.nova-micro-v1:0', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_token":3.7e-08,"max_input_tokens":128000,"max_output_tokens":10000,"max_tokens":10000,"output_cost_per_token":1.48e-07,"provider":"bedrock"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'awsbedrock' AND minor_version = '1.0'), 'apac.amazon.nova-pro-v1:0', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_token":8.4e-07,"max_input_tokens":300000,"max_output_tokens":10000,"max_tokens":10000,"output_cost_per_token":3.36e-06,"provider":"bedrock"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'awsbedrock' AND minor_version = '1.0'), 'apac.anthropic.claude-haiku-4-5-20251001-v1:0', 'unverified', NULL, NULL, NULL, NULL,
+ '{"cache_creation_input_token_cost":1.375e-06,"cache_read_input_token_cost":1.1e-07,"input_cost_per_token":1.1e-06,"max_input_tokens":200000,"max_output_tokens":64000,"max_tokens":64000,"output_cost_per_token":5.5e-06,"provider":"bedrock"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'awsbedrock' AND minor_version = '1.0'), 'apac.anthropic.claude-sonnet-4-20250514-v1:0', 'unverified', NULL, NULL, NULL, NULL,
+ '{"cache_creation_input_token_cost":3.75e-06,"cache_creation_input_token_cost_above_200k_tokens":7.5e-06,"cache_read_input_token_cost":3e-07,"cache_read_input_token_cost_above_200k_tokens":6e-07,"input_cost_per_token":3e-06,"input_cost_per_token_above_200k_tokens":6e-06,"max_input_tokens":1000000,"max_output_tokens":64000,"max_tokens":64000,"output_cost_per_token":1.5e-05,"output_cost_per_token_above_200k_tokens":2.25e-05,"provider":"bedrock","search_context_cost_per_query":{"search_context_size_high":0.01,"search_context_size_low":0.01,"search_context_size_medium":0.01}}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'awsbedrock' AND minor_version = '1.0'), 'au.anthropic.claude-haiku-4-5-20251001-v1:0', 'unverified', NULL, NULL, NULL, NULL,
+ '{"cache_creation_input_token_cost":1.375e-06,"cache_creation_input_token_cost_above_1hr":2.2e-06,"cache_read_input_token_cost":1.1e-07,"input_cost_per_token":1.1e-06,"max_input_tokens":200000,"max_output_tokens":64000,"max_tokens":64000,"output_cost_per_token":5.5e-06,"provider":"bedrock"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'awsbedrock' AND minor_version = '1.0'), 'au.anthropic.claude-opus-4-6-v1', 'unverified', NULL, NULL, NULL, NULL,
+ '{"cache_creation_input_token_cost":6.875e-06,"cache_creation_input_token_cost_above_1hr":1.1e-05,"cache_read_input_token_cost":5.5e-07,"input_cost_per_token":5.5e-06,"max_input_tokens":1000000,"max_output_tokens":128000,"max_tokens":128000,"output_cost_per_token":2.75e-05,"provider":"bedrock","search_context_cost_per_query":{"search_context_size_high":0.01,"search_context_size_low":0.01,"search_context_size_medium":0.01}}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'awsbedrock' AND minor_version = '1.0'), 'au.anthropic.claude-opus-4-7', 'unverified', NULL, NULL, NULL, NULL,
+ '{"cache_creation_input_token_cost":6.875e-06,"cache_creation_input_token_cost_above_1hr":1.1e-05,"cache_read_input_token_cost":5.5e-07,"input_cost_per_token":5.5e-06,"max_input_tokens":1000000,"max_output_tokens":128000,"max_tokens":128000,"output_cost_per_token":2.75e-05,"provider":"bedrock","search_context_cost_per_query":{"search_context_size_high":0.01,"search_context_size_low":0.01,"search_context_size_medium":0.01}}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'awsbedrock' AND minor_version = '1.0'), 'au.anthropic.claude-opus-4-8', 'unverified', NULL, NULL, NULL, NULL,
+ '{"cache_creation_input_token_cost":6.875e-06,"cache_creation_input_token_cost_above_1hr":1.1e-05,"cache_read_input_token_cost":5.5e-07,"input_cost_per_token":5.5e-06,"max_input_tokens":1000000,"max_output_tokens":128000,"max_tokens":128000,"output_cost_per_token":2.75e-05,"provider":"bedrock","search_context_cost_per_query":{"search_context_size_high":0.01,"search_context_size_low":0.01,"search_context_size_medium":0.01}}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'awsbedrock' AND minor_version = '1.0'), 'au.anthropic.claude-sonnet-4-5-20250929-v1:0', 'unverified', NULL, NULL, NULL, NULL,
+ '{"cache_creation_input_token_cost":4.125e-06,"cache_creation_input_token_cost_above_1hr":6.6e-06,"cache_creation_input_token_cost_above_1hr_above_200k_tokens":1.32e-05,"cache_creation_input_token_cost_above_200k_tokens":8.25e-06,"cache_read_input_token_cost":3.3e-07,"cache_read_input_token_cost_above_200k_tokens":6.6e-07,"input_cost_per_token":3.3e-06,"input_cost_per_token_above_200k_tokens":6.6e-06,"max_input_tokens":200000,"max_output_tokens":64000,"max_tokens":64000,"output_cost_per_token":1.65e-05,"output_cost_per_token_above_200k_tokens":2.475e-05,"provider":"bedrock","search_context_cost_per_query":{"search_context_size_high":0.01,"search_context_size_low":0.01,"search_context_size_medium":0.01}}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'awsbedrock' AND minor_version = '1.0'), 'au.anthropic.claude-sonnet-4-6', 'unverified', NULL, NULL, NULL, NULL,
+ '{"cache_creation_input_token_cost":4.125e-06,"cache_creation_input_token_cost_above_1hr":6.6e-06,"cache_read_input_token_cost":3.3e-07,"input_cost_per_token":3.3e-06,"max_input_tokens":1000000,"max_output_tokens":64000,"max_tokens":64000,"output_cost_per_token":1.65e-05,"provider":"bedrock","search_context_cost_per_query":{"search_context_size_high":0.01,"search_context_size_low":0.01,"search_context_size_medium":0.01}}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'awsbedrock' AND minor_version = '1.0'), 'au.anthropic.claude-sonnet-5', 'unverified', NULL, NULL, NULL, NULL,
+ '{"cache_creation_input_token_cost":2.75e-06,"cache_creation_input_token_cost_above_1hr":4.4e-06,"cache_read_input_token_cost":2.2e-07,"input_cost_per_token":2.2e-06,"max_input_tokens":1000000,"max_output_tokens":128000,"max_tokens":128000,"output_cost_per_token":1.1e-05,"provider":"bedrock","search_context_cost_per_query":{"search_context_size_high":0.01,"search_context_size_low":0.01,"search_context_size_medium":0.01}}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'awsbedrock' AND minor_version = '1.0'), 'deepseek.v3-v1:0', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_token":5.8e-07,"max_input_tokens":163840,"max_output_tokens":81920,"max_tokens":81920,"output_cost_per_token":1.68e-06,"provider":"bedrock"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'awsbedrock' AND minor_version = '1.0'), 'deepseek.v3.2', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_token":6.2e-07,"max_input_tokens":163840,"max_output_tokens":163840,"max_tokens":163840,"output_cost_per_token":1.85e-06,"provider":"bedrock"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'awsbedrock' AND minor_version = '1.0'), 'eu.amazon.nova-2-lite-v1:0', 'unverified', NULL, NULL, NULL, NULL,
+ '{"cache_read_input_token_cost":8.25e-08,"input_cost_per_token":3.3e-07,"max_input_tokens":1000000,"max_output_tokens":64000,"max_tokens":64000,"output_cost_per_token":2.75e-06,"provider":"bedrock"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'awsbedrock' AND minor_version = '1.0'), 'eu.amazon.nova-2-pro-preview-20251202-v1:0', 'unverified', NULL, NULL, NULL, NULL,
+ '{"cache_read_input_token_cost":5.46875e-07,"input_cost_per_audio_token":2.1875e-06,"input_cost_per_image_token":2.1875e-06,"input_cost_per_token":2.1875e-06,"max_input_tokens":1000000,"max_output_tokens":64000,"max_tokens":64000,"output_cost_per_token":1.75e-05,"provider":"bedrock"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'awsbedrock' AND minor_version = '1.0'), 'eu.amazon.nova-lite-v1:0', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_token":7.8e-08,"max_input_tokens":300000,"max_output_tokens":10000,"max_tokens":10000,"output_cost_per_token":3.12e-07,"provider":"bedrock"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'awsbedrock' AND minor_version = '1.0'), 'eu.amazon.nova-micro-v1:0', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_token":4.6e-08,"max_input_tokens":128000,"max_output_tokens":10000,"max_tokens":10000,"output_cost_per_token":1.84e-07,"provider":"bedrock"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'awsbedrock' AND minor_version = '1.0'), 'eu.amazon.nova-pro-v1:0', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_token":1.05e-06,"max_input_tokens":300000,"max_output_tokens":10000,"max_tokens":10000,"output_cost_per_token":4.2e-06,"provider":"bedrock"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'awsbedrock' AND minor_version = '1.0'), 'eu.anthropic.claude-fable-5', 'unverified', NULL, NULL, NULL, NULL,
+ '{"cache_creation_input_token_cost":1.375e-05,"cache_creation_input_token_cost_above_1hr":2.2e-05,"cache_read_input_token_cost":1.1e-06,"input_cost_per_token":1.1e-05,"max_input_tokens":1000000,"max_output_tokens":128000,"max_tokens":128000,"output_cost_per_token":5.5e-05,"provider":"bedrock","search_context_cost_per_query":{"search_context_size_high":0.01,"search_context_size_low":0.01,"search_context_size_medium":0.01}}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'awsbedrock' AND minor_version = '1.0'), 'eu.anthropic.claude-haiku-4-5-20251001-v1:0', 'unverified', NULL, NULL, NULL, NULL,
+ '{"cache_creation_input_token_cost":1.375e-06,"cache_creation_input_token_cost_above_1hr":2.2e-06,"cache_read_input_token_cost":1.1e-07,"input_cost_per_token":1.1e-06,"max_input_tokens":200000,"max_output_tokens":64000,"max_tokens":64000,"output_cost_per_token":5.5e-06,"provider":"bedrock"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'awsbedrock' AND minor_version = '1.0'), 'eu.anthropic.claude-opus-4-1-20250805-v1:0', 'unverified', NULL, NULL, NULL, NULL,
+ '{"cache_creation_input_token_cost":1.875e-05,"cache_read_input_token_cost":1.5e-06,"input_cost_per_token":1.5e-05,"max_input_tokens":200000,"max_output_tokens":32000,"max_tokens":32000,"output_cost_per_token":7.5e-05,"provider":"bedrock","search_context_cost_per_query":{"search_context_size_high":0.01,"search_context_size_low":0.01,"search_context_size_medium":0.01}}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'awsbedrock' AND minor_version = '1.0'), 'eu.anthropic.claude-opus-4-20250514-v1:0', 'unverified', NULL, NULL, NULL, NULL,
+ '{"cache_creation_input_token_cost":1.875e-05,"cache_read_input_token_cost":1.5e-06,"input_cost_per_token":1.5e-05,"max_input_tokens":200000,"max_output_tokens":32000,"max_tokens":32000,"output_cost_per_token":7.5e-05,"provider":"bedrock","search_context_cost_per_query":{"search_context_size_high":0.01,"search_context_size_low":0.01,"search_context_size_medium":0.01}}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'awsbedrock' AND minor_version = '1.0'), 'eu.anthropic.claude-opus-4-5-20251101-v1:0', 'unverified', NULL, NULL, NULL, NULL,
+ '{"cache_creation_input_token_cost":6.25e-06,"cache_read_input_token_cost":5e-07,"input_cost_per_token":5e-06,"max_input_tokens":200000,"max_output_tokens":64000,"max_tokens":64000,"output_cost_per_token":2.5e-05,"provider":"bedrock","search_context_cost_per_query":{"search_context_size_high":0.01,"search_context_size_low":0.01,"search_context_size_medium":0.01}}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'awsbedrock' AND minor_version = '1.0'), 'eu.anthropic.claude-opus-4-6-v1', 'unverified', NULL, NULL, NULL, NULL,
+ '{"cache_creation_input_token_cost":6.875e-06,"cache_creation_input_token_cost_above_1hr":1.1e-05,"cache_read_input_token_cost":5.5e-07,"input_cost_per_token":5.5e-06,"max_input_tokens":1000000,"max_output_tokens":128000,"max_tokens":128000,"output_cost_per_token":2.75e-05,"provider":"bedrock","search_context_cost_per_query":{"search_context_size_high":0.01,"search_context_size_low":0.01,"search_context_size_medium":0.01}}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'awsbedrock' AND minor_version = '1.0'), 'eu.anthropic.claude-opus-4-7', 'unverified', NULL, NULL, NULL, NULL,
+ '{"cache_creation_input_token_cost":6.875e-06,"cache_creation_input_token_cost_above_1hr":1.1e-05,"cache_read_input_token_cost":5.5e-07,"input_cost_per_token":5.5e-06,"max_input_tokens":1000000,"max_output_tokens":128000,"max_tokens":128000,"output_cost_per_token":2.75e-05,"provider":"bedrock","search_context_cost_per_query":{"search_context_size_high":0.01,"search_context_size_low":0.01,"search_context_size_medium":0.01}}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'awsbedrock' AND minor_version = '1.0'), 'eu.anthropic.claude-opus-4-8', 'unverified', NULL, NULL, NULL, NULL,
+ '{"cache_creation_input_token_cost":6.875e-06,"cache_creation_input_token_cost_above_1hr":1.1e-05,"cache_read_input_token_cost":5.5e-07,"input_cost_per_token":5.5e-06,"max_input_tokens":1000000,"max_output_tokens":128000,"max_tokens":128000,"output_cost_per_token":2.75e-05,"provider":"bedrock","search_context_cost_per_query":{"search_context_size_high":0.01,"search_context_size_low":0.01,"search_context_size_medium":0.01}}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'awsbedrock' AND minor_version = '1.0'), 'eu.anthropic.claude-sonnet-4-20250514-v1:0', 'unverified', NULL, NULL, NULL, NULL,
+ '{"cache_creation_input_token_cost":3.75e-06,"cache_creation_input_token_cost_above_200k_tokens":7.5e-06,"cache_read_input_token_cost":3e-07,"cache_read_input_token_cost_above_200k_tokens":6e-07,"input_cost_per_token":3e-06,"input_cost_per_token_above_200k_tokens":6e-06,"max_input_tokens":1000000,"max_output_tokens":64000,"max_tokens":64000,"output_cost_per_token":1.5e-05,"output_cost_per_token_above_200k_tokens":2.25e-05,"provider":"bedrock","search_context_cost_per_query":{"search_context_size_high":0.01,"search_context_size_low":0.01,"search_context_size_medium":0.01}}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'awsbedrock' AND minor_version = '1.0'), 'eu.anthropic.claude-sonnet-4-5-20250929-v1:0', 'unverified', NULL, NULL, NULL, NULL,
+ '{"cache_creation_input_token_cost":4.125e-06,"cache_creation_input_token_cost_above_1hr":6.6e-06,"cache_creation_input_token_cost_above_1hr_above_200k_tokens":1.32e-05,"cache_creation_input_token_cost_above_200k_tokens":8.25e-06,"cache_read_input_token_cost":3.3e-07,"cache_read_input_token_cost_above_200k_tokens":6.6e-07,"input_cost_per_token":3.3e-06,"input_cost_per_token_above_200k_tokens":6.6e-06,"max_input_tokens":200000,"max_output_tokens":64000,"max_tokens":64000,"output_cost_per_token":1.65e-05,"output_cost_per_token_above_200k_tokens":2.475e-05,"provider":"bedrock","search_context_cost_per_query":{"search_context_size_high":0.01,"search_context_size_low":0.01,"search_context_size_medium":0.01}}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'awsbedrock' AND minor_version = '1.0'), 'eu.anthropic.claude-sonnet-4-6', 'unverified', NULL, NULL, NULL, NULL,
+ '{"cache_creation_input_token_cost":4.125e-06,"cache_creation_input_token_cost_above_1hr":6.6e-06,"cache_read_input_token_cost":3.3e-07,"input_cost_per_token":3.3e-06,"max_input_tokens":1000000,"max_output_tokens":64000,"max_tokens":64000,"output_cost_per_token":1.65e-05,"provider":"bedrock","search_context_cost_per_query":{"search_context_size_high":0.01,"search_context_size_low":0.01,"search_context_size_medium":0.01}}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'awsbedrock' AND minor_version = '1.0'), 'eu.anthropic.claude-sonnet-5', 'unverified', NULL, NULL, NULL, NULL,
+ '{"cache_creation_input_token_cost":2.75e-06,"cache_creation_input_token_cost_above_1hr":4.4e-06,"cache_read_input_token_cost":2.2e-07,"input_cost_per_token":2.2e-06,"max_input_tokens":1000000,"max_output_tokens":128000,"max_tokens":128000,"output_cost_per_token":1.1e-05,"provider":"bedrock","search_context_cost_per_query":{"search_context_size_high":0.01,"search_context_size_low":0.01,"search_context_size_medium":0.01}}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'awsbedrock' AND minor_version = '1.0'), 'eu.deepseek.v3.2', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_token":7.4e-07,"max_input_tokens":163840,"max_output_tokens":163840,"max_tokens":163840,"output_cost_per_token":2.22e-06,"provider":"bedrock"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'awsbedrock' AND minor_version = '1.0'), 'eu.mistral.pixtral-large-2502-v1:0', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_token":2e-06,"max_input_tokens":128000,"max_output_tokens":4096,"max_tokens":4096,"output_cost_per_token":6e-06,"provider":"bedrock"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'awsbedrock' AND minor_version = '1.0'), 'global.amazon.nova-2-lite-v1:0', 'unverified', NULL, NULL, NULL, NULL,
+ '{"cache_read_input_token_cost":7.5e-08,"input_cost_per_token":3e-07,"max_input_tokens":1000000,"max_output_tokens":64000,"max_tokens":64000,"output_cost_per_token":2.5e-06,"provider":"bedrock"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'awsbedrock' AND minor_version = '1.0'), 'global.anthropic.claude-fable-5', 'unverified', NULL, NULL, NULL, NULL,
+ '{"cache_creation_input_token_cost":1.25e-05,"cache_creation_input_token_cost_above_1hr":2e-05,"cache_read_input_token_cost":1e-06,"input_cost_per_token":1e-05,"max_input_tokens":1000000,"max_output_tokens":128000,"max_tokens":128000,"output_cost_per_token":5e-05,"provider":"bedrock","search_context_cost_per_query":{"search_context_size_high":0.01,"search_context_size_low":0.01,"search_context_size_medium":0.01}}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'awsbedrock' AND minor_version = '1.0'), 'global.anthropic.claude-haiku-4-5-20251001-v1:0', 'unverified', NULL, NULL, NULL, NULL,
+ '{"cache_creation_input_token_cost":1.25e-06,"cache_creation_input_token_cost_above_1hr":2e-06,"cache_read_input_token_cost":1e-07,"input_cost_per_token":1e-06,"max_input_tokens":200000,"max_output_tokens":64000,"max_tokens":64000,"output_cost_per_token":5e-06,"provider":"bedrock"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'awsbedrock' AND minor_version = '1.0'), 'global.anthropic.claude-opus-4-5-20251101-v1:0', 'unverified', NULL, NULL, NULL, NULL,
+ '{"cache_creation_input_token_cost":6.25e-06,"cache_creation_input_token_cost_above_1hr":1e-05,"cache_read_input_token_cost":5e-07,"input_cost_per_token":5e-06,"max_input_tokens":200000,"max_output_tokens":64000,"max_tokens":64000,"output_cost_per_token":2.5e-05,"provider":"bedrock","search_context_cost_per_query":{"search_context_size_high":0.01,"search_context_size_low":0.01,"search_context_size_medium":0.01}}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'awsbedrock' AND minor_version = '1.0'), 'global.anthropic.claude-opus-4-6-v1', 'unverified', NULL, NULL, NULL, NULL,
+ '{"cache_creation_input_token_cost":6.25e-06,"cache_creation_input_token_cost_above_1hr":1e-05,"cache_read_input_token_cost":5e-07,"input_cost_per_token":5e-06,"max_input_tokens":1000000,"max_output_tokens":128000,"max_tokens":128000,"output_cost_per_token":2.5e-05,"provider":"bedrock","search_context_cost_per_query":{"search_context_size_high":0.01,"search_context_size_low":0.01,"search_context_size_medium":0.01}}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'awsbedrock' AND minor_version = '1.0'), 'global.anthropic.claude-opus-4-7', 'unverified', NULL, NULL, NULL, NULL,
+ '{"cache_creation_input_token_cost":6.25e-06,"cache_creation_input_token_cost_above_1hr":1e-05,"cache_read_input_token_cost":5e-07,"input_cost_per_token":5e-06,"max_input_tokens":1000000,"max_output_tokens":128000,"max_tokens":128000,"output_cost_per_token":2.5e-05,"provider":"bedrock","search_context_cost_per_query":{"search_context_size_high":0.01,"search_context_size_low":0.01,"search_context_size_medium":0.01}}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'awsbedrock' AND minor_version = '1.0'), 'global.anthropic.claude-opus-4-8', 'unverified', NULL, NULL, NULL, NULL,
+ '{"cache_creation_input_token_cost":6.25e-06,"cache_creation_input_token_cost_above_1hr":1e-05,"cache_read_input_token_cost":5e-07,"input_cost_per_token":5e-06,"max_input_tokens":1000000,"max_output_tokens":128000,"max_tokens":128000,"output_cost_per_token":2.5e-05,"provider":"bedrock","search_context_cost_per_query":{"search_context_size_high":0.01,"search_context_size_low":0.01,"search_context_size_medium":0.01}}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'awsbedrock' AND minor_version = '1.0'), 'global.anthropic.claude-sonnet-4-20250514-v1:0', 'unverified', NULL, NULL, NULL, NULL,
+ '{"cache_creation_input_token_cost":3.75e-06,"cache_creation_input_token_cost_above_200k_tokens":7.5e-06,"cache_read_input_token_cost":3e-07,"cache_read_input_token_cost_above_200k_tokens":6e-07,"input_cost_per_token":3e-06,"input_cost_per_token_above_200k_tokens":6e-06,"max_input_tokens":1000000,"max_output_tokens":64000,"max_tokens":64000,"output_cost_per_token":1.5e-05,"output_cost_per_token_above_200k_tokens":2.25e-05,"provider":"bedrock","search_context_cost_per_query":{"search_context_size_high":0.01,"search_context_size_low":0.01,"search_context_size_medium":0.01}}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'awsbedrock' AND minor_version = '1.0'), 'global.anthropic.claude-sonnet-4-5-20250929-v1:0', 'unverified', NULL, NULL, NULL, NULL,
+ '{"cache_creation_input_token_cost":3.75e-06,"cache_creation_input_token_cost_above_1hr":6e-06,"cache_creation_input_token_cost_above_1hr_above_200k_tokens":1.2e-05,"cache_creation_input_token_cost_above_200k_tokens":7.5e-06,"cache_read_input_token_cost":3e-07,"cache_read_input_token_cost_above_200k_tokens":6e-07,"input_cost_per_token":3e-06,"input_cost_per_token_above_200k_tokens":6e-06,"max_input_tokens":200000,"max_output_tokens":64000,"max_tokens":64000,"output_cost_per_token":1.5e-05,"output_cost_per_token_above_200k_tokens":2.25e-05,"provider":"bedrock","search_context_cost_per_query":{"search_context_size_high":0.01,"search_context_size_low":0.01,"search_context_size_medium":0.01}}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'awsbedrock' AND minor_version = '1.0'), 'global.anthropic.claude-sonnet-4-6', 'unverified', NULL, NULL, NULL, NULL,
+ '{"cache_creation_input_token_cost":3.75e-06,"cache_creation_input_token_cost_above_1hr":6e-06,"cache_read_input_token_cost":3e-07,"input_cost_per_token":3e-06,"max_input_tokens":1000000,"max_output_tokens":64000,"max_tokens":64000,"output_cost_per_token":1.5e-05,"provider":"bedrock","search_context_cost_per_query":{"search_context_size_high":0.01,"search_context_size_low":0.01,"search_context_size_medium":0.01}}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'awsbedrock' AND minor_version = '1.0'), 'global.anthropic.claude-sonnet-5', 'unverified', NULL, NULL, NULL, NULL,
+ '{"cache_creation_input_token_cost":2.5e-06,"cache_creation_input_token_cost_above_1hr":4e-06,"cache_read_input_token_cost":2e-07,"input_cost_per_token":2e-06,"max_input_tokens":1000000,"max_output_tokens":128000,"max_tokens":128000,"output_cost_per_token":1e-05,"provider":"bedrock","search_context_cost_per_query":{"search_context_size_high":0.01,"search_context_size_low":0.01,"search_context_size_medium":0.01}}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'awsbedrock' AND minor_version = '1.0'), 'google.gemma-3-12b-it', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_token":9e-08,"max_input_tokens":128000,"max_output_tokens":8192,"max_tokens":8192,"output_cost_per_token":2.9e-07,"provider":"bedrock"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'awsbedrock' AND minor_version = '1.0'), 'google.gemma-3-27b-it', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_token":2.3e-07,"max_input_tokens":128000,"max_output_tokens":8192,"max_tokens":8192,"output_cost_per_token":3.8e-07,"provider":"bedrock"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'awsbedrock' AND minor_version = '1.0'), 'google.gemma-3-4b-it', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_token":4e-08,"max_input_tokens":128000,"max_output_tokens":8192,"max_tokens":8192,"output_cost_per_token":8e-08,"provider":"bedrock"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'awsbedrock' AND minor_version = '1.0'), 'jp.anthropic.claude-haiku-4-5-20251001-v1:0', 'unverified', NULL, NULL, NULL, NULL,
+ '{"cache_creation_input_token_cost":1.375e-06,"cache_creation_input_token_cost_above_1hr":2.2e-06,"cache_read_input_token_cost":1.1e-07,"input_cost_per_token":1.1e-06,"max_input_tokens":200000,"max_output_tokens":64000,"max_tokens":64000,"output_cost_per_token":5.5e-06,"provider":"bedrock"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'awsbedrock' AND minor_version = '1.0'), 'jp.anthropic.claude-opus-4-7', 'unverified', NULL, NULL, NULL, NULL,
+ '{"cache_creation_input_token_cost":6.875e-06,"cache_read_input_token_cost":5.5e-07,"input_cost_per_token":5.5e-06,"max_input_tokens":1000000,"max_output_tokens":128000,"max_tokens":128000,"output_cost_per_token":2.75e-05,"provider":"bedrock","search_context_cost_per_query":{"search_context_size_high":0.01,"search_context_size_low":0.01,"search_context_size_medium":0.01}}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'awsbedrock' AND minor_version = '1.0'), 'jp.anthropic.claude-opus-4-8', 'unverified', NULL, NULL, NULL, NULL,
+ '{"cache_creation_input_token_cost":6.875e-06,"cache_creation_input_token_cost_above_1hr":1.1e-05,"cache_read_input_token_cost":5.5e-07,"input_cost_per_token":5.5e-06,"max_input_tokens":1000000,"max_output_tokens":128000,"max_tokens":128000,"output_cost_per_token":2.75e-05,"provider":"bedrock","search_context_cost_per_query":{"search_context_size_high":0.01,"search_context_size_low":0.01,"search_context_size_medium":0.01}}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'awsbedrock' AND minor_version = '1.0'), 'jp.anthropic.claude-sonnet-4-5-20250929-v1:0', 'unverified', NULL, NULL, NULL, NULL,
+ '{"cache_creation_input_token_cost":4.125e-06,"cache_creation_input_token_cost_above_1hr":6.6e-06,"cache_creation_input_token_cost_above_1hr_above_200k_tokens":1.32e-05,"cache_creation_input_token_cost_above_200k_tokens":8.25e-06,"cache_read_input_token_cost":3.3e-07,"cache_read_input_token_cost_above_200k_tokens":6.6e-07,"input_cost_per_token":3.3e-06,"input_cost_per_token_above_200k_tokens":6.6e-06,"max_input_tokens":200000,"max_output_tokens":64000,"max_tokens":64000,"output_cost_per_token":1.65e-05,"output_cost_per_token_above_200k_tokens":2.475e-05,"provider":"bedrock","search_context_cost_per_query":{"search_context_size_high":0.01,"search_context_size_low":0.01,"search_context_size_medium":0.01}}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'awsbedrock' AND minor_version = '1.0'), 'jp.anthropic.claude-sonnet-4-6', 'unverified', NULL, NULL, NULL, NULL,
+ '{"cache_creation_input_token_cost":4.125e-06,"cache_creation_input_token_cost_above_1hr":6.6e-06,"cache_read_input_token_cost":3.3e-07,"input_cost_per_token":3.3e-06,"max_input_tokens":1000000,"max_output_tokens":64000,"max_tokens":64000,"output_cost_per_token":1.65e-05,"provider":"bedrock","search_context_cost_per_query":{"search_context_size_high":0.01,"search_context_size_low":0.01,"search_context_size_medium":0.01}}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'awsbedrock' AND minor_version = '1.0'), 'jp.anthropic.claude-sonnet-5', 'unverified', NULL, NULL, NULL, NULL,
+ '{"cache_creation_input_token_cost":2.75e-06,"cache_creation_input_token_cost_above_1hr":4.4e-06,"cache_read_input_token_cost":2.2e-07,"input_cost_per_token":2.2e-06,"max_input_tokens":1000000,"max_output_tokens":128000,"max_tokens":128000,"output_cost_per_token":1.1e-05,"provider":"bedrock","search_context_cost_per_query":{"search_context_size_high":0.01,"search_context_size_low":0.01,"search_context_size_medium":0.01}}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'awsbedrock' AND minor_version = '1.0'), 'meta.llama3-3-70b-instruct-v1:0', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_token":7.2e-07,"max_input_tokens":128000,"max_output_tokens":4096,"max_tokens":4096,"output_cost_per_token":7.2e-07,"provider":"bedrock"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'awsbedrock' AND minor_version = '1.0'), 'meta.llama4-maverick-17b-instruct-v1:0', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_token":2.4e-07,"input_cost_per_token_batches":1.2e-07,"max_input_tokens":128000,"max_output_tokens":4096,"max_tokens":4096,"output_cost_per_token":9.7e-07,"output_cost_per_token_batches":4.85e-07,"provider":"bedrock"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'awsbedrock' AND minor_version = '1.0'), 'meta.llama4-scout-17b-instruct-v1:0', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_token":1.7e-07,"input_cost_per_token_batches":8.5e-08,"max_input_tokens":128000,"max_output_tokens":4096,"max_tokens":4096,"output_cost_per_token":6.6e-07,"output_cost_per_token_batches":3.3e-07,"provider":"bedrock"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'awsbedrock' AND minor_version = '1.0'), 'minimax.minimax-m2', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_token":3e-07,"max_input_tokens":128000,"max_output_tokens":8192,"max_tokens":8192,"output_cost_per_token":1.2e-06,"provider":"bedrock"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'awsbedrock' AND minor_version = '1.0'), 'minimax.minimax-m2.1', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_token":3e-07,"max_input_tokens":196000,"max_output_tokens":8192,"max_tokens":8192,"output_cost_per_token":1.2e-06,"provider":"bedrock"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'awsbedrock' AND minor_version = '1.0'), 'minimax.minimax-m2.5', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_token":3e-07,"max_input_tokens":1000000,"max_output_tokens":8192,"max_tokens":8192,"output_cost_per_token":1.2e-06,"provider":"bedrock"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'awsbedrock' AND minor_version = '1.0'), 'mistral.devstral-2-123b', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_token":4e-07,"max_input_tokens":256000,"max_output_tokens":8192,"max_tokens":8192,"output_cost_per_token":2e-06,"provider":"bedrock"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'awsbedrock' AND minor_version = '1.0'), 'mistral.magistral-small-2509', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_token":5e-07,"max_input_tokens":128000,"max_output_tokens":8192,"max_tokens":8192,"output_cost_per_token":1.5e-06,"provider":"bedrock"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'awsbedrock' AND minor_version = '1.0'), 'mistral.ministral-3-14b-instruct', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_token":2e-07,"max_input_tokens":128000,"max_output_tokens":8192,"max_tokens":8192,"output_cost_per_token":2e-07,"provider":"bedrock"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'awsbedrock' AND minor_version = '1.0'), 'mistral.ministral-3-3b-instruct', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_token":1e-07,"max_input_tokens":128000,"max_output_tokens":8192,"max_tokens":8192,"output_cost_per_token":1e-07,"provider":"bedrock"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'awsbedrock' AND minor_version = '1.0'), 'mistral.ministral-3-8b-instruct', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_token":1.5e-07,"max_input_tokens":128000,"max_output_tokens":8192,"max_tokens":8192,"output_cost_per_token":1.5e-07,"provider":"bedrock"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'awsbedrock' AND minor_version = '1.0'), 'mistral.mistral-large-3-675b-instruct', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_token":5e-07,"max_input_tokens":128000,"max_output_tokens":8192,"max_tokens":8192,"output_cost_per_token":1.5e-06,"provider":"bedrock"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'awsbedrock' AND minor_version = '1.0'), 'mistral.voxtral-mini-3b-2507', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_token":4e-08,"max_input_tokens":128000,"max_output_tokens":8192,"max_tokens":8192,"output_cost_per_token":4e-08,"provider":"bedrock"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'awsbedrock' AND minor_version = '1.0'), 'mistral.voxtral-small-24b-2507', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_token":1e-07,"max_input_tokens":128000,"max_output_tokens":8192,"max_tokens":8192,"output_cost_per_token":3e-07,"provider":"bedrock"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'awsbedrock' AND minor_version = '1.0'), 'moonshot.kimi-k2-thinking', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_token":6e-07,"max_input_tokens":128000,"max_output_tokens":8192,"max_tokens":8192,"output_cost_per_token":2.5e-06,"provider":"bedrock"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'awsbedrock' AND minor_version = '1.0'), 'moonshotai.kimi-k2.5', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_token":6e-07,"max_input_tokens":262144,"max_output_tokens":16384,"max_tokens":16384,"output_cost_per_token":3e-06,"provider":"bedrock"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'awsbedrock' AND minor_version = '1.0'), 'nvidia.nemotron-nano-12b-v2', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_token":2e-07,"max_input_tokens":128000,"max_output_tokens":8192,"max_tokens":8192,"output_cost_per_token":6e-07,"provider":"bedrock"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'awsbedrock' AND minor_version = '1.0'), 'nvidia.nemotron-nano-3-30b', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_token":6e-08,"max_input_tokens":262144,"max_output_tokens":8192,"max_tokens":8192,"output_cost_per_token":2.4e-07,"provider":"bedrock"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'awsbedrock' AND minor_version = '1.0'), 'nvidia.nemotron-nano-9b-v2', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_token":6e-08,"max_input_tokens":128000,"max_output_tokens":8192,"max_tokens":8192,"output_cost_per_token":2.3e-07,"provider":"bedrock"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'awsbedrock' AND minor_version = '1.0'), 'nvidia.nemotron-super-3-120b', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_token":1.5e-07,"max_input_tokens":256000,"max_output_tokens":32768,"max_tokens":32768,"output_cost_per_token":6.5e-07,"provider":"bedrock"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'awsbedrock' AND minor_version = '1.0'), 'openai.gpt-oss-120b-1:0', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_token":1.5e-07,"max_input_tokens":128000,"max_output_tokens":128000,"max_tokens":128000,"output_cost_per_token":6e-07,"provider":"bedrock"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'awsbedrock' AND minor_version = '1.0'), 'openai.gpt-oss-20b-1:0', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_token":7e-08,"max_input_tokens":128000,"max_output_tokens":128000,"max_tokens":128000,"output_cost_per_token":3e-07,"provider":"bedrock"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'awsbedrock' AND minor_version = '1.0'), 'openai.gpt-oss-safeguard-120b', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_token":1.5e-07,"max_input_tokens":128000,"max_output_tokens":8192,"max_tokens":8192,"output_cost_per_token":6e-07,"provider":"bedrock"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'awsbedrock' AND minor_version = '1.0'), 'openai.gpt-oss-safeguard-20b', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_token":7e-08,"max_input_tokens":128000,"max_output_tokens":8192,"max_tokens":8192,"output_cost_per_token":2e-07,"provider":"bedrock"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'awsbedrock' AND minor_version = '1.0'), 'qwen.qwen3-235b-a22b-2507-v1:0', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_token":2.2e-07,"max_input_tokens":262144,"max_output_tokens":131072,"max_tokens":131072,"output_cost_per_token":8.8e-07,"provider":"bedrock"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'awsbedrock' AND minor_version = '1.0'), 'qwen.qwen3-32b-v1:0', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_token":1.5e-07,"max_input_tokens":131072,"max_output_tokens":16384,"max_tokens":16384,"output_cost_per_token":6e-07,"provider":"bedrock"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'awsbedrock' AND minor_version = '1.0'), 'qwen.qwen3-coder-30b-a3b-v1:0', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_token":1.5e-07,"max_input_tokens":262144,"max_output_tokens":131072,"max_tokens":131072,"output_cost_per_token":6e-07,"provider":"bedrock"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'awsbedrock' AND minor_version = '1.0'), 'qwen.qwen3-coder-480b-a35b-v1:0', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_token":2.2e-07,"max_input_tokens":262000,"max_output_tokens":65536,"max_tokens":65536,"output_cost_per_token":1.8e-06,"provider":"bedrock"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'awsbedrock' AND minor_version = '1.0'), 'qwen.qwen3-coder-next', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_token":5e-07,"max_input_tokens":262144,"max_output_tokens":8192,"max_tokens":8192,"output_cost_per_token":1.2e-06,"provider":"bedrock"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'awsbedrock' AND minor_version = '1.0'), 'qwen.qwen3-next-80b-a3b', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_token":1.5e-07,"max_input_tokens":128000,"max_output_tokens":8192,"max_tokens":8192,"output_cost_per_token":1.2e-06,"provider":"bedrock"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'awsbedrock' AND minor_version = '1.0'), 'qwen.qwen3-vl-235b-a22b', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_token":5.3e-07,"max_input_tokens":128000,"max_output_tokens":8192,"max_tokens":8192,"output_cost_per_token":2.66e-06,"provider":"bedrock"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'awsbedrock' AND minor_version = '1.0'), 'us-gov.anthropic.claude-sonnet-4-5-20250929-v1:0', 'unverified', NULL, NULL, NULL, NULL,
+ '{"cache_creation_input_token_cost":4.5e-06,"cache_creation_input_token_cost_above_1hr":7.2e-06,"cache_creation_input_token_cost_above_1hr_above_200k_tokens":1.44e-05,"cache_creation_input_token_cost_above_200k_tokens":9e-06,"cache_read_input_token_cost":3.6e-07,"cache_read_input_token_cost_above_200k_tokens":7.2e-07,"input_cost_per_token":3.6e-06,"input_cost_per_token_above_200k_tokens":7.2e-06,"max_input_tokens":200000,"max_output_tokens":64000,"max_tokens":64000,"output_cost_per_token":1.8e-05,"output_cost_per_token_above_200k_tokens":2.7e-05,"provider":"bedrock"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'awsbedrock' AND minor_version = '1.0'), 'us.amazon.nova-2-lite-v1:0', 'unverified', NULL, NULL, NULL, NULL,
+ '{"cache_read_input_token_cost":8.25e-08,"input_cost_per_token":3.3e-07,"max_input_tokens":1000000,"max_output_tokens":64000,"max_tokens":64000,"output_cost_per_token":2.75e-06,"provider":"bedrock"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'awsbedrock' AND minor_version = '1.0'), 'us.amazon.nova-2-pro-preview-20251202-v1:0', 'unverified', NULL, NULL, NULL, NULL,
+ '{"cache_read_input_token_cost":5.46875e-07,"input_cost_per_audio_token":2.1875e-06,"input_cost_per_image_token":2.1875e-06,"input_cost_per_token":2.1875e-06,"max_input_tokens":1000000,"max_output_tokens":64000,"max_tokens":64000,"output_cost_per_token":1.75e-05,"provider":"bedrock"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'awsbedrock' AND minor_version = '1.0'), 'us.amazon.nova-lite-v1:0', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_token":6e-08,"max_input_tokens":300000,"max_output_tokens":10000,"max_tokens":10000,"output_cost_per_token":2.4e-07,"provider":"bedrock"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'awsbedrock' AND minor_version = '1.0'), 'us.amazon.nova-micro-v1:0', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_token":3.5e-08,"max_input_tokens":128000,"max_output_tokens":10000,"max_tokens":10000,"output_cost_per_token":1.4e-07,"provider":"bedrock"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'awsbedrock' AND minor_version = '1.0'), 'us.amazon.nova-premier-v1:0', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_token":2.5e-06,"max_input_tokens":1000000,"max_output_tokens":10000,"max_tokens":10000,"output_cost_per_token":1.25e-05,"provider":"bedrock"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'awsbedrock' AND minor_version = '1.0'), 'us.amazon.nova-pro-v1:0', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_token":8e-07,"max_input_tokens":300000,"max_output_tokens":10000,"max_tokens":10000,"output_cost_per_token":3.2e-06,"provider":"bedrock"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'awsbedrock' AND minor_version = '1.0'), 'us.anthropic.claude-3-7-sonnet-20250219-v1:0', 'unverified', NULL, NULL, NULL, NULL,
+ '{"cache_creation_input_token_cost":3.75e-06,"cache_read_input_token_cost":3e-07,"input_cost_per_token":3e-06,"max_input_tokens":200000,"max_output_tokens":8192,"max_tokens":8192,"output_cost_per_token":1.5e-05,"provider":"bedrock"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'awsbedrock' AND minor_version = '1.0'), 'us.anthropic.claude-fable-5', 'unverified', NULL, NULL, NULL, NULL,
+ '{"cache_creation_input_token_cost":1.375e-05,"cache_creation_input_token_cost_above_1hr":2.2e-05,"cache_read_input_token_cost":1.1e-06,"input_cost_per_token":1.1e-05,"max_input_tokens":1000000,"max_output_tokens":128000,"max_tokens":128000,"output_cost_per_token":5.5e-05,"provider":"bedrock","search_context_cost_per_query":{"search_context_size_high":0.01,"search_context_size_low":0.01,"search_context_size_medium":0.01}}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'awsbedrock' AND minor_version = '1.0'), 'us.anthropic.claude-haiku-4-5-20251001-v1:0', 'unverified', NULL, NULL, NULL, NULL,
+ '{"cache_creation_input_token_cost":1.375e-06,"cache_creation_input_token_cost_above_1hr":2.2e-06,"cache_read_input_token_cost":1.1e-07,"input_cost_per_token":1.1e-06,"max_input_tokens":200000,"max_output_tokens":64000,"max_tokens":64000,"output_cost_per_token":5.5e-06,"provider":"bedrock"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'awsbedrock' AND minor_version = '1.0'), 'us.anthropic.claude-opus-4-1-20250805-v1:0', 'unverified', NULL, NULL, NULL, NULL,
+ '{"cache_creation_input_token_cost":1.875e-05,"cache_read_input_token_cost":1.5e-06,"input_cost_per_token":1.5e-05,"max_input_tokens":200000,"max_output_tokens":32000,"max_tokens":32000,"output_cost_per_token":7.5e-05,"provider":"bedrock","search_context_cost_per_query":{"search_context_size_high":0.01,"search_context_size_low":0.01,"search_context_size_medium":0.01}}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'awsbedrock' AND minor_version = '1.0'), 'us.anthropic.claude-opus-4-20250514-v1:0', 'unverified', NULL, NULL, NULL, NULL,
+ '{"cache_creation_input_token_cost":1.875e-05,"cache_read_input_token_cost":1.5e-06,"input_cost_per_token":1.5e-05,"max_input_tokens":200000,"max_output_tokens":32000,"max_tokens":32000,"output_cost_per_token":7.5e-05,"provider":"bedrock","search_context_cost_per_query":{"search_context_size_high":0.01,"search_context_size_low":0.01,"search_context_size_medium":0.01}}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'awsbedrock' AND minor_version = '1.0'), 'us.anthropic.claude-opus-4-5-20251101-v1:0', 'unverified', NULL, NULL, NULL, NULL,
+ '{"cache_creation_input_token_cost":6.875e-06,"cache_creation_input_token_cost_above_1hr":1.1e-05,"cache_read_input_token_cost":5.5e-07,"input_cost_per_token":5.5e-06,"max_input_tokens":200000,"max_output_tokens":64000,"max_tokens":64000,"output_cost_per_token":2.75e-05,"provider":"bedrock","search_context_cost_per_query":{"search_context_size_high":0.01,"search_context_size_low":0.01,"search_context_size_medium":0.01}}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'awsbedrock' AND minor_version = '1.0'), 'us.anthropic.claude-opus-4-6-v1', 'unverified', NULL, NULL, NULL, NULL,
+ '{"cache_creation_input_token_cost":6.875e-06,"cache_creation_input_token_cost_above_1hr":1.1e-05,"cache_read_input_token_cost":5.5e-07,"input_cost_per_token":5.5e-06,"max_input_tokens":1000000,"max_output_tokens":128000,"max_tokens":128000,"output_cost_per_token":2.75e-05,"provider":"bedrock","search_context_cost_per_query":{"search_context_size_high":0.01,"search_context_size_low":0.01,"search_context_size_medium":0.01}}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'awsbedrock' AND minor_version = '1.0'), 'us.anthropic.claude-opus-4-7', 'unverified', NULL, NULL, NULL, NULL,
+ '{"cache_creation_input_token_cost":6.875e-06,"cache_creation_input_token_cost_above_1hr":1.1e-05,"cache_read_input_token_cost":5.5e-07,"input_cost_per_token":5.5e-06,"max_input_tokens":1000000,"max_output_tokens":128000,"max_tokens":128000,"output_cost_per_token":2.75e-05,"provider":"bedrock","search_context_cost_per_query":{"search_context_size_high":0.01,"search_context_size_low":0.01,"search_context_size_medium":0.01}}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'awsbedrock' AND minor_version = '1.0'), 'us.anthropic.claude-opus-4-8', 'unverified', NULL, NULL, NULL, NULL,
+ '{"cache_creation_input_token_cost":6.875e-06,"cache_creation_input_token_cost_above_1hr":1.1e-05,"cache_read_input_token_cost":5.5e-07,"input_cost_per_token":5.5e-06,"max_input_tokens":1000000,"max_output_tokens":128000,"max_tokens":128000,"output_cost_per_token":2.75e-05,"provider":"bedrock","search_context_cost_per_query":{"search_context_size_high":0.01,"search_context_size_low":0.01,"search_context_size_medium":0.01}}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'awsbedrock' AND minor_version = '1.0'), 'us.anthropic.claude-sonnet-4-20250514-v1:0', 'unverified', NULL, NULL, NULL, NULL,
+ '{"cache_creation_input_token_cost":3.75e-06,"cache_creation_input_token_cost_above_200k_tokens":7.5e-06,"cache_read_input_token_cost":3e-07,"cache_read_input_token_cost_above_200k_tokens":6e-07,"input_cost_per_token":3e-06,"input_cost_per_token_above_200k_tokens":6e-06,"max_input_tokens":1000000,"max_output_tokens":64000,"max_tokens":64000,"output_cost_per_token":1.5e-05,"output_cost_per_token_above_200k_tokens":2.25e-05,"provider":"bedrock","search_context_cost_per_query":{"search_context_size_high":0.01,"search_context_size_low":0.01,"search_context_size_medium":0.01}}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'awsbedrock' AND minor_version = '1.0'), 'us.anthropic.claude-sonnet-4-5-20250929-v1:0', 'unverified', NULL, NULL, NULL, NULL,
+ '{"cache_creation_input_token_cost":4.125e-06,"cache_creation_input_token_cost_above_1hr":6.6e-06,"cache_creation_input_token_cost_above_1hr_above_200k_tokens":1.32e-05,"cache_creation_input_token_cost_above_200k_tokens":8.25e-06,"cache_read_input_token_cost":3.3e-07,"cache_read_input_token_cost_above_200k_tokens":6.6e-07,"input_cost_per_token":3.3e-06,"input_cost_per_token_above_200k_tokens":6.6e-06,"max_input_tokens":200000,"max_output_tokens":64000,"max_tokens":64000,"output_cost_per_token":1.65e-05,"output_cost_per_token_above_200k_tokens":2.475e-05,"provider":"bedrock","search_context_cost_per_query":{"search_context_size_high":0.01,"search_context_size_low":0.01,"search_context_size_medium":0.01}}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'awsbedrock' AND minor_version = '1.0'), 'us.anthropic.claude-sonnet-4-6', 'unverified', NULL, NULL, NULL, NULL,
+ '{"cache_creation_input_token_cost":4.125e-06,"cache_creation_input_token_cost_above_1hr":6.6e-06,"cache_read_input_token_cost":3.3e-07,"input_cost_per_token":3.3e-06,"max_input_tokens":1000000,"max_output_tokens":64000,"max_tokens":64000,"output_cost_per_token":1.65e-05,"provider":"bedrock","search_context_cost_per_query":{"search_context_size_high":0.01,"search_context_size_low":0.01,"search_context_size_medium":0.01}}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'awsbedrock' AND minor_version = '1.0'), 'us.anthropic.claude-sonnet-5', 'unverified', NULL, NULL, NULL, NULL,
+ '{"cache_creation_input_token_cost":2.75e-06,"cache_creation_input_token_cost_above_1hr":4.4e-06,"cache_read_input_token_cost":2.2e-07,"input_cost_per_token":2.2e-06,"max_input_tokens":1000000,"max_output_tokens":128000,"max_tokens":128000,"output_cost_per_token":1.1e-05,"provider":"bedrock","search_context_cost_per_query":{"search_context_size_high":0.01,"search_context_size_low":0.01,"search_context_size_medium":0.01}}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'awsbedrock' AND minor_version = '1.0'), 'us.deepseek.r1-v1:0', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_token":1.35e-06,"max_input_tokens":128000,"max_output_tokens":4096,"max_tokens":4096,"output_cost_per_token":5.4e-06,"provider":"bedrock"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'awsbedrock' AND minor_version = '1.0'), 'us.deepseek.v3.2', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_token":6.2e-07,"max_input_tokens":163840,"max_output_tokens":163840,"max_tokens":163840,"output_cost_per_token":1.85e-06,"provider":"bedrock"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'awsbedrock' AND minor_version = '1.0'), 'us.meta.llama3-3-70b-instruct-v1:0', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_token":7.2e-07,"max_input_tokens":128000,"max_output_tokens":4096,"max_tokens":4096,"output_cost_per_token":7.2e-07,"provider":"bedrock"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'awsbedrock' AND minor_version = '1.0'), 'us.meta.llama4-maverick-17b-instruct-v1:0', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_token":2.4e-07,"input_cost_per_token_batches":1.2e-07,"max_input_tokens":128000,"max_output_tokens":4096,"max_tokens":4096,"output_cost_per_token":9.7e-07,"output_cost_per_token_batches":4.85e-07,"provider":"bedrock"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'awsbedrock' AND minor_version = '1.0'), 'us.meta.llama4-scout-17b-instruct-v1:0', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_token":1.7e-07,"input_cost_per_token_batches":8.5e-08,"max_input_tokens":128000,"max_output_tokens":4096,"max_tokens":4096,"output_cost_per_token":6.6e-07,"output_cost_per_token_batches":3.3e-07,"provider":"bedrock"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'awsbedrock' AND minor_version = '1.0'), 'us.mistral.pixtral-large-2502-v1:0', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_token":2e-06,"max_input_tokens":128000,"max_output_tokens":4096,"max_tokens":4096,"output_cost_per_token":6e-06,"provider":"bedrock"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'awsbedrock' AND minor_version = '1.0'), 'us.writer.palmyra-x4-v1:0', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_token":2.5e-06,"max_input_tokens":128000,"max_output_tokens":8192,"max_tokens":8192,"output_cost_per_token":1e-05,"provider":"bedrock"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'awsbedrock' AND minor_version = '1.0'), 'us.writer.palmyra-x5-v1:0', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_token":6e-07,"max_input_tokens":1000000,"max_output_tokens":8192,"max_tokens":8192,"output_cost_per_token":6e-06,"provider":"bedrock"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'awsbedrock' AND minor_version = '1.0'), 'writer.palmyra-x4-v1:0', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_token":2.5e-06,"max_input_tokens":128000,"max_output_tokens":8192,"max_tokens":8192,"output_cost_per_token":1e-05,"provider":"bedrock"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'awsbedrock' AND minor_version = '1.0'), 'writer.palmyra-x5-v1:0', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_token":6e-07,"max_input_tokens":1000000,"max_output_tokens":8192,"max_tokens":8192,"output_cost_per_token":6e-06,"provider":"bedrock"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'awsbedrock' AND minor_version = '1.0'), 'zai.glm-4.7', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_token":6e-07,"max_input_tokens":200000,"max_output_tokens":128000,"max_tokens":128000,"output_cost_per_token":2.2e-06,"provider":"bedrock"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'awsbedrock' AND minor_version = '1.0'), 'zai.glm-4.7-flash', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_token":7e-08,"max_input_tokens":200000,"max_output_tokens":128000,"max_tokens":128000,"output_cost_per_token":4e-07,"provider":"bedrock"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'awsbedrock' AND minor_version = '1.0'), 'zai.glm-5', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_token":1e-06,"max_input_tokens":200000,"max_output_tokens":128000,"max_tokens":128000,"output_cost_per_token":3.2e-06,"provider":"bedrock"}');
+
+-- Azure OpenAI 1.0 models
+INSERT INTO provider_models (
+    provider_minor_version_id, model_name, status, source, checked_on, deprecation_date, successor, pricing
+) VALUES
+((SELECT id FROM provider_minor_version WHERE provider_name = 'azure-openai' AND minor_version = '1.0'), 'azure/ada', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_token":1e-07,"max_input_tokens":8191,"max_tokens":8191,"output_cost_per_token":0,"provider":"azure"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'azure-openai' AND minor_version = '1.0'), 'azure/codex-mini', 'unverified', NULL, NULL, NULL, NULL,
+ '{"cache_read_input_token_cost":3.75e-07,"input_cost_per_token":1.5e-06,"max_input_tokens":200000,"max_output_tokens":100000,"max_tokens":100000,"output_cost_per_token":6e-06,"provider":"azure"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'azure-openai' AND minor_version = '1.0'), 'azure/command-r-plus', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_token":3e-06,"max_input_tokens":128000,"max_output_tokens":4096,"max_tokens":4096,"output_cost_per_token":1.5e-05,"provider":"azure"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'azure-openai' AND minor_version = '1.0'), 'azure/computer-use-preview', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_token":3e-06,"max_input_tokens":8192,"max_output_tokens":1024,"max_tokens":1024,"output_cost_per_token":1.2e-05,"provider":"azure"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'azure-openai' AND minor_version = '1.0'), 'azure/eu/gpt-4o-2024-08-06', 'unverified', NULL, NULL, NULL, NULL,
+ '{"cache_read_input_token_cost":1.375e-06,"input_cost_per_token":2.75e-06,"max_input_tokens":128000,"max_output_tokens":16384,"max_tokens":16384,"output_cost_per_token":1.1e-05,"provider":"azure"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'azure-openai' AND minor_version = '1.0'), 'azure/eu/gpt-4o-2024-11-20', 'unverified', NULL, NULL, NULL, NULL,
+ '{"cache_creation_input_token_cost":1.38e-06,"input_cost_per_token":2.75e-06,"max_input_tokens":128000,"max_output_tokens":16384,"max_tokens":16384,"output_cost_per_token":1.1e-05,"provider":"azure"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'azure-openai' AND minor_version = '1.0'), 'azure/eu/gpt-4o-mini-2024-07-18', 'unverified', NULL, NULL, NULL, NULL,
+ '{"cache_read_input_token_cost":8.3e-08,"input_cost_per_token":1.65e-07,"max_input_tokens":128000,"max_output_tokens":16384,"max_tokens":16384,"output_cost_per_token":6.6e-07,"provider":"azure"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'azure-openai' AND minor_version = '1.0'), 'azure/eu/gpt-4o-mini-realtime-preview-2024-12-17', 'unverified', NULL, NULL, NULL, NULL,
+ '{"cache_creation_input_audio_token_cost":3.3e-07,"cache_read_input_token_cost":3.3e-07,"input_cost_per_audio_token":1.1e-05,"input_cost_per_token":6.6e-07,"max_input_tokens":128000,"max_output_tokens":4096,"max_tokens":4096,"output_cost_per_audio_token":2.2e-05,"output_cost_per_token":2.64e-06,"provider":"azure"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'azure-openai' AND minor_version = '1.0'), 'azure/eu/gpt-4o-realtime-preview-2024-10-01', 'unverified', NULL, NULL, NULL, NULL,
+ '{"cache_creation_input_audio_token_cost":2.2e-05,"cache_read_input_token_cost":2.75e-06,"input_cost_per_audio_token":0.00011,"input_cost_per_token":5.5e-06,"max_input_tokens":128000,"max_output_tokens":4096,"max_tokens":4096,"output_cost_per_audio_token":0.00022,"output_cost_per_token":2.2e-05,"provider":"azure"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'azure-openai' AND minor_version = '1.0'), 'azure/eu/gpt-4o-realtime-preview-2024-12-17', 'unverified', NULL, NULL, NULL, NULL,
+ '{"cache_read_input_audio_token_cost":2.5e-06,"cache_read_input_token_cost":2.75e-06,"input_cost_per_audio_token":4.4e-05,"input_cost_per_token":5.5e-06,"max_input_tokens":128000,"max_output_tokens":4096,"max_tokens":4096,"output_cost_per_audio_token":8e-05,"output_cost_per_token":2.2e-05,"provider":"azure"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'azure-openai' AND minor_version = '1.0'), 'azure/eu/gpt-5-2025-08-07', 'unverified', NULL, NULL, NULL, NULL,
+ '{"cache_read_input_token_cost":1.375e-07,"input_cost_per_token":1.375e-06,"max_input_tokens":272000,"max_output_tokens":128000,"max_tokens":128000,"output_cost_per_token":1.1e-05,"provider":"azure"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'azure-openai' AND minor_version = '1.0'), 'azure/eu/gpt-5-mini-2025-08-07', 'unverified', NULL, NULL, NULL, NULL,
+ '{"cache_read_input_token_cost":2.75e-08,"input_cost_per_token":2.75e-07,"max_input_tokens":272000,"max_output_tokens":128000,"max_tokens":128000,"output_cost_per_token":2.2e-06,"provider":"azure"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'azure-openai' AND minor_version = '1.0'), 'azure/eu/gpt-5-nano-2025-08-07', 'unverified', NULL, NULL, NULL, NULL,
+ '{"cache_read_input_token_cost":5.5e-09,"input_cost_per_token":5.5e-08,"max_input_tokens":272000,"max_output_tokens":128000,"max_tokens":128000,"output_cost_per_token":4.4e-07,"provider":"azure"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'azure-openai' AND minor_version = '1.0'), 'azure/eu/gpt-5.1', 'unverified', NULL, NULL, NULL, NULL,
+ '{"cache_read_input_token_cost":1.4e-07,"input_cost_per_token":1.38e-06,"max_input_tokens":272000,"max_output_tokens":128000,"max_tokens":128000,"output_cost_per_token":1.1e-05,"provider":"azure"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'azure-openai' AND minor_version = '1.0'), 'azure/eu/gpt-5.1-chat', 'unverified', NULL, NULL, NULL, NULL,
+ '{"cache_read_input_token_cost":1.4e-07,"input_cost_per_token":1.38e-06,"max_input_tokens":128000,"max_output_tokens":128000,"max_tokens":128000,"output_cost_per_token":1.1e-05,"provider":"azure"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'azure-openai' AND minor_version = '1.0'), 'azure/eu/gpt-5.1-codex', 'unverified', NULL, NULL, NULL, NULL,
+ '{"cache_read_input_token_cost":1.4e-07,"input_cost_per_token":1.38e-06,"max_input_tokens":272000,"max_output_tokens":128000,"max_tokens":128000,"output_cost_per_token":1.1e-05,"provider":"azure"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'azure-openai' AND minor_version = '1.0'), 'azure/eu/gpt-5.1-codex-mini', 'unverified', NULL, NULL, NULL, NULL,
+ '{"cache_read_input_token_cost":2.8e-08,"input_cost_per_token":2.75e-07,"max_input_tokens":272000,"max_output_tokens":128000,"max_tokens":128000,"output_cost_per_token":2.2e-06,"provider":"azure"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'azure-openai' AND minor_version = '1.0'), 'azure/eu/o1-2024-12-17', 'unverified', NULL, NULL, NULL, NULL,
+ '{"cache_read_input_token_cost":8.25e-06,"input_cost_per_token":1.65e-05,"max_input_tokens":200000,"max_output_tokens":100000,"max_tokens":100000,"output_cost_per_token":6.6e-05,"provider":"azure"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'azure-openai' AND minor_version = '1.0'), 'azure/eu/o1-mini-2024-09-12', 'unverified', NULL, NULL, NULL, NULL,
+ '{"cache_read_input_token_cost":6.05e-07,"input_cost_per_token":1.21e-06,"input_cost_per_token_batches":6.05e-07,"max_input_tokens":128000,"max_output_tokens":65536,"max_tokens":65536,"output_cost_per_token":4.84e-06,"output_cost_per_token_batches":2.42e-06,"provider":"azure"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'azure-openai' AND minor_version = '1.0'), 'azure/eu/o1-preview-2024-09-12', 'unverified', NULL, NULL, NULL, NULL,
+ '{"cache_read_input_token_cost":8.25e-06,"input_cost_per_token":1.65e-05,"max_input_tokens":128000,"max_output_tokens":32768,"max_tokens":32768,"output_cost_per_token":6.6e-05,"provider":"azure"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'azure-openai' AND minor_version = '1.0'), 'azure/eu/o3-mini-2025-01-31', 'unverified', NULL, NULL, NULL, NULL,
+ '{"cache_read_input_token_cost":6.05e-07,"input_cost_per_token":1.21e-06,"input_cost_per_token_batches":6.05e-07,"max_input_tokens":200000,"max_output_tokens":100000,"max_tokens":100000,"output_cost_per_token":4.84e-06,"output_cost_per_token_batches":2.42e-06,"provider":"azure"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'azure-openai' AND minor_version = '1.0'), 'azure/global-standard/gpt-4o-2024-08-06', 'unverified', NULL, NULL, NULL, NULL,
+ '{"cache_read_input_token_cost":1.25e-06,"input_cost_per_token":2.5e-06,"max_input_tokens":128000,"max_output_tokens":16384,"max_tokens":16384,"output_cost_per_token":1e-05,"provider":"azure"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'azure-openai' AND minor_version = '1.0'), 'azure/global-standard/gpt-4o-2024-11-20', 'unverified', NULL, NULL, NULL, NULL,
+ '{"cache_read_input_token_cost":1.25e-06,"input_cost_per_token":2.5e-06,"max_input_tokens":128000,"max_output_tokens":16384,"max_tokens":16384,"output_cost_per_token":1e-05,"provider":"azure"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'azure-openai' AND minor_version = '1.0'), 'azure/global-standard/gpt-4o-mini', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_token":1.5e-07,"max_input_tokens":128000,"max_output_tokens":16384,"max_tokens":16384,"output_cost_per_token":6e-07,"provider":"azure"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'azure-openai' AND minor_version = '1.0'), 'azure/global/gpt-4o-2024-08-06', 'unverified', NULL, NULL, NULL, NULL,
+ '{"cache_read_input_token_cost":1.25e-06,"input_cost_per_token":2.5e-06,"max_input_tokens":128000,"max_output_tokens":16384,"max_tokens":16384,"output_cost_per_token":1e-05,"provider":"azure"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'azure-openai' AND minor_version = '1.0'), 'azure/global/gpt-4o-2024-11-20', 'unverified', NULL, NULL, NULL, NULL,
+ '{"cache_read_input_token_cost":1.25e-06,"input_cost_per_token":2.5e-06,"max_input_tokens":128000,"max_output_tokens":16384,"max_tokens":16384,"output_cost_per_token":1e-05,"provider":"azure"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'azure-openai' AND minor_version = '1.0'), 'azure/global/gpt-5.1', 'unverified', NULL, NULL, NULL, NULL,
+ '{"cache_read_input_token_cost":1.25e-07,"input_cost_per_token":1.25e-06,"max_input_tokens":272000,"max_output_tokens":128000,"max_tokens":128000,"output_cost_per_token":1e-05,"provider":"azure"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'azure-openai' AND minor_version = '1.0'), 'azure/global/gpt-5.1-chat', 'unverified', NULL, NULL, NULL, NULL,
+ '{"cache_read_input_token_cost":1.25e-07,"input_cost_per_token":1.25e-06,"max_input_tokens":128000,"max_output_tokens":128000,"max_tokens":128000,"output_cost_per_token":1e-05,"provider":"azure"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'azure-openai' AND minor_version = '1.0'), 'azure/global/gpt-5.1-codex', 'unverified', NULL, NULL, NULL, NULL,
+ '{"cache_read_input_token_cost":1.25e-07,"input_cost_per_token":1.25e-06,"max_input_tokens":272000,"max_output_tokens":128000,"max_tokens":128000,"output_cost_per_token":1e-05,"provider":"azure"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'azure-openai' AND minor_version = '1.0'), 'azure/global/gpt-5.1-codex-mini', 'unverified', NULL, NULL, NULL, NULL,
+ '{"cache_read_input_token_cost":2.5e-08,"input_cost_per_token":2.5e-07,"max_input_tokens":272000,"max_output_tokens":128000,"max_tokens":128000,"output_cost_per_token":2e-06,"provider":"azure"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'azure-openai' AND minor_version = '1.0'), 'azure/gpt-3.5-turbo', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_token":5e-07,"max_input_tokens":4097,"max_output_tokens":4096,"max_tokens":4096,"output_cost_per_token":1.5e-06,"provider":"azure"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'azure-openai' AND minor_version = '1.0'), 'azure/gpt-3.5-turbo-0125', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_token":5e-07,"max_input_tokens":16384,"max_output_tokens":4096,"max_tokens":4096,"output_cost_per_token":1.5e-06,"provider":"azure"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'azure-openai' AND minor_version = '1.0'), 'azure/gpt-3.5-turbo-instruct-0914', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_token":1.5e-06,"max_input_tokens":4097,"max_tokens":4097,"output_cost_per_token":2e-06,"provider":"azure_text"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'azure-openai' AND minor_version = '1.0'), 'azure/gpt-35-turbo', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_token":5e-07,"max_input_tokens":4097,"max_output_tokens":4096,"max_tokens":4096,"output_cost_per_token":1.5e-06,"provider":"azure"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'azure-openai' AND minor_version = '1.0'), 'azure/gpt-35-turbo-0125', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_token":5e-07,"max_input_tokens":16384,"max_output_tokens":4096,"max_tokens":4096,"output_cost_per_token":1.5e-06,"provider":"azure"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'azure-openai' AND minor_version = '1.0'), 'azure/gpt-35-turbo-0301', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_token":2e-07,"max_input_tokens":4097,"max_output_tokens":4096,"max_tokens":4096,"output_cost_per_token":2e-06,"provider":"azure"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'azure-openai' AND minor_version = '1.0'), 'azure/gpt-35-turbo-0613', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_token":1.5e-06,"max_input_tokens":4097,"max_output_tokens":4096,"max_tokens":4096,"output_cost_per_token":2e-06,"provider":"azure"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'azure-openai' AND minor_version = '1.0'), 'azure/gpt-35-turbo-1106', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_token":1e-06,"max_input_tokens":16384,"max_output_tokens":4096,"max_tokens":4096,"output_cost_per_token":2e-06,"provider":"azure"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'azure-openai' AND minor_version = '1.0'), 'azure/gpt-35-turbo-16k', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_token":3e-06,"max_input_tokens":16385,"max_output_tokens":4096,"max_tokens":4096,"output_cost_per_token":4e-06,"provider":"azure"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'azure-openai' AND minor_version = '1.0'), 'azure/gpt-35-turbo-16k-0613', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_token":3e-06,"max_input_tokens":16385,"max_output_tokens":4096,"max_tokens":4096,"output_cost_per_token":4e-06,"provider":"azure"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'azure-openai' AND minor_version = '1.0'), 'azure/gpt-35-turbo-instruct', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_token":1.5e-06,"max_input_tokens":4097,"max_tokens":4097,"output_cost_per_token":2e-06,"provider":"azure_text"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'azure-openai' AND minor_version = '1.0'), 'azure/gpt-35-turbo-instruct-0914', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_token":1.5e-06,"max_input_tokens":4097,"max_tokens":4097,"output_cost_per_token":2e-06,"provider":"azure_text"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'azure-openai' AND minor_version = '1.0'), 'azure/gpt-4', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_token":3e-05,"max_input_tokens":8192,"max_output_tokens":4096,"max_tokens":4096,"output_cost_per_token":6e-05,"provider":"azure"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'azure-openai' AND minor_version = '1.0'), 'azure/gpt-4-0125-preview', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_token":1e-05,"max_input_tokens":128000,"max_output_tokens":4096,"max_tokens":4096,"output_cost_per_token":3e-05,"provider":"azure"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'azure-openai' AND minor_version = '1.0'), 'azure/gpt-4-0613', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_token":3e-05,"max_input_tokens":8192,"max_output_tokens":4096,"max_tokens":4096,"output_cost_per_token":6e-05,"provider":"azure"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'azure-openai' AND minor_version = '1.0'), 'azure/gpt-4-1106-preview', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_token":1e-05,"max_input_tokens":128000,"max_output_tokens":4096,"max_tokens":4096,"output_cost_per_token":3e-05,"provider":"azure"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'azure-openai' AND minor_version = '1.0'), 'azure/gpt-4-32k', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_token":6e-05,"max_input_tokens":32768,"max_output_tokens":4096,"max_tokens":4096,"output_cost_per_token":0.00012,"provider":"azure"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'azure-openai' AND minor_version = '1.0'), 'azure/gpt-4-32k-0613', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_token":6e-05,"max_input_tokens":32768,"max_output_tokens":4096,"max_tokens":4096,"output_cost_per_token":0.00012,"provider":"azure"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'azure-openai' AND minor_version = '1.0'), 'azure/gpt-4-turbo', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_token":1e-05,"max_input_tokens":128000,"max_output_tokens":4096,"max_tokens":4096,"output_cost_per_token":3e-05,"provider":"azure"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'azure-openai' AND minor_version = '1.0'), 'azure/gpt-4-turbo-2024-04-09', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_token":1e-05,"max_input_tokens":128000,"max_output_tokens":4096,"max_tokens":4096,"output_cost_per_token":3e-05,"provider":"azure"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'azure-openai' AND minor_version = '1.0'), 'azure/gpt-4-turbo-vision-preview', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_token":1e-05,"max_input_tokens":128000,"max_output_tokens":4096,"max_tokens":4096,"output_cost_per_token":3e-05,"provider":"azure"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'azure-openai' AND minor_version = '1.0'), 'azure/gpt-4.1', 'unverified', NULL, NULL, NULL, NULL,
+ '{"cache_read_input_token_cost":5e-07,"input_cost_per_token":2e-06,"input_cost_per_token_batches":1e-06,"max_input_tokens":1047576,"max_output_tokens":32768,"max_tokens":32768,"output_cost_per_token":8e-06,"output_cost_per_token_batches":4e-06,"provider":"azure"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'azure-openai' AND minor_version = '1.0'), 'azure/gpt-4.1-2025-04-14', 'unverified', NULL, NULL, NULL, NULL,
+ '{"cache_read_input_token_cost":5e-07,"input_cost_per_token":2e-06,"input_cost_per_token_batches":1e-06,"max_input_tokens":1047576,"max_output_tokens":32768,"max_tokens":32768,"output_cost_per_token":8e-06,"output_cost_per_token_batches":4e-06,"provider":"azure"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'azure-openai' AND minor_version = '1.0'), 'azure/gpt-4.1-mini', 'unverified', NULL, NULL, NULL, NULL,
+ '{"cache_read_input_token_cost":1e-07,"input_cost_per_token":4e-07,"input_cost_per_token_batches":2e-07,"max_input_tokens":1047576,"max_output_tokens":32768,"max_tokens":32768,"output_cost_per_token":1.6e-06,"output_cost_per_token_batches":8e-07,"provider":"azure"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'azure-openai' AND minor_version = '1.0'), 'azure/gpt-4.1-mini-2025-04-14', 'unverified', NULL, NULL, NULL, NULL,
+ '{"cache_read_input_token_cost":1e-07,"input_cost_per_token":4e-07,"input_cost_per_token_batches":2e-07,"max_input_tokens":1047576,"max_output_tokens":32768,"max_tokens":32768,"output_cost_per_token":1.6e-06,"output_cost_per_token_batches":8e-07,"provider":"azure"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'azure-openai' AND minor_version = '1.0'), 'azure/gpt-4.1-nano', 'unverified', NULL, NULL, NULL, NULL,
+ '{"cache_read_input_token_cost":2.5e-08,"input_cost_per_token":1e-07,"input_cost_per_token_batches":5e-08,"max_input_tokens":1047576,"max_output_tokens":32768,"max_tokens":32768,"output_cost_per_token":4e-07,"output_cost_per_token_batches":2e-07,"provider":"azure"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'azure-openai' AND minor_version = '1.0'), 'azure/gpt-4.1-nano-2025-04-14', 'unverified', NULL, NULL, NULL, NULL,
+ '{"cache_read_input_token_cost":2.5e-08,"input_cost_per_token":1e-07,"input_cost_per_token_batches":5e-08,"max_input_tokens":1047576,"max_output_tokens":32768,"max_tokens":32768,"output_cost_per_token":4e-07,"output_cost_per_token_batches":2e-07,"provider":"azure"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'azure-openai' AND minor_version = '1.0'), 'azure/gpt-4.5-preview', 'unverified', NULL, NULL, NULL, NULL,
+ '{"cache_read_input_token_cost":3.75e-05,"input_cost_per_token":7.5e-05,"input_cost_per_token_batches":3.75e-05,"max_input_tokens":128000,"max_output_tokens":16384,"max_tokens":16384,"output_cost_per_token":0.00015,"output_cost_per_token_batches":7.5e-05,"provider":"azure"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'azure-openai' AND minor_version = '1.0'), 'azure/gpt-4o', 'unverified', NULL, NULL, NULL, NULL,
+ '{"cache_read_input_token_cost":1.25e-06,"input_cost_per_token":2.5e-06,"max_input_tokens":128000,"max_output_tokens":16384,"max_tokens":16384,"output_cost_per_token":1e-05,"provider":"azure"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'azure-openai' AND minor_version = '1.0'), 'azure/gpt-4o-2024-05-13', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_token":5e-06,"max_input_tokens":128000,"max_output_tokens":4096,"max_tokens":4096,"output_cost_per_token":1.5e-05,"provider":"azure"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'azure-openai' AND minor_version = '1.0'), 'azure/gpt-4o-2024-08-06', 'unverified', NULL, NULL, NULL, NULL,
+ '{"cache_read_input_token_cost":1.25e-06,"input_cost_per_token":2.5e-06,"max_input_tokens":128000,"max_output_tokens":16384,"max_tokens":16384,"output_cost_per_token":1e-05,"provider":"azure"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'azure-openai' AND minor_version = '1.0'), 'azure/gpt-4o-2024-11-20', 'unverified', NULL, NULL, NULL, NULL,
+ '{"cache_read_input_token_cost":1.25e-06,"input_cost_per_token":2.75e-06,"max_input_tokens":128000,"max_output_tokens":16384,"max_tokens":16384,"output_cost_per_token":1.1e-05,"provider":"azure"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'azure-openai' AND minor_version = '1.0'), 'azure/gpt-4o-audio-preview-2024-12-17', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_audio_token":4e-05,"input_cost_per_token":2.5e-06,"max_input_tokens":128000,"max_output_tokens":16384,"max_tokens":16384,"output_cost_per_audio_token":8e-05,"output_cost_per_token":1e-05,"provider":"azure"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'azure-openai' AND minor_version = '1.0'), 'azure/gpt-4o-mini', 'unverified', NULL, NULL, NULL, NULL,
+ '{"cache_read_input_token_cost":7.5e-08,"input_cost_per_token":1.65e-07,"max_input_tokens":128000,"max_output_tokens":16384,"max_tokens":16384,"output_cost_per_token":6.6e-07,"provider":"azure"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'azure-openai' AND minor_version = '1.0'), 'azure/gpt-4o-mini-2024-07-18', 'unverified', NULL, NULL, NULL, NULL,
+ '{"cache_read_input_token_cost":7.5e-08,"input_cost_per_token":1.65e-07,"max_input_tokens":128000,"max_output_tokens":16384,"max_tokens":16384,"output_cost_per_token":6.6e-07,"provider":"azure"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'azure-openai' AND minor_version = '1.0'), 'azure/gpt-4o-mini-audio-preview-2024-12-17', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_audio_token":4e-05,"input_cost_per_token":2.5e-06,"max_input_tokens":128000,"max_output_tokens":16384,"max_tokens":16384,"output_cost_per_audio_token":8e-05,"output_cost_per_token":1e-05,"provider":"azure"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'azure-openai' AND minor_version = '1.0'), 'azure/gpt-4o-mini-realtime-preview-2024-12-17', 'unverified', NULL, NULL, NULL, NULL,
+ '{"cache_creation_input_audio_token_cost":3e-07,"cache_read_input_token_cost":3e-07,"input_cost_per_audio_token":1e-05,"input_cost_per_token":6e-07,"max_input_tokens":128000,"max_output_tokens":4096,"max_tokens":4096,"output_cost_per_audio_token":2e-05,"output_cost_per_token":2.4e-06,"provider":"azure"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'azure-openai' AND minor_version = '1.0'), 'azure/gpt-4o-mini-transcribe', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_audio_token":3e-06,"input_cost_per_token":1.25e-06,"max_input_tokens":16000,"max_output_tokens":2000,"output_cost_per_token":5e-06,"provider":"azure"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'azure-openai' AND minor_version = '1.0'), 'azure/gpt-4o-mini-tts', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_token":2.5e-06,"output_cost_per_audio_token":1.2e-05,"output_cost_per_second":0.00025,"output_cost_per_token":1e-05,"provider":"azure"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'azure-openai' AND minor_version = '1.0'), 'azure/gpt-4o-realtime-preview-2024-10-01', 'unverified', NULL, NULL, NULL, NULL,
+ '{"cache_creation_input_audio_token_cost":2e-05,"cache_read_input_token_cost":2.5e-06,"input_cost_per_audio_token":0.0001,"input_cost_per_token":5e-06,"max_input_tokens":128000,"max_output_tokens":4096,"max_tokens":4096,"output_cost_per_audio_token":0.0002,"output_cost_per_token":2e-05,"provider":"azure"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'azure-openai' AND minor_version = '1.0'), 'azure/gpt-4o-realtime-preview-2024-12-17', 'unverified', NULL, NULL, NULL, NULL,
+ '{"cache_read_input_token_cost":2.5e-06,"input_cost_per_audio_token":4e-05,"input_cost_per_token":5e-06,"max_input_tokens":128000,"max_output_tokens":4096,"max_tokens":4096,"output_cost_per_audio_token":8e-05,"output_cost_per_token":2e-05,"provider":"azure"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'azure-openai' AND minor_version = '1.0'), 'azure/gpt-4o-transcribe', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_audio_token":6e-06,"input_cost_per_token":2.5e-06,"max_input_tokens":16000,"max_output_tokens":2000,"output_cost_per_token":1e-05,"provider":"azure"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'azure-openai' AND minor_version = '1.0'), 'azure/gpt-4o-transcribe-diarize', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_audio_token":6e-06,"input_cost_per_token":2.5e-06,"max_input_tokens":16000,"max_output_tokens":2000,"output_cost_per_token":1e-05,"provider":"azure"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'azure-openai' AND minor_version = '1.0'), 'azure/gpt-5', 'unverified', NULL, NULL, NULL, NULL,
+ '{"cache_read_input_token_cost":1.25e-07,"input_cost_per_token":1.25e-06,"max_input_tokens":272000,"max_output_tokens":128000,"max_tokens":128000,"output_cost_per_token":1e-05,"provider":"azure"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'azure-openai' AND minor_version = '1.0'), 'azure/gpt-5-2025-08-07', 'unverified', NULL, NULL, NULL, NULL,
+ '{"cache_read_input_token_cost":1.25e-07,"input_cost_per_token":1.25e-06,"max_input_tokens":272000,"max_output_tokens":128000,"max_tokens":128000,"output_cost_per_token":1e-05,"provider":"azure"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'azure-openai' AND minor_version = '1.0'), 'azure/gpt-5-chat', 'unverified', NULL, NULL, NULL, NULL,
+ '{"cache_read_input_token_cost":1.25e-07,"input_cost_per_token":1.25e-06,"max_input_tokens":128000,"max_output_tokens":16384,"max_tokens":16384,"output_cost_per_token":1e-05,"provider":"azure"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'azure-openai' AND minor_version = '1.0'), 'azure/gpt-5-chat-latest', 'unverified', NULL, NULL, NULL, NULL,
+ '{"cache_read_input_token_cost":1.25e-07,"input_cost_per_token":1.25e-06,"max_input_tokens":128000,"max_output_tokens":16384,"max_tokens":16384,"output_cost_per_token":1e-05,"provider":"azure"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'azure-openai' AND minor_version = '1.0'), 'azure/gpt-5-codex', 'unverified', NULL, NULL, NULL, NULL,
+ '{"cache_read_input_token_cost":1.25e-07,"input_cost_per_token":1.25e-06,"max_input_tokens":272000,"max_output_tokens":128000,"max_tokens":128000,"output_cost_per_token":1e-05,"provider":"azure"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'azure-openai' AND minor_version = '1.0'), 'azure/gpt-5-mini', 'unverified', NULL, NULL, NULL, NULL,
+ '{"cache_read_input_token_cost":2.5e-08,"input_cost_per_token":2.5e-07,"max_input_tokens":272000,"max_output_tokens":128000,"max_tokens":128000,"output_cost_per_token":2e-06,"provider":"azure"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'azure-openai' AND minor_version = '1.0'), 'azure/gpt-5-mini-2025-08-07', 'unverified', NULL, NULL, NULL, NULL,
+ '{"cache_read_input_token_cost":2.5e-08,"input_cost_per_token":2.5e-07,"max_input_tokens":272000,"max_output_tokens":128000,"max_tokens":128000,"output_cost_per_token":2e-06,"provider":"azure"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'azure-openai' AND minor_version = '1.0'), 'azure/gpt-5-nano', 'unverified', NULL, NULL, NULL, NULL,
+ '{"cache_read_input_token_cost":5e-09,"input_cost_per_token":5e-08,"max_input_tokens":272000,"max_output_tokens":128000,"max_tokens":128000,"output_cost_per_token":4e-07,"provider":"azure"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'azure-openai' AND minor_version = '1.0'), 'azure/gpt-5-nano-2025-08-07', 'unverified', NULL, NULL, NULL, NULL,
+ '{"cache_read_input_token_cost":5e-09,"input_cost_per_token":5e-08,"max_input_tokens":272000,"max_output_tokens":128000,"max_tokens":128000,"output_cost_per_token":4e-07,"provider":"azure"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'azure-openai' AND minor_version = '1.0'), 'azure/gpt-5-pro', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_token":1.5e-05,"max_input_tokens":272000,"max_output_tokens":128000,"max_tokens":128000,"output_cost_per_token":0.00012,"provider":"azure"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'azure-openai' AND minor_version = '1.0'), 'azure/gpt-5.1', 'unverified', NULL, NULL, NULL, NULL,
+ '{"cache_read_input_token_cost":1.25e-07,"input_cost_per_token":1.25e-06,"max_input_tokens":272000,"max_output_tokens":128000,"max_tokens":128000,"output_cost_per_token":1e-05,"provider":"azure"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'azure-openai' AND minor_version = '1.0'), 'azure/gpt-5.1-2025-11-13', 'unverified', NULL, NULL, NULL, NULL,
+ '{"cache_read_input_token_cost":1.25e-07,"cache_read_input_token_cost_priority":2.5e-07,"input_cost_per_token":1.25e-06,"input_cost_per_token_priority":2.5e-06,"max_input_tokens":272000,"max_output_tokens":128000,"max_tokens":128000,"output_cost_per_token":1e-05,"output_cost_per_token_priority":2e-05,"provider":"azure"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'azure-openai' AND minor_version = '1.0'), 'azure/gpt-5.1-chat', 'unverified', NULL, NULL, NULL, NULL,
+ '{"cache_read_input_token_cost":1.25e-07,"input_cost_per_token":1.25e-06,"max_input_tokens":128000,"max_output_tokens":128000,"max_tokens":128000,"output_cost_per_token":1e-05,"provider":"azure"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'azure-openai' AND minor_version = '1.0'), 'azure/gpt-5.1-chat-2025-11-13', 'unverified', NULL, NULL, NULL, NULL,
+ '{"cache_read_input_token_cost":1.25e-07,"cache_read_input_token_cost_priority":2.5e-07,"input_cost_per_token":1.25e-06,"input_cost_per_token_priority":2.5e-06,"max_input_tokens":128000,"max_output_tokens":16384,"max_tokens":16384,"output_cost_per_token":1e-05,"output_cost_per_token_priority":2e-05,"provider":"azure"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'azure-openai' AND minor_version = '1.0'), 'azure/gpt-5.1-codex', 'unverified', NULL, NULL, NULL, NULL,
+ '{"cache_read_input_token_cost":1.25e-07,"input_cost_per_token":1.25e-06,"max_input_tokens":272000,"max_output_tokens":128000,"max_tokens":128000,"output_cost_per_token":1e-05,"provider":"azure"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'azure-openai' AND minor_version = '1.0'), 'azure/gpt-5.1-codex-2025-11-13', 'unverified', NULL, NULL, NULL, NULL,
+ '{"cache_read_input_token_cost":1.25e-07,"cache_read_input_token_cost_priority":2.5e-07,"input_cost_per_token":1.25e-06,"input_cost_per_token_priority":2.5e-06,"max_input_tokens":272000,"max_output_tokens":128000,"max_tokens":128000,"output_cost_per_token":1e-05,"output_cost_per_token_priority":2e-05,"provider":"azure"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'azure-openai' AND minor_version = '1.0'), 'azure/gpt-5.1-codex-max', 'unverified', NULL, NULL, NULL, NULL,
+ '{"cache_read_input_token_cost":1.25e-07,"input_cost_per_token":1.25e-06,"max_input_tokens":272000,"max_output_tokens":128000,"max_tokens":128000,"output_cost_per_token":1e-05,"provider":"azure"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'azure-openai' AND minor_version = '1.0'), 'azure/gpt-5.1-codex-mini', 'unverified', NULL, NULL, NULL, NULL,
+ '{"cache_read_input_token_cost":2.5e-08,"input_cost_per_token":2.5e-07,"max_input_tokens":272000,"max_output_tokens":128000,"max_tokens":128000,"output_cost_per_token":2e-06,"provider":"azure"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'azure-openai' AND minor_version = '1.0'), 'azure/gpt-5.1-codex-mini-2025-11-13', 'unverified', NULL, NULL, NULL, NULL,
+ '{"cache_read_input_token_cost":2.5e-08,"cache_read_input_token_cost_priority":4.5e-08,"input_cost_per_token":2.5e-07,"input_cost_per_token_priority":4.5e-07,"max_input_tokens":272000,"max_output_tokens":128000,"max_tokens":128000,"output_cost_per_token":2e-06,"output_cost_per_token_priority":3.6e-06,"provider":"azure"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'azure-openai' AND minor_version = '1.0'), 'azure/gpt-5.2', 'unverified', NULL, NULL, NULL, NULL,
+ '{"cache_read_input_token_cost":1.75e-07,"input_cost_per_token":1.75e-06,"max_input_tokens":272000,"max_output_tokens":128000,"max_tokens":128000,"output_cost_per_token":1.4e-05,"provider":"azure"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'azure-openai' AND minor_version = '1.0'), 'azure/gpt-5.2-2025-12-11', 'unverified', NULL, NULL, NULL, NULL,
+ '{"cache_read_input_token_cost":1.75e-07,"cache_read_input_token_cost_priority":3.5e-07,"input_cost_per_token":1.75e-06,"input_cost_per_token_priority":3.5e-06,"max_input_tokens":272000,"max_output_tokens":128000,"max_tokens":128000,"output_cost_per_token":1.4e-05,"output_cost_per_token_priority":2.8e-05,"provider":"azure"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'azure-openai' AND minor_version = '1.0'), 'azure/gpt-5.2-chat', 'unverified', NULL, NULL, NULL, NULL,
+ '{"cache_read_input_token_cost":1.75e-07,"cache_read_input_token_cost_priority":3.5e-07,"input_cost_per_token":1.75e-06,"input_cost_per_token_priority":3.5e-06,"max_input_tokens":128000,"max_output_tokens":16384,"max_tokens":16384,"output_cost_per_token":1.4e-05,"output_cost_per_token_priority":2.8e-05,"provider":"azure"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'azure-openai' AND minor_version = '1.0'), 'azure/gpt-5.2-chat-2025-12-11', 'unverified', NULL, NULL, NULL, NULL,
+ '{"cache_read_input_token_cost":1.75e-07,"cache_read_input_token_cost_priority":3.5e-07,"input_cost_per_token":1.75e-06,"input_cost_per_token_priority":3.5e-06,"max_input_tokens":128000,"max_output_tokens":16384,"max_tokens":16384,"output_cost_per_token":1.4e-05,"output_cost_per_token_priority":2.8e-05,"provider":"azure"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'azure-openai' AND minor_version = '1.0'), 'azure/gpt-5.2-codex', 'unverified', NULL, NULL, NULL, NULL,
+ '{"cache_read_input_token_cost":1.75e-07,"input_cost_per_token":1.75e-06,"max_input_tokens":272000,"max_output_tokens":128000,"max_tokens":128000,"output_cost_per_token":1.4e-05,"provider":"azure"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'azure-openai' AND minor_version = '1.0'), 'azure/gpt-5.2-pro', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_token":2.1e-05,"max_input_tokens":272000,"max_output_tokens":128000,"max_tokens":128000,"output_cost_per_token":0.000168,"provider":"azure"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'azure-openai' AND minor_version = '1.0'), 'azure/gpt-5.2-pro-2025-12-11', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_token":2.1e-05,"max_input_tokens":272000,"max_output_tokens":128000,"max_tokens":128000,"output_cost_per_token":0.000168,"provider":"azure"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'azure-openai' AND minor_version = '1.0'), 'azure/gpt-5.3-codex', 'unverified', NULL, NULL, NULL, NULL,
+ '{"cache_read_input_token_cost":1.75e-07,"input_cost_per_token":1.75e-06,"max_input_tokens":272000,"max_output_tokens":128000,"max_tokens":128000,"output_cost_per_token":1.4e-05,"provider":"azure"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'azure-openai' AND minor_version = '1.0'), 'azure/gpt-audio-1.5-2026-02-23', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_audio_token":4e-05,"input_cost_per_token":2.5e-06,"max_input_tokens":128000,"max_output_tokens":16384,"max_tokens":16384,"output_cost_per_audio_token":8e-05,"output_cost_per_token":1e-05,"provider":"azure"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'azure-openai' AND minor_version = '1.0'), 'azure/gpt-audio-2025-08-28', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_audio_token":4e-05,"input_cost_per_token":2.5e-06,"max_input_tokens":128000,"max_output_tokens":16384,"max_tokens":16384,"output_cost_per_audio_token":8e-05,"output_cost_per_token":1e-05,"provider":"azure"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'azure-openai' AND minor_version = '1.0'), 'azure/gpt-audio-mini-2025-10-06', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_audio_token":1e-05,"input_cost_per_token":6e-07,"max_input_tokens":128000,"max_output_tokens":16384,"max_tokens":16384,"output_cost_per_audio_token":2e-05,"output_cost_per_token":2.4e-06,"provider":"azure"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'azure-openai' AND minor_version = '1.0'), 'azure/gpt-image-1', 'unverified', NULL, NULL, NULL, NULL,
+ '{"cache_read_input_image_token_cost":2.5e-06,"cache_read_input_token_cost":1.25e-06,"input_cost_per_image_token":1e-05,"input_cost_per_token":5e-06,"output_cost_per_image_token":4e-05,"provider":"azure"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'azure-openai' AND minor_version = '1.0'), 'azure/gpt-image-1-mini', 'unverified', NULL, NULL, NULL, NULL,
+ '{"cache_read_input_image_token_cost":2.5e-07,"cache_read_input_token_cost":2e-07,"input_cost_per_image_token":2.5e-06,"input_cost_per_token":2e-06,"output_cost_per_image_token":8e-06,"provider":"azure"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'azure-openai' AND minor_version = '1.0'), 'azure/gpt-image-1.5', 'unverified', NULL, NULL, NULL, NULL,
+ '{"cache_read_input_image_token_cost":2e-06,"cache_read_input_token_cost":1.25e-06,"input_cost_per_image_token":8e-06,"input_cost_per_token":5e-06,"output_cost_per_image_token":3.2e-05,"provider":"azure"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'azure-openai' AND minor_version = '1.0'), 'azure/gpt-image-1.5-2025-12-16', 'unverified', NULL, NULL, NULL, NULL,
+ '{"cache_read_input_image_token_cost":2e-06,"cache_read_input_token_cost":1.25e-06,"input_cost_per_image_token":8e-06,"input_cost_per_token":5e-06,"output_cost_per_image_token":3.2e-05,"provider":"azure"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'azure-openai' AND minor_version = '1.0'), 'azure/gpt-realtime-1.5-2026-02-23', 'unverified', NULL, NULL, NULL, NULL,
+ '{"cache_creation_input_audio_token_cost":4e-06,"cache_read_input_token_cost":4e-06,"input_cost_per_audio_token":3.2e-05,"input_cost_per_image":5e-06,"input_cost_per_token":4e-06,"max_input_tokens":32000,"max_output_tokens":4096,"max_tokens":4096,"output_cost_per_audio_token":6.4e-05,"output_cost_per_token":1.6e-05,"provider":"azure"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'azure-openai' AND minor_version = '1.0'), 'azure/gpt-realtime-2025-08-28', 'unverified', NULL, NULL, NULL, NULL,
+ '{"cache_creation_input_audio_token_cost":4e-06,"cache_read_input_token_cost":4e-06,"input_cost_per_audio_token":3.2e-05,"input_cost_per_image":5e-06,"input_cost_per_token":4e-06,"max_input_tokens":32000,"max_output_tokens":4096,"max_tokens":4096,"output_cost_per_audio_token":6.4e-05,"output_cost_per_token":1.6e-05,"provider":"azure"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'azure-openai' AND minor_version = '1.0'), 'azure/gpt-realtime-mini-2025-10-06', 'unverified', NULL, NULL, NULL, NULL,
+ '{"cache_creation_input_audio_token_cost":3e-07,"cache_read_input_token_cost":6e-08,"input_cost_per_audio_token":1e-05,"input_cost_per_image":8e-07,"input_cost_per_token":6e-07,"max_input_tokens":32000,"max_output_tokens":4096,"max_tokens":4096,"output_cost_per_audio_token":2e-05,"output_cost_per_token":2.4e-06,"provider":"azure"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'azure-openai' AND minor_version = '1.0'), 'azure/hd/1024-x-1024/dall-e-3', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_pixel":7.629e-08,"output_cost_per_token":0,"provider":"azure"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'azure-openai' AND minor_version = '1.0'), 'azure/hd/1024-x-1792/dall-e-3', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_pixel":6.539e-08,"output_cost_per_token":0,"provider":"azure"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'azure-openai' AND minor_version = '1.0'), 'azure/hd/1792-x-1024/dall-e-3', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_pixel":6.539e-08,"output_cost_per_token":0,"provider":"azure"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'azure-openai' AND minor_version = '1.0'), 'azure/mistral-large-2402', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_token":8e-06,"max_input_tokens":32000,"max_tokens":32000,"output_cost_per_token":2.4e-05,"provider":"azure"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'azure-openai' AND minor_version = '1.0'), 'azure/mistral-large-latest', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_token":8e-06,"max_input_tokens":32000,"max_tokens":32000,"output_cost_per_token":2.4e-05,"provider":"azure"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'azure-openai' AND minor_version = '1.0'), 'azure/o1', 'unverified', NULL, NULL, NULL, NULL,
+ '{"cache_read_input_token_cost":7.5e-06,"input_cost_per_token":1.5e-05,"max_input_tokens":200000,"max_output_tokens":100000,"max_tokens":100000,"output_cost_per_token":6e-05,"provider":"azure"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'azure-openai' AND minor_version = '1.0'), 'azure/o1-2024-12-17', 'unverified', NULL, NULL, NULL, NULL,
+ '{"cache_read_input_token_cost":7.5e-06,"input_cost_per_token":1.5e-05,"max_input_tokens":200000,"max_output_tokens":100000,"max_tokens":100000,"output_cost_per_token":6e-05,"provider":"azure"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'azure-openai' AND minor_version = '1.0'), 'azure/o1-mini', 'unverified', NULL, NULL, NULL, NULL,
+ '{"cache_read_input_token_cost":6.05e-07,"input_cost_per_token":1.21e-06,"max_input_tokens":128000,"max_output_tokens":65536,"max_tokens":65536,"output_cost_per_token":4.84e-06,"provider":"azure"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'azure-openai' AND minor_version = '1.0'), 'azure/o1-mini-2024-09-12', 'unverified', NULL, NULL, NULL, NULL,
+ '{"cache_read_input_token_cost":5.5e-07,"input_cost_per_token":1.1e-06,"max_input_tokens":128000,"max_output_tokens":65536,"max_tokens":65536,"output_cost_per_token":4.4e-06,"provider":"azure"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'azure-openai' AND minor_version = '1.0'), 'azure/o1-preview', 'unverified', NULL, NULL, NULL, NULL,
+ '{"cache_read_input_token_cost":7.5e-06,"input_cost_per_token":1.5e-05,"max_input_tokens":128000,"max_output_tokens":32768,"max_tokens":32768,"output_cost_per_token":6e-05,"provider":"azure"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'azure-openai' AND minor_version = '1.0'), 'azure/o1-preview-2024-09-12', 'unverified', NULL, NULL, NULL, NULL,
+ '{"cache_read_input_token_cost":7.5e-06,"input_cost_per_token":1.5e-05,"max_input_tokens":128000,"max_output_tokens":32768,"max_tokens":32768,"output_cost_per_token":6e-05,"provider":"azure"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'azure-openai' AND minor_version = '1.0'), 'azure/o3', 'unverified', NULL, NULL, NULL, NULL,
+ '{"cache_read_input_token_cost":5e-07,"input_cost_per_token":2e-06,"max_input_tokens":200000,"max_output_tokens":100000,"max_tokens":100000,"output_cost_per_token":8e-06,"provider":"azure"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'azure-openai' AND minor_version = '1.0'), 'azure/o3-2025-04-16', 'unverified', NULL, NULL, NULL, NULL,
+ '{"cache_read_input_token_cost":5e-07,"input_cost_per_token":2e-06,"max_input_tokens":200000,"max_output_tokens":100000,"max_tokens":100000,"output_cost_per_token":8e-06,"provider":"azure"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'azure-openai' AND minor_version = '1.0'), 'azure/o3-deep-research', 'unverified', NULL, NULL, NULL, NULL,
+ '{"cache_read_input_token_cost":2.5e-06,"input_cost_per_token":1e-05,"max_input_tokens":200000,"max_output_tokens":100000,"max_tokens":100000,"output_cost_per_token":4e-05,"provider":"azure"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'azure-openai' AND minor_version = '1.0'), 'azure/o3-mini', 'unverified', NULL, NULL, NULL, NULL,
+ '{"cache_read_input_token_cost":5.5e-07,"input_cost_per_token":1.1e-06,"max_input_tokens":200000,"max_output_tokens":100000,"max_tokens":100000,"output_cost_per_token":4.4e-06,"provider":"azure"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'azure-openai' AND minor_version = '1.0'), 'azure/o3-mini-2025-01-31', 'unverified', NULL, NULL, NULL, NULL,
+ '{"cache_read_input_token_cost":5.5e-07,"input_cost_per_token":1.1e-06,"max_input_tokens":200000,"max_output_tokens":100000,"max_tokens":100000,"output_cost_per_token":4.4e-06,"provider":"azure"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'azure-openai' AND minor_version = '1.0'), 'azure/o3-pro', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_token":2e-05,"input_cost_per_token_batches":1e-05,"max_input_tokens":200000,"max_output_tokens":100000,"max_tokens":100000,"output_cost_per_token":8e-05,"output_cost_per_token_batches":4e-05,"provider":"azure"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'azure-openai' AND minor_version = '1.0'), 'azure/o3-pro-2025-06-10', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_token":2e-05,"input_cost_per_token_batches":1e-05,"max_input_tokens":200000,"max_output_tokens":100000,"max_tokens":100000,"output_cost_per_token":8e-05,"output_cost_per_token_batches":4e-05,"provider":"azure"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'azure-openai' AND minor_version = '1.0'), 'azure/o4-mini', 'unverified', NULL, NULL, NULL, NULL,
+ '{"cache_read_input_token_cost":2.75e-07,"input_cost_per_token":1.1e-06,"max_input_tokens":200000,"max_output_tokens":100000,"max_tokens":100000,"output_cost_per_token":4.4e-06,"provider":"azure"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'azure-openai' AND minor_version = '1.0'), 'azure/o4-mini-2025-04-16', 'unverified', NULL, NULL, NULL, NULL,
+ '{"cache_read_input_token_cost":2.75e-07,"input_cost_per_token":1.1e-06,"max_input_tokens":200000,"max_output_tokens":100000,"max_tokens":100000,"output_cost_per_token":4.4e-06,"provider":"azure"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'azure-openai' AND minor_version = '1.0'), 'azure/standard/1024-x-1024/dall-e-2', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_pixel":0,"output_cost_per_token":0,"provider":"azure"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'azure-openai' AND minor_version = '1.0'), 'azure/standard/1024-x-1024/dall-e-3', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_pixel":3.81469e-08,"output_cost_per_token":0,"provider":"azure"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'azure-openai' AND minor_version = '1.0'), 'azure/standard/1024-x-1792/dall-e-3', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_pixel":4.359e-08,"output_cost_per_token":0,"provider":"azure"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'azure-openai' AND minor_version = '1.0'), 'azure/standard/1792-x-1024/dall-e-3', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_pixel":4.359e-08,"output_cost_per_token":0,"provider":"azure"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'azure-openai' AND minor_version = '1.0'), 'azure/text-embedding-3-large', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_token":1.3e-07,"max_input_tokens":8191,"max_tokens":8191,"output_cost_per_token":0,"provider":"azure"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'azure-openai' AND minor_version = '1.0'), 'azure/text-embedding-3-small', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_token":2e-08,"max_input_tokens":8191,"max_tokens":8191,"output_cost_per_token":0,"provider":"azure"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'azure-openai' AND minor_version = '1.0'), 'azure/text-embedding-ada-002', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_token":1e-07,"max_input_tokens":8191,"max_tokens":8191,"output_cost_per_token":0,"provider":"azure"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'azure-openai' AND minor_version = '1.0'), 'azure/us/gpt-4.1-2025-04-14', 'unverified', NULL, NULL, NULL, NULL,
+ '{"cache_read_input_token_cost":5.5e-07,"input_cost_per_token":2.2e-06,"input_cost_per_token_batches":1.1e-06,"max_input_tokens":1047576,"max_output_tokens":32768,"max_tokens":32768,"output_cost_per_token":8.8e-06,"output_cost_per_token_batches":4.4e-06,"provider":"azure"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'azure-openai' AND minor_version = '1.0'), 'azure/us/gpt-4.1-mini-2025-04-14', 'unverified', NULL, NULL, NULL, NULL,
+ '{"cache_read_input_token_cost":1.1e-07,"input_cost_per_token":4.4e-07,"input_cost_per_token_batches":2.2e-07,"max_input_tokens":1047576,"max_output_tokens":32768,"max_tokens":32768,"output_cost_per_token":1.76e-06,"output_cost_per_token_batches":8.8e-07,"provider":"azure"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'azure-openai' AND minor_version = '1.0'), 'azure/us/gpt-4.1-nano-2025-04-14', 'unverified', NULL, NULL, NULL, NULL,
+ '{"cache_read_input_token_cost":2.5e-08,"input_cost_per_token":1.1e-07,"input_cost_per_token_batches":6e-08,"max_input_tokens":1047576,"max_output_tokens":32768,"max_tokens":32768,"output_cost_per_token":4.4e-07,"output_cost_per_token_batches":2.2e-07,"provider":"azure"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'azure-openai' AND minor_version = '1.0'), 'azure/us/gpt-4o-2024-08-06', 'unverified', NULL, NULL, NULL, NULL,
+ '{"cache_read_input_token_cost":1.375e-06,"input_cost_per_token":2.75e-06,"max_input_tokens":128000,"max_output_tokens":16384,"max_tokens":16384,"output_cost_per_token":1.1e-05,"provider":"azure"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'azure-openai' AND minor_version = '1.0'), 'azure/us/gpt-4o-2024-11-20', 'unverified', NULL, NULL, NULL, NULL,
+ '{"cache_creation_input_token_cost":1.38e-06,"input_cost_per_token":2.75e-06,"max_input_tokens":128000,"max_output_tokens":16384,"max_tokens":16384,"output_cost_per_token":1.1e-05,"provider":"azure"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'azure-openai' AND minor_version = '1.0'), 'azure/us/gpt-4o-mini-2024-07-18', 'unverified', NULL, NULL, NULL, NULL,
+ '{"cache_read_input_token_cost":8.3e-08,"input_cost_per_token":1.65e-07,"max_input_tokens":128000,"max_output_tokens":16384,"max_tokens":16384,"output_cost_per_token":6.6e-07,"provider":"azure"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'azure-openai' AND minor_version = '1.0'), 'azure/us/gpt-4o-mini-realtime-preview-2024-12-17', 'unverified', NULL, NULL, NULL, NULL,
+ '{"cache_creation_input_audio_token_cost":3.3e-07,"cache_read_input_token_cost":3.3e-07,"input_cost_per_audio_token":1.1e-05,"input_cost_per_token":6.6e-07,"max_input_tokens":128000,"max_output_tokens":4096,"max_tokens":4096,"output_cost_per_audio_token":2.2e-05,"output_cost_per_token":2.64e-06,"provider":"azure"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'azure-openai' AND minor_version = '1.0'), 'azure/us/gpt-4o-realtime-preview-2024-10-01', 'unverified', NULL, NULL, NULL, NULL,
+ '{"cache_creation_input_audio_token_cost":2.2e-05,"cache_read_input_token_cost":2.75e-06,"input_cost_per_audio_token":0.00011,"input_cost_per_token":5.5e-06,"max_input_tokens":128000,"max_output_tokens":4096,"max_tokens":4096,"output_cost_per_audio_token":0.00022,"output_cost_per_token":2.2e-05,"provider":"azure"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'azure-openai' AND minor_version = '1.0'), 'azure/us/gpt-4o-realtime-preview-2024-12-17', 'unverified', NULL, NULL, NULL, NULL,
+ '{"cache_read_input_audio_token_cost":2.5e-06,"cache_read_input_token_cost":2.75e-06,"input_cost_per_audio_token":4.4e-05,"input_cost_per_token":5.5e-06,"max_input_tokens":128000,"max_output_tokens":4096,"max_tokens":4096,"output_cost_per_audio_token":8e-05,"output_cost_per_token":2.2e-05,"provider":"azure"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'azure-openai' AND minor_version = '1.0'), 'azure/us/gpt-5-2025-08-07', 'unverified', NULL, NULL, NULL, NULL,
+ '{"cache_read_input_token_cost":1.375e-07,"input_cost_per_token":1.375e-06,"max_input_tokens":272000,"max_output_tokens":128000,"max_tokens":128000,"output_cost_per_token":1.1e-05,"provider":"azure"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'azure-openai' AND minor_version = '1.0'), 'azure/us/gpt-5-mini-2025-08-07', 'unverified', NULL, NULL, NULL, NULL,
+ '{"cache_read_input_token_cost":2.75e-08,"input_cost_per_token":2.75e-07,"max_input_tokens":272000,"max_output_tokens":128000,"max_tokens":128000,"output_cost_per_token":2.2e-06,"provider":"azure"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'azure-openai' AND minor_version = '1.0'), 'azure/us/gpt-5-nano-2025-08-07', 'unverified', NULL, NULL, NULL, NULL,
+ '{"cache_read_input_token_cost":5.5e-09,"input_cost_per_token":5.5e-08,"max_input_tokens":272000,"max_output_tokens":128000,"max_tokens":128000,"output_cost_per_token":4.4e-07,"provider":"azure"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'azure-openai' AND minor_version = '1.0'), 'azure/us/gpt-5.1', 'unverified', NULL, NULL, NULL, NULL,
+ '{"cache_read_input_token_cost":1.4e-07,"input_cost_per_token":1.38e-06,"max_input_tokens":272000,"max_output_tokens":128000,"max_tokens":128000,"output_cost_per_token":1.1e-05,"provider":"azure"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'azure-openai' AND minor_version = '1.0'), 'azure/us/gpt-5.1-chat', 'unverified', NULL, NULL, NULL, NULL,
+ '{"cache_read_input_token_cost":1.4e-07,"input_cost_per_token":1.38e-06,"max_input_tokens":128000,"max_output_tokens":128000,"max_tokens":128000,"output_cost_per_token":1.1e-05,"provider":"azure"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'azure-openai' AND minor_version = '1.0'), 'azure/us/gpt-5.1-codex', 'unverified', NULL, NULL, NULL, NULL,
+ '{"cache_read_input_token_cost":1.4e-07,"input_cost_per_token":1.38e-06,"max_input_tokens":272000,"max_output_tokens":128000,"max_tokens":128000,"output_cost_per_token":1.1e-05,"provider":"azure"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'azure-openai' AND minor_version = '1.0'), 'azure/us/gpt-5.1-codex-mini', 'unverified', NULL, NULL, NULL, NULL,
+ '{"cache_read_input_token_cost":2.8e-08,"input_cost_per_token":2.75e-07,"max_input_tokens":272000,"max_output_tokens":128000,"max_tokens":128000,"output_cost_per_token":2.2e-06,"provider":"azure"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'azure-openai' AND minor_version = '1.0'), 'azure/us/o1-2024-12-17', 'unverified', NULL, NULL, NULL, NULL,
+ '{"cache_read_input_token_cost":8.25e-06,"input_cost_per_token":1.65e-05,"max_input_tokens":200000,"max_output_tokens":100000,"max_tokens":100000,"output_cost_per_token":6.6e-05,"provider":"azure"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'azure-openai' AND minor_version = '1.0'), 'azure/us/o1-mini-2024-09-12', 'unverified', NULL, NULL, NULL, NULL,
+ '{"cache_read_input_token_cost":6.05e-07,"input_cost_per_token":1.21e-06,"input_cost_per_token_batches":6.05e-07,"max_input_tokens":128000,"max_output_tokens":65536,"max_tokens":65536,"output_cost_per_token":4.84e-06,"output_cost_per_token_batches":2.42e-06,"provider":"azure"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'azure-openai' AND minor_version = '1.0'), 'azure/us/o1-preview-2024-09-12', 'unverified', NULL, NULL, NULL, NULL,
+ '{"cache_read_input_token_cost":8.25e-06,"input_cost_per_token":1.65e-05,"max_input_tokens":128000,"max_output_tokens":32768,"max_tokens":32768,"output_cost_per_token":6.6e-05,"provider":"azure"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'azure-openai' AND minor_version = '1.0'), 'azure/us/o3-2025-04-16', 'unverified', NULL, NULL, NULL, NULL,
+ '{"cache_read_input_token_cost":5.5e-07,"input_cost_per_token":2.2e-06,"max_input_tokens":200000,"max_output_tokens":100000,"max_tokens":100000,"output_cost_per_token":8.8e-06,"provider":"azure"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'azure-openai' AND minor_version = '1.0'), 'azure/us/o3-mini-2025-01-31', 'unverified', NULL, NULL, NULL, NULL,
+ '{"cache_read_input_token_cost":6.05e-07,"input_cost_per_token":1.21e-06,"input_cost_per_token_batches":6.05e-07,"max_input_tokens":200000,"max_output_tokens":100000,"max_tokens":100000,"output_cost_per_token":4.84e-06,"output_cost_per_token_batches":2.42e-06,"provider":"azure"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'azure-openai' AND minor_version = '1.0'), 'azure/us/o4-mini-2025-04-16', 'unverified', NULL, NULL, NULL, NULL,
+ '{"cache_read_input_token_cost":3.1e-07,"input_cost_per_token":1.21e-06,"max_input_tokens":200000,"max_output_tokens":100000,"max_tokens":100000,"output_cost_per_token":4.84e-06,"provider":"azure"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'azure-openai' AND minor_version = '1.0'), 'computer-use-preview', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_token":3e-06,"max_input_tokens":8192,"max_output_tokens":1024,"max_tokens":1024,"output_cost_per_token":1.2e-05,"provider":"azure"}');
+
+-- Azure AI Foundry 1.0 models
+INSERT INTO provider_models (
+    provider_minor_version_id, model_name, status, source, checked_on, deprecation_date, successor, pricing
+) VALUES
+((SELECT id FROM provider_minor_version WHERE provider_name = 'azureai-foundry' AND minor_version = '1.0'), 'azure_ai/Cohere-embed-v3-english', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_token":1e-07,"max_input_tokens":512,"max_tokens":512,"output_cost_per_token":0,"provider":"azure_ai"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'azureai-foundry' AND minor_version = '1.0'), 'azure_ai/Cohere-embed-v3-multilingual', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_token":1e-07,"max_input_tokens":512,"max_tokens":512,"output_cost_per_token":0,"provider":"azure_ai"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'azureai-foundry' AND minor_version = '1.0'), 'azure_ai/Llama-3.2-11B-Vision-Instruct', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_token":3.7e-07,"max_input_tokens":128000,"max_output_tokens":2048,"max_tokens":2048,"output_cost_per_token":3.7e-07,"provider":"azure_ai"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'azureai-foundry' AND minor_version = '1.0'), 'azure_ai/Llama-3.2-90B-Vision-Instruct', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_token":2.04e-06,"max_input_tokens":128000,"max_output_tokens":2048,"max_tokens":2048,"output_cost_per_token":2.04e-06,"provider":"azure_ai"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'azureai-foundry' AND minor_version = '1.0'), 'azure_ai/Llama-3.3-70B-Instruct', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_token":7.1e-07,"max_input_tokens":128000,"max_output_tokens":2048,"max_tokens":2048,"output_cost_per_token":7.1e-07,"provider":"azure_ai"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'azureai-foundry' AND minor_version = '1.0'), 'azure_ai/Llama-4-Maverick-17B-128E-Instruct-FP8', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_token":1.41e-06,"max_input_tokens":1000000,"max_output_tokens":16384,"max_tokens":16384,"output_cost_per_token":3.5e-07,"provider":"azure_ai"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'azureai-foundry' AND minor_version = '1.0'), 'azure_ai/Llama-4-Scout-17B-16E-Instruct', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_token":2e-07,"max_input_tokens":10000000,"max_output_tokens":16384,"max_tokens":16384,"output_cost_per_token":7.8e-07,"provider":"azure_ai"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'azureai-foundry' AND minor_version = '1.0'), 'azure_ai/MAI-DS-R1', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_token":1.35e-06,"max_input_tokens":128000,"max_output_tokens":8192,"max_tokens":8192,"output_cost_per_token":5.4e-06,"provider":"azure_ai"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'azureai-foundry' AND minor_version = '1.0'), 'azure_ai/Meta-Llama-3-70B-Instruct', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_token":1.1e-06,"max_input_tokens":8192,"max_output_tokens":2048,"max_tokens":2048,"output_cost_per_token":3.7e-07,"provider":"azure_ai"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'azureai-foundry' AND minor_version = '1.0'), 'azure_ai/Meta-Llama-3.1-405B-Instruct', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_token":5.33e-06,"max_input_tokens":128000,"max_output_tokens":2048,"max_tokens":2048,"output_cost_per_token":1.6e-05,"provider":"azure_ai"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'azureai-foundry' AND minor_version = '1.0'), 'azure_ai/Meta-Llama-3.1-70B-Instruct', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_token":2.68e-06,"max_input_tokens":128000,"max_output_tokens":2048,"max_tokens":2048,"output_cost_per_token":3.54e-06,"provider":"azure_ai"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'azureai-foundry' AND minor_version = '1.0'), 'azure_ai/Meta-Llama-3.1-8B-Instruct', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_token":3e-07,"max_input_tokens":128000,"max_output_tokens":2048,"max_tokens":2048,"output_cost_per_token":6.1e-07,"provider":"azure_ai"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'azureai-foundry' AND minor_version = '1.0'), 'azure_ai/Phi-3-medium-128k-instruct', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_token":1.7e-07,"max_input_tokens":128000,"max_output_tokens":4096,"max_tokens":4096,"output_cost_per_token":6.8e-07,"provider":"azure_ai"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'azureai-foundry' AND minor_version = '1.0'), 'azure_ai/Phi-3-medium-4k-instruct', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_token":1.7e-07,"max_input_tokens":4096,"max_output_tokens":4096,"max_tokens":4096,"output_cost_per_token":6.8e-07,"provider":"azure_ai"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'azureai-foundry' AND minor_version = '1.0'), 'azure_ai/Phi-3-mini-128k-instruct', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_token":1.3e-07,"max_input_tokens":128000,"max_output_tokens":4096,"max_tokens":4096,"output_cost_per_token":5.2e-07,"provider":"azure_ai"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'azureai-foundry' AND minor_version = '1.0'), 'azure_ai/Phi-3-mini-4k-instruct', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_token":1.3e-07,"max_input_tokens":4096,"max_output_tokens":4096,"max_tokens":4096,"output_cost_per_token":5.2e-07,"provider":"azure_ai"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'azureai-foundry' AND minor_version = '1.0'), 'azure_ai/Phi-3-small-128k-instruct', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_token":1.5e-07,"max_input_tokens":128000,"max_output_tokens":4096,"max_tokens":4096,"output_cost_per_token":6e-07,"provider":"azure_ai"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'azureai-foundry' AND minor_version = '1.0'), 'azure_ai/Phi-3-small-8k-instruct', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_token":1.5e-07,"max_input_tokens":8192,"max_output_tokens":4096,"max_tokens":4096,"output_cost_per_token":6e-07,"provider":"azure_ai"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'azureai-foundry' AND minor_version = '1.0'), 'azure_ai/Phi-3.5-MoE-instruct', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_token":1.6e-07,"max_input_tokens":128000,"max_output_tokens":4096,"max_tokens":4096,"output_cost_per_token":6.4e-07,"provider":"azure_ai"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'azureai-foundry' AND minor_version = '1.0'), 'azure_ai/Phi-3.5-mini-instruct', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_token":1.3e-07,"max_input_tokens":128000,"max_output_tokens":4096,"max_tokens":4096,"output_cost_per_token":5.2e-07,"provider":"azure_ai"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'azureai-foundry' AND minor_version = '1.0'), 'azure_ai/Phi-3.5-vision-instruct', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_token":1.3e-07,"max_input_tokens":128000,"max_output_tokens":4096,"max_tokens":4096,"output_cost_per_token":5.2e-07,"provider":"azure_ai"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'azureai-foundry' AND minor_version = '1.0'), 'azure_ai/Phi-4', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_token":1.25e-07,"max_input_tokens":16384,"max_output_tokens":16384,"max_tokens":16384,"output_cost_per_token":5e-07,"provider":"azure_ai"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'azureai-foundry' AND minor_version = '1.0'), 'azure_ai/Phi-4-mini-instruct', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_token":7.5e-08,"max_input_tokens":131072,"max_output_tokens":4096,"max_tokens":4096,"output_cost_per_token":3e-07,"provider":"azure_ai"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'azureai-foundry' AND minor_version = '1.0'), 'azure_ai/Phi-4-mini-reasoning', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_token":8e-08,"max_input_tokens":131072,"max_output_tokens":4096,"max_tokens":4096,"output_cost_per_token":3.2e-07,"provider":"azure_ai"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'azureai-foundry' AND minor_version = '1.0'), 'azure_ai/Phi-4-multimodal-instruct', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_audio_token":4e-06,"input_cost_per_token":8e-08,"max_input_tokens":131072,"max_output_tokens":4096,"max_tokens":4096,"output_cost_per_token":3.2e-07,"provider":"azure_ai"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'azureai-foundry' AND minor_version = '1.0'), 'azure_ai/Phi-4-reasoning', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_token":1.25e-07,"max_input_tokens":32768,"max_output_tokens":4096,"max_tokens":4096,"output_cost_per_token":5e-07,"provider":"azure_ai"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'azureai-foundry' AND minor_version = '1.0'), 'azure_ai/claude-haiku-4-5', 'unverified', NULL, NULL, NULL, NULL,
+ '{"cache_creation_input_token_cost":1.25e-06,"cache_creation_input_token_cost_above_1hr":2e-06,"cache_read_input_token_cost":1e-07,"input_cost_per_token":1e-06,"max_input_tokens":200000,"max_output_tokens":64000,"max_tokens":64000,"output_cost_per_token":5e-06,"provider":"azure_ai"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'azureai-foundry' AND minor_version = '1.0'), 'azure_ai/claude-opus-4-1', 'unverified', NULL, NULL, NULL, NULL,
+ '{"cache_creation_input_token_cost":1.875e-05,"cache_creation_input_token_cost_above_1hr":3e-05,"cache_read_input_token_cost":1.5e-06,"input_cost_per_token":1.5e-05,"max_input_tokens":200000,"max_output_tokens":32000,"max_tokens":32000,"output_cost_per_token":7.5e-05,"provider":"azure_ai"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'azureai-foundry' AND minor_version = '1.0'), 'azure_ai/claude-opus-4-5', 'unverified', NULL, NULL, NULL, NULL,
+ '{"cache_creation_input_token_cost":6.25e-06,"cache_creation_input_token_cost_above_1hr":1e-05,"cache_read_input_token_cost":5e-07,"input_cost_per_token":5e-06,"max_input_tokens":200000,"max_output_tokens":64000,"max_tokens":64000,"output_cost_per_token":2.5e-05,"provider":"azure_ai"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'azureai-foundry' AND minor_version = '1.0'), 'azure_ai/claude-opus-4-6', 'unverified', NULL, NULL, NULL, NULL,
+ '{"cache_creation_input_token_cost":6.25e-06,"cache_creation_input_token_cost_above_1hr":1e-05,"cache_read_input_token_cost":5e-07,"input_cost_per_token":5e-06,"max_input_tokens":200000,"max_output_tokens":128000,"max_tokens":128000,"output_cost_per_token":2.5e-05,"provider":"azure_ai","search_context_cost_per_query":{"search_context_size_high":0.01,"search_context_size_low":0.01,"search_context_size_medium":0.01}}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'azureai-foundry' AND minor_version = '1.0'), 'azure_ai/claude-sonnet-4-5', 'unverified', NULL, NULL, NULL, NULL,
+ '{"cache_creation_input_token_cost":3.75e-06,"cache_creation_input_token_cost_above_1hr":6e-06,"cache_read_input_token_cost":3e-07,"input_cost_per_token":3e-06,"max_input_tokens":200000,"max_output_tokens":64000,"max_tokens":64000,"output_cost_per_token":1.5e-05,"provider":"azure_ai"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'azureai-foundry' AND minor_version = '1.0'), 'azure_ai/claude-sonnet-4-6', 'unverified', NULL, NULL, NULL, NULL,
+ '{"cache_creation_input_token_cost":3.75e-06,"cache_creation_input_token_cost_above_1hr":6e-06,"cache_read_input_token_cost":3e-07,"input_cost_per_token":3e-06,"max_input_tokens":200000,"max_output_tokens":64000,"max_tokens":64000,"output_cost_per_token":1.5e-05,"provider":"azure_ai"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'azureai-foundry' AND minor_version = '1.0'), 'azure_ai/cohere-rerank-v3-english', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_query":0.002,"input_cost_per_token":0,"max_input_tokens":4096,"max_output_tokens":4096,"max_tokens":4096,"output_cost_per_token":0,"provider":"azure_ai"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'azureai-foundry' AND minor_version = '1.0'), 'azure_ai/cohere-rerank-v3-multilingual', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_query":0.002,"input_cost_per_token":0,"max_input_tokens":4096,"max_output_tokens":4096,"max_tokens":4096,"output_cost_per_token":0,"provider":"azure_ai"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'azureai-foundry' AND minor_version = '1.0'), 'azure_ai/cohere-rerank-v3.5', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_query":0.002,"input_cost_per_token":0,"max_input_tokens":4096,"max_output_tokens":4096,"max_tokens":4096,"output_cost_per_token":0,"provider":"azure_ai"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'azureai-foundry' AND minor_version = '1.0'), 'azure_ai/cohere-rerank-v4.0-fast', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_query":0.002,"input_cost_per_token":0,"max_input_tokens":32768,"max_output_tokens":32768,"max_tokens":32768,"output_cost_per_token":0,"provider":"azure_ai"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'azureai-foundry' AND minor_version = '1.0'), 'azure_ai/cohere-rerank-v4.0-pro', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_query":0.0025,"input_cost_per_token":0,"max_input_tokens":32768,"max_output_tokens":32768,"max_tokens":32768,"output_cost_per_token":0,"provider":"azure_ai"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'azureai-foundry' AND minor_version = '1.0'), 'azure_ai/deepseek-r1', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_token":1.35e-06,"max_input_tokens":128000,"max_output_tokens":8192,"max_tokens":8192,"output_cost_per_token":5.4e-06,"provider":"azure_ai"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'azureai-foundry' AND minor_version = '1.0'), 'azure_ai/deepseek-v3', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_token":1.14e-06,"max_input_tokens":128000,"max_output_tokens":8192,"max_tokens":8192,"output_cost_per_token":4.56e-06,"provider":"azure_ai"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'azureai-foundry' AND minor_version = '1.0'), 'azure_ai/deepseek-v3-0324', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_token":1.14e-06,"max_input_tokens":128000,"max_output_tokens":8192,"max_tokens":8192,"output_cost_per_token":4.56e-06,"provider":"azure_ai"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'azureai-foundry' AND minor_version = '1.0'), 'azure_ai/deepseek-v3.2', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_token":5.8e-07,"max_input_tokens":163840,"max_output_tokens":163840,"max_tokens":163840,"output_cost_per_token":1.68e-06,"provider":"azure_ai"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'azureai-foundry' AND minor_version = '1.0'), 'azure_ai/deepseek-v3.2-speciale', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_token":5.8e-07,"max_input_tokens":163840,"max_output_tokens":163840,"max_tokens":163840,"output_cost_per_token":1.68e-06,"provider":"azure_ai"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'azureai-foundry' AND minor_version = '1.0'), 'azure_ai/embed-v-4-0', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_token":1.2e-07,"max_input_tokens":128000,"max_tokens":128000,"output_cost_per_token":0,"provider":"azure_ai"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'azureai-foundry' AND minor_version = '1.0'), 'azure_ai/global/grok-3', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_token":3e-06,"max_input_tokens":131072,"max_output_tokens":131072,"max_tokens":131072,"output_cost_per_token":1.5e-05,"provider":"azure_ai"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'azureai-foundry' AND minor_version = '1.0'), 'azure_ai/global/grok-3-mini', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_token":2.5e-07,"max_input_tokens":131072,"max_output_tokens":131072,"max_tokens":131072,"output_cost_per_token":1.27e-06,"provider":"azure_ai"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'azureai-foundry' AND minor_version = '1.0'), 'azure_ai/gpt-oss-120b', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_token":1.5e-07,"max_input_tokens":131072,"max_output_tokens":131072,"max_tokens":131072,"output_cost_per_token":6e-07,"provider":"azure_ai"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'azureai-foundry' AND minor_version = '1.0'), 'azure_ai/grok-3', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_token":3e-06,"max_input_tokens":131072,"max_output_tokens":131072,"max_tokens":131072,"output_cost_per_token":1.5e-05,"provider":"azure_ai"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'azureai-foundry' AND minor_version = '1.0'), 'azure_ai/grok-3-mini', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_token":2.5e-07,"max_input_tokens":131072,"max_output_tokens":131072,"max_tokens":131072,"output_cost_per_token":1.27e-06,"provider":"azure_ai"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'azureai-foundry' AND minor_version = '1.0'), 'azure_ai/grok-4', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_token":3e-06,"max_input_tokens":131072,"max_output_tokens":131072,"max_tokens":131072,"output_cost_per_token":1.5e-05,"provider":"azure_ai"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'azureai-foundry' AND minor_version = '1.0'), 'azure_ai/grok-4-fast-non-reasoning', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_token":2e-07,"max_input_tokens":131072,"max_output_tokens":131072,"max_tokens":131072,"output_cost_per_token":5e-07,"provider":"azure_ai"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'azureai-foundry' AND minor_version = '1.0'), 'azure_ai/grok-4-fast-reasoning', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_token":2e-07,"max_input_tokens":131072,"max_output_tokens":131072,"max_tokens":131072,"output_cost_per_token":5e-07,"provider":"azure_ai"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'azureai-foundry' AND minor_version = '1.0'), 'azure_ai/grok-code-fast-1', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_token":2e-07,"max_input_tokens":131072,"max_output_tokens":131072,"max_tokens":131072,"output_cost_per_token":1.5e-06,"provider":"azure_ai"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'azureai-foundry' AND minor_version = '1.0'), 'azure_ai/jais-30b-chat', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_token":0.0032,"max_input_tokens":8192,"max_output_tokens":8192,"max_tokens":8192,"output_cost_per_token":0.00971,"provider":"azure_ai"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'azureai-foundry' AND minor_version = '1.0'), 'azure_ai/jamba-instruct', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_token":5e-07,"max_input_tokens":70000,"max_output_tokens":4096,"max_tokens":4096,"output_cost_per_token":7e-07,"provider":"azure_ai"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'azureai-foundry' AND minor_version = '1.0'), 'azure_ai/kimi-k2.5', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_token":6e-07,"max_input_tokens":262144,"max_output_tokens":262144,"max_tokens":262144,"output_cost_per_token":3e-06,"provider":"azure_ai"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'azureai-foundry' AND minor_version = '1.0'), 'azure_ai/ministral-3b', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_token":4e-08,"max_input_tokens":128000,"max_output_tokens":4096,"max_tokens":4096,"output_cost_per_token":4e-08,"provider":"azure_ai"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'azureai-foundry' AND minor_version = '1.0'), 'azure_ai/mistral-large', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_token":4e-06,"max_input_tokens":32000,"max_output_tokens":8191,"max_tokens":8191,"output_cost_per_token":1.2e-05,"provider":"azure_ai"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'azureai-foundry' AND minor_version = '1.0'), 'azure_ai/mistral-large-2407', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_token":2e-06,"max_input_tokens":128000,"max_output_tokens":4096,"max_tokens":4096,"output_cost_per_token":6e-06,"provider":"azure_ai"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'azureai-foundry' AND minor_version = '1.0'), 'azure_ai/mistral-large-3', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_token":5e-07,"max_input_tokens":256000,"max_output_tokens":8191,"max_tokens":8191,"output_cost_per_token":1.5e-06,"provider":"azure_ai"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'azureai-foundry' AND minor_version = '1.0'), 'azure_ai/mistral-large-latest', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_token":2e-06,"max_input_tokens":128000,"max_output_tokens":4096,"max_tokens":4096,"output_cost_per_token":6e-06,"provider":"azure_ai"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'azureai-foundry' AND minor_version = '1.0'), 'azure_ai/mistral-medium-2505', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_token":4e-07,"max_input_tokens":131072,"max_output_tokens":8191,"max_tokens":8191,"output_cost_per_token":2e-06,"provider":"azure_ai"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'azureai-foundry' AND minor_version = '1.0'), 'azure_ai/mistral-nemo', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_token":1.5e-07,"max_input_tokens":131072,"max_output_tokens":4096,"max_tokens":4096,"output_cost_per_token":1.5e-07,"provider":"azure_ai"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'azureai-foundry' AND minor_version = '1.0'), 'azure_ai/mistral-small', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_token":1e-06,"max_input_tokens":32000,"max_output_tokens":8191,"max_tokens":8191,"output_cost_per_token":3e-06,"provider":"azure_ai"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'azureai-foundry' AND minor_version = '1.0'), 'azure_ai/mistral-small-2503', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_token":1e-07,"max_input_tokens":128000,"max_output_tokens":128000,"max_tokens":128000,"output_cost_per_token":3e-07,"provider":"azure_ai"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'azureai-foundry' AND minor_version = '1.0'), 'azure_ai/model_router', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_token":1.4e-07,"output_cost_per_token":0,"provider":"azure_ai"}');
+
+-- Gemini 1.0 models
+INSERT INTO provider_models (
+    provider_minor_version_id, model_name, status, source, checked_on, deprecation_date, successor, pricing
+) VALUES
+((SELECT id FROM provider_minor_version WHERE provider_name = 'gemini' AND minor_version = '1.0'), 'chat-bison', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_character":2.5e-07,"input_cost_per_token":1.25e-07,"max_input_tokens":8192,"max_output_tokens":4096,"max_tokens":4096,"output_cost_per_character":5e-07,"output_cost_per_token":1.25e-07,"provider":"vertex_ai-chat-models"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'gemini' AND minor_version = '1.0'), 'chat-bison-32k', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_character":2.5e-07,"input_cost_per_token":1.25e-07,"max_input_tokens":32000,"max_output_tokens":8192,"max_tokens":8192,"output_cost_per_character":5e-07,"output_cost_per_token":1.25e-07,"provider":"vertex_ai-chat-models"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'gemini' AND minor_version = '1.0'), 'chat-bison-32k@002', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_character":2.5e-07,"input_cost_per_token":1.25e-07,"max_input_tokens":32000,"max_output_tokens":8192,"max_tokens":8192,"output_cost_per_character":5e-07,"output_cost_per_token":1.25e-07,"provider":"vertex_ai-chat-models"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'gemini' AND minor_version = '1.0'), 'chat-bison@001', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_character":2.5e-07,"input_cost_per_token":1.25e-07,"max_input_tokens":8192,"max_output_tokens":4096,"max_tokens":4096,"output_cost_per_character":5e-07,"output_cost_per_token":1.25e-07,"provider":"vertex_ai-chat-models"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'gemini' AND minor_version = '1.0'), 'chat-bison@002', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_character":2.5e-07,"input_cost_per_token":1.25e-07,"max_input_tokens":8192,"max_output_tokens":4096,"max_tokens":4096,"output_cost_per_character":5e-07,"output_cost_per_token":1.25e-07,"provider":"vertex_ai-chat-models"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'gemini' AND minor_version = '1.0'), 'codechat-bison', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_character":2.5e-07,"input_cost_per_token":1.25e-07,"max_input_tokens":6144,"max_output_tokens":1024,"max_tokens":1024,"output_cost_per_character":5e-07,"output_cost_per_token":1.25e-07,"provider":"vertex_ai-code-chat-models"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'gemini' AND minor_version = '1.0'), 'codechat-bison-32k', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_character":2.5e-07,"input_cost_per_token":1.25e-07,"max_input_tokens":32000,"max_output_tokens":8192,"max_tokens":8192,"output_cost_per_character":5e-07,"output_cost_per_token":1.25e-07,"provider":"vertex_ai-code-chat-models"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'gemini' AND minor_version = '1.0'), 'codechat-bison-32k@002', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_character":2.5e-07,"input_cost_per_token":1.25e-07,"max_input_tokens":32000,"max_output_tokens":8192,"max_tokens":8192,"output_cost_per_character":5e-07,"output_cost_per_token":1.25e-07,"provider":"vertex_ai-code-chat-models"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'gemini' AND minor_version = '1.0'), 'codechat-bison@001', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_character":2.5e-07,"input_cost_per_token":1.25e-07,"max_input_tokens":6144,"max_output_tokens":1024,"max_tokens":1024,"output_cost_per_character":5e-07,"output_cost_per_token":1.25e-07,"provider":"vertex_ai-code-chat-models"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'gemini' AND minor_version = '1.0'), 'codechat-bison@002', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_character":2.5e-07,"input_cost_per_token":1.25e-07,"max_input_tokens":6144,"max_output_tokens":1024,"max_tokens":1024,"output_cost_per_character":5e-07,"output_cost_per_token":1.25e-07,"provider":"vertex_ai-code-chat-models"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'gemini' AND minor_version = '1.0'), 'codechat-bison@latest', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_character":2.5e-07,"input_cost_per_token":1.25e-07,"max_input_tokens":6144,"max_output_tokens":1024,"max_tokens":1024,"output_cost_per_character":5e-07,"output_cost_per_token":1.25e-07,"provider":"vertex_ai-code-chat-models"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'gemini' AND minor_version = '1.0'), 'deep-research-pro-preview-12-2025', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_image":0.0011,"input_cost_per_token":2e-06,"input_cost_per_token_batches":1e-06,"max_input_tokens":65536,"max_output_tokens":32768,"max_tokens":32768,"output_cost_per_image":0.134,"output_cost_per_image_token":0.00012,"output_cost_per_token":1.2e-05,"output_cost_per_token_batches":6e-06,"provider":"vertex_ai-language-models"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'gemini' AND minor_version = '1.0'), 'gemini-1.0-pro', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_character":1.25e-07,"input_cost_per_image":0.0025,"input_cost_per_token":5e-07,"input_cost_per_video_per_second":0.002,"max_input_tokens":32760,"max_output_tokens":8192,"max_tokens":8192,"output_cost_per_character":3.75e-07,"output_cost_per_token":1.5e-06,"provider":"vertex_ai-language-models"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'gemini' AND minor_version = '1.0'), 'gemini-1.0-pro-001', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_character":1.25e-07,"input_cost_per_image":0.0025,"input_cost_per_token":5e-07,"input_cost_per_video_per_second":0.002,"max_input_tokens":32760,"max_output_tokens":8192,"max_tokens":8192,"output_cost_per_character":3.75e-07,"output_cost_per_token":1.5e-06,"provider":"vertex_ai-language-models"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'gemini' AND minor_version = '1.0'), 'gemini-1.0-pro-002', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_character":1.25e-07,"input_cost_per_image":0.0025,"input_cost_per_token":5e-07,"input_cost_per_video_per_second":0.002,"max_input_tokens":32760,"max_output_tokens":8192,"max_tokens":8192,"output_cost_per_character":3.75e-07,"output_cost_per_token":1.5e-06,"provider":"vertex_ai-language-models"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'gemini' AND minor_version = '1.0'), 'gemini-1.0-pro-vision', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_image":0.0025,"input_cost_per_token":5e-07,"max_input_tokens":16384,"max_output_tokens":2048,"max_tokens":2048,"output_cost_per_token":1.5e-06,"provider":"vertex_ai-vision-models"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'gemini' AND minor_version = '1.0'), 'gemini-1.0-pro-vision-001', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_image":0.0025,"input_cost_per_token":5e-07,"max_input_tokens":16384,"max_output_tokens":2048,"max_tokens":2048,"output_cost_per_token":1.5e-06,"provider":"vertex_ai-vision-models"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'gemini' AND minor_version = '1.0'), 'gemini-1.0-ultra', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_character":1.25e-07,"input_cost_per_image":0.0025,"input_cost_per_token":5e-07,"input_cost_per_video_per_second":0.002,"max_input_tokens":8192,"max_output_tokens":2048,"max_tokens":2048,"output_cost_per_character":3.75e-07,"output_cost_per_token":1.5e-06,"provider":"vertex_ai-language-models"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'gemini' AND minor_version = '1.0'), 'gemini-1.0-ultra-001', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_character":1.25e-07,"input_cost_per_image":0.0025,"input_cost_per_token":5e-07,"input_cost_per_video_per_second":0.002,"max_input_tokens":8192,"max_output_tokens":2048,"max_tokens":2048,"output_cost_per_character":3.75e-07,"output_cost_per_token":1.5e-06,"provider":"vertex_ai-language-models"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'gemini' AND minor_version = '1.0'), 'gemini-1.5-flash', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_audio_per_second":2e-06,"input_cost_per_audio_per_second_above_128k_tokens":4e-06,"input_cost_per_character":1.875e-08,"input_cost_per_character_above_128k_tokens":2.5e-07,"input_cost_per_image":2e-05,"input_cost_per_image_above_128k_tokens":4e-05,"input_cost_per_token":7.5e-08,"input_cost_per_token_above_128k_tokens":1e-06,"input_cost_per_video_per_second":2e-05,"input_cost_per_video_per_second_above_128k_tokens":4e-05,"max_input_tokens":1000000,"max_output_tokens":8192,"max_tokens":8192,"output_cost_per_character":7.5e-08,"output_cost_per_character_above_128k_tokens":1.5e-07,"output_cost_per_token":3e-07,"output_cost_per_token_above_128k_tokens":6e-07,"provider":"vertex_ai-language-models"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'gemini' AND minor_version = '1.0'), 'gemini-1.5-flash-001', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_audio_per_second":2e-06,"input_cost_per_audio_per_second_above_128k_tokens":4e-06,"input_cost_per_character":1.875e-08,"input_cost_per_character_above_128k_tokens":2.5e-07,"input_cost_per_image":2e-05,"input_cost_per_image_above_128k_tokens":4e-05,"input_cost_per_token":7.5e-08,"input_cost_per_token_above_128k_tokens":1e-06,"input_cost_per_video_per_second":2e-05,"input_cost_per_video_per_second_above_128k_tokens":4e-05,"max_input_tokens":1000000,"max_output_tokens":8192,"max_tokens":8192,"output_cost_per_character":7.5e-08,"output_cost_per_character_above_128k_tokens":1.5e-07,"output_cost_per_token":3e-07,"output_cost_per_token_above_128k_tokens":6e-07,"provider":"vertex_ai-language-models"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'gemini' AND minor_version = '1.0'), 'gemini-1.5-flash-002', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_audio_per_second":2e-06,"input_cost_per_audio_per_second_above_128k_tokens":4e-06,"input_cost_per_character":1.875e-08,"input_cost_per_character_above_128k_tokens":2.5e-07,"input_cost_per_image":2e-05,"input_cost_per_image_above_128k_tokens":4e-05,"input_cost_per_token":7.5e-08,"input_cost_per_token_above_128k_tokens":1e-06,"input_cost_per_video_per_second":2e-05,"input_cost_per_video_per_second_above_128k_tokens":4e-05,"max_input_tokens":1048576,"max_output_tokens":8192,"max_tokens":8192,"output_cost_per_character":7.5e-08,"output_cost_per_character_above_128k_tokens":1.5e-07,"output_cost_per_token":3e-07,"output_cost_per_token_above_128k_tokens":6e-07,"provider":"vertex_ai-language-models"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'gemini' AND minor_version = '1.0'), 'gemini-1.5-flash-exp-0827', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_audio_per_second":2e-06,"input_cost_per_audio_per_second_above_128k_tokens":4e-06,"input_cost_per_character":1.875e-08,"input_cost_per_character_above_128k_tokens":2.5e-07,"input_cost_per_image":2e-05,"input_cost_per_image_above_128k_tokens":4e-05,"input_cost_per_token":4.688e-09,"input_cost_per_token_above_128k_tokens":1e-06,"input_cost_per_video_per_second":2e-05,"input_cost_per_video_per_second_above_128k_tokens":4e-05,"max_input_tokens":1000000,"max_output_tokens":8192,"max_tokens":8192,"output_cost_per_character":1.875e-08,"output_cost_per_character_above_128k_tokens":3.75e-08,"output_cost_per_token":4.6875e-09,"output_cost_per_token_above_128k_tokens":9.375e-09,"provider":"vertex_ai-language-models"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'gemini' AND minor_version = '1.0'), 'gemini-1.5-flash-preview-0514', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_audio_per_second":2e-06,"input_cost_per_audio_per_second_above_128k_tokens":4e-06,"input_cost_per_character":1.875e-08,"input_cost_per_character_above_128k_tokens":2.5e-07,"input_cost_per_image":2e-05,"input_cost_per_image_above_128k_tokens":4e-05,"input_cost_per_token":7.5e-08,"input_cost_per_token_above_128k_tokens":1e-06,"input_cost_per_video_per_second":2e-05,"input_cost_per_video_per_second_above_128k_tokens":4e-05,"max_input_tokens":1000000,"max_output_tokens":8192,"max_tokens":8192,"output_cost_per_character":1.875e-08,"output_cost_per_character_above_128k_tokens":3.75e-08,"output_cost_per_token":4.6875e-09,"output_cost_per_token_above_128k_tokens":9.375e-09,"provider":"vertex_ai-language-models"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'gemini' AND minor_version = '1.0'), 'gemini-1.5-pro', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_audio_per_second":3.125e-05,"input_cost_per_audio_per_second_above_128k_tokens":6.25e-05,"input_cost_per_character":3.125e-07,"input_cost_per_character_above_128k_tokens":6.25e-07,"input_cost_per_image":0.00032875,"input_cost_per_image_above_128k_tokens":0.0006575,"input_cost_per_token":1.25e-06,"input_cost_per_token_above_128k_tokens":2.5e-06,"input_cost_per_video_per_second":0.00032875,"input_cost_per_video_per_second_above_128k_tokens":0.0006575,"max_input_tokens":2097152,"max_output_tokens":8192,"max_tokens":8192,"output_cost_per_character":1.25e-06,"output_cost_per_character_above_128k_tokens":2.5e-06,"output_cost_per_token":5e-06,"output_cost_per_token_above_128k_tokens":1e-05,"provider":"vertex_ai-language-models"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'gemini' AND minor_version = '1.0'), 'gemini-1.5-pro-001', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_audio_per_second":3.125e-05,"input_cost_per_audio_per_second_above_128k_tokens":6.25e-05,"input_cost_per_character":3.125e-07,"input_cost_per_character_above_128k_tokens":6.25e-07,"input_cost_per_image":0.00032875,"input_cost_per_image_above_128k_tokens":0.0006575,"input_cost_per_token":1.25e-06,"input_cost_per_token_above_128k_tokens":2.5e-06,"input_cost_per_video_per_second":0.00032875,"input_cost_per_video_per_second_above_128k_tokens":0.0006575,"max_input_tokens":1000000,"max_output_tokens":8192,"max_tokens":8192,"output_cost_per_character":1.25e-06,"output_cost_per_character_above_128k_tokens":2.5e-06,"output_cost_per_token":5e-06,"output_cost_per_token_above_128k_tokens":1e-05,"provider":"vertex_ai-language-models"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'gemini' AND minor_version = '1.0'), 'gemini-1.5-pro-002', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_audio_per_second":3.125e-05,"input_cost_per_audio_per_second_above_128k_tokens":6.25e-05,"input_cost_per_character":3.125e-07,"input_cost_per_character_above_128k_tokens":6.25e-07,"input_cost_per_image":0.00032875,"input_cost_per_image_above_128k_tokens":0.0006575,"input_cost_per_token":1.25e-06,"input_cost_per_token_above_128k_tokens":2.5e-06,"input_cost_per_video_per_second":0.00032875,"input_cost_per_video_per_second_above_128k_tokens":0.0006575,"max_input_tokens":2097152,"max_output_tokens":8192,"max_tokens":8192,"output_cost_per_character":1.25e-06,"output_cost_per_character_above_128k_tokens":2.5e-06,"output_cost_per_token":5e-06,"output_cost_per_token_above_128k_tokens":1e-05,"provider":"vertex_ai-language-models"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'gemini' AND minor_version = '1.0'), 'gemini-1.5-pro-preview-0215', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_audio_per_second":3.125e-05,"input_cost_per_audio_per_second_above_128k_tokens":6.25e-05,"input_cost_per_character":3.125e-07,"input_cost_per_character_above_128k_tokens":6.25e-07,"input_cost_per_image":0.00032875,"input_cost_per_image_above_128k_tokens":0.0006575,"input_cost_per_token":7.8125e-08,"input_cost_per_token_above_128k_tokens":1.5625e-07,"input_cost_per_video_per_second":0.00032875,"input_cost_per_video_per_second_above_128k_tokens":0.0006575,"max_input_tokens":1000000,"max_output_tokens":8192,"max_tokens":8192,"output_cost_per_character":1.25e-06,"output_cost_per_character_above_128k_tokens":2.5e-06,"output_cost_per_token":3.125e-07,"output_cost_per_token_above_128k_tokens":6.25e-07,"provider":"vertex_ai-language-models"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'gemini' AND minor_version = '1.0'), 'gemini-1.5-pro-preview-0409', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_audio_per_second":3.125e-05,"input_cost_per_audio_per_second_above_128k_tokens":6.25e-05,"input_cost_per_character":3.125e-07,"input_cost_per_character_above_128k_tokens":6.25e-07,"input_cost_per_image":0.00032875,"input_cost_per_image_above_128k_tokens":0.0006575,"input_cost_per_token":7.8125e-08,"input_cost_per_token_above_128k_tokens":1.5625e-07,"input_cost_per_video_per_second":0.00032875,"input_cost_per_video_per_second_above_128k_tokens":0.0006575,"max_input_tokens":1000000,"max_output_tokens":8192,"max_tokens":8192,"output_cost_per_character":1.25e-06,"output_cost_per_character_above_128k_tokens":2.5e-06,"output_cost_per_token":3.125e-07,"output_cost_per_token_above_128k_tokens":6.25e-07,"provider":"vertex_ai-language-models"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'gemini' AND minor_version = '1.0'), 'gemini-1.5-pro-preview-0514', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_audio_per_second":3.125e-05,"input_cost_per_audio_per_second_above_128k_tokens":6.25e-05,"input_cost_per_character":3.125e-07,"input_cost_per_character_above_128k_tokens":6.25e-07,"input_cost_per_image":0.00032875,"input_cost_per_image_above_128k_tokens":0.0006575,"input_cost_per_token":7.8125e-08,"input_cost_per_token_above_128k_tokens":1.5625e-07,"input_cost_per_video_per_second":0.00032875,"input_cost_per_video_per_second_above_128k_tokens":0.0006575,"max_input_tokens":1000000,"max_output_tokens":8192,"max_tokens":8192,"output_cost_per_character":1.25e-06,"output_cost_per_character_above_128k_tokens":2.5e-06,"output_cost_per_token":3.125e-07,"output_cost_per_token_above_128k_tokens":6.25e-07,"provider":"vertex_ai-language-models"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'gemini' AND minor_version = '1.0'), 'gemini-2.0-flash', 'unverified', NULL, NULL, NULL, NULL,
+ '{"cache_read_input_token_cost":2.5e-08,"input_cost_per_audio_token":7e-07,"input_cost_per_token":1e-07,"max_input_tokens":1048576,"max_output_tokens":8192,"max_tokens":8192,"output_cost_per_token":4e-07,"provider":"vertex_ai-language-models"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'gemini' AND minor_version = '1.0'), 'gemini-2.0-flash-001', 'unverified', NULL, NULL, NULL, NULL,
+ '{"cache_read_input_token_cost":3.75e-08,"input_cost_per_audio_token":1e-06,"input_cost_per_token":1.5e-07,"max_input_tokens":1048576,"max_output_tokens":8192,"max_tokens":8192,"output_cost_per_token":6e-07,"provider":"vertex_ai-language-models"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'gemini' AND minor_version = '1.0'), 'gemini-2.0-flash-exp', 'unverified', NULL, NULL, NULL, NULL,
+ '{"cache_read_input_token_cost":3.75e-08,"input_cost_per_audio_per_second":0,"input_cost_per_audio_per_second_above_128k_tokens":0,"input_cost_per_character":0,"input_cost_per_character_above_128k_tokens":0,"input_cost_per_image":0,"input_cost_per_image_above_128k_tokens":0,"input_cost_per_token":1.5e-07,"input_cost_per_token_above_128k_tokens":0,"input_cost_per_video_per_second":0,"input_cost_per_video_per_second_above_128k_tokens":0,"max_input_tokens":1048576,"max_output_tokens":8192,"max_tokens":8192,"output_cost_per_character":0,"output_cost_per_character_above_128k_tokens":0,"output_cost_per_token":6e-07,"output_cost_per_token_above_128k_tokens":0,"provider":"vertex_ai-language-models"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'gemini' AND minor_version = '1.0'), 'gemini-2.0-flash-exp-image-generation', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_token":0,"max_input_tokens":32768,"max_output_tokens":32768,"max_tokens":32768,"output_cost_per_image":0.039,"output_cost_per_token":0,"provider":"gemini"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'gemini' AND minor_version = '1.0'), 'gemini-2.0-flash-lite', 'unverified', NULL, NULL, NULL, NULL,
+ '{"cache_read_input_token_cost":1.875e-08,"input_cost_per_audio_token":7.5e-08,"input_cost_per_token":7.5e-08,"max_input_tokens":1048576,"max_output_tokens":8192,"output_cost_per_token":3e-07,"provider":"vertex_ai-language-models"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'gemini' AND minor_version = '1.0'), 'gemini-2.0-flash-lite-001', 'unverified', NULL, NULL, NULL, NULL,
+ '{"cache_read_input_token_cost":1.875e-08,"input_cost_per_audio_token":7.5e-08,"input_cost_per_token":7.5e-08,"max_input_tokens":1048576,"max_output_tokens":8192,"output_cost_per_token":3e-07,"provider":"vertex_ai-language-models"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'gemini' AND minor_version = '1.0'), 'gemini-2.0-flash-live-preview-04-09', 'unverified', NULL, NULL, NULL, NULL,
+ '{"cache_read_input_token_cost":7.5e-08,"input_cost_per_audio_token":3e-06,"input_cost_per_image":3e-06,"input_cost_per_token":5e-07,"input_cost_per_video_per_second":3e-06,"max_input_tokens":1048576,"max_output_tokens":65535,"max_tokens":65535,"output_cost_per_audio_token":1.2e-05,"output_cost_per_token":2e-06,"provider":"vertex_ai-language-models"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'gemini' AND minor_version = '1.0'), 'gemini-2.0-flash-preview-image-generation', 'unverified', NULL, NULL, NULL, NULL,
+ '{"cache_read_input_token_cost":2.5e-08,"input_cost_per_audio_token":7e-07,"input_cost_per_token":1e-07,"max_input_tokens":1048576,"max_output_tokens":8192,"max_tokens":8192,"output_cost_per_token":4e-07,"provider":"vertex_ai-language-models"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'gemini' AND minor_version = '1.0'), 'gemini-2.0-flash-thinking-exp', 'unverified', NULL, NULL, NULL, NULL,
+ '{"cache_read_input_token_cost":0,"input_cost_per_audio_per_second":0,"input_cost_per_audio_per_second_above_128k_tokens":0,"input_cost_per_character":0,"input_cost_per_character_above_128k_tokens":0,"input_cost_per_image":0,"input_cost_per_image_above_128k_tokens":0,"input_cost_per_token":0,"input_cost_per_token_above_128k_tokens":0,"input_cost_per_video_per_second":0,"input_cost_per_video_per_second_above_128k_tokens":0,"max_input_tokens":1048576,"max_output_tokens":8192,"max_tokens":8192,"output_cost_per_character":0,"output_cost_per_character_above_128k_tokens":0,"output_cost_per_token":0,"output_cost_per_token_above_128k_tokens":0,"provider":"vertex_ai-language-models"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'gemini' AND minor_version = '1.0'), 'gemini-2.0-flash-thinking-exp-01-21', 'unverified', NULL, NULL, NULL, NULL,
+ '{"cache_read_input_token_cost":0,"input_cost_per_audio_per_second":0,"input_cost_per_audio_per_second_above_128k_tokens":0,"input_cost_per_character":0,"input_cost_per_character_above_128k_tokens":0,"input_cost_per_image":0,"input_cost_per_image_above_128k_tokens":0,"input_cost_per_token":0,"input_cost_per_token_above_128k_tokens":0,"input_cost_per_video_per_second":0,"input_cost_per_video_per_second_above_128k_tokens":0,"max_input_tokens":1048576,"max_output_tokens":65536,"max_tokens":65536,"output_cost_per_character":0,"output_cost_per_character_above_128k_tokens":0,"output_cost_per_token":0,"output_cost_per_token_above_128k_tokens":0,"provider":"vertex_ai-language-models"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'gemini' AND minor_version = '1.0'), 'gemini-2.0-pro-exp-02-05', 'unverified', NULL, NULL, NULL, NULL,
+ '{"cache_read_input_token_cost":3.125e-07,"input_cost_per_token":1.25e-06,"input_cost_per_token_above_200k_tokens":2.5e-06,"max_input_tokens":2097152,"max_output_tokens":8192,"max_tokens":8192,"output_cost_per_token":1e-05,"output_cost_per_token_above_200k_tokens":1.5e-05,"provider":"vertex_ai-language-models"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'gemini' AND minor_version = '1.0'), 'gemini-2.5-computer-use-preview-10-2025', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_token":1.25e-06,"input_cost_per_token_above_200k_tokens":2.5e-06,"max_input_tokens":128000,"max_output_tokens":64000,"max_tokens":64000,"output_cost_per_token":1e-05,"output_cost_per_token_above_200k_tokens":1.5e-05,"provider":"vertex_ai-language-models"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'gemini' AND minor_version = '1.0'), 'gemini-2.5-flash', 'unverified', NULL, NULL, NULL, NULL,
+ '{"cache_read_input_token_cost":3e-08,"input_cost_per_audio_token":1e-06,"input_cost_per_token":3e-07,"max_input_tokens":1048576,"max_output_tokens":65535,"max_tokens":65535,"output_cost_per_reasoning_token":2.5e-06,"output_cost_per_token":2.5e-06,"provider":"vertex_ai-language-models"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'gemini' AND minor_version = '1.0'), 'gemini-2.5-flash-image', 'unverified', NULL, NULL, NULL, NULL,
+ '{"cache_read_input_token_cost":3e-08,"input_cost_per_audio_token":1e-06,"input_cost_per_token":3e-07,"max_input_tokens":32768,"max_output_tokens":32768,"max_tokens":32768,"output_cost_per_image":0.039,"output_cost_per_image_token":3e-05,"output_cost_per_reasoning_token":2.5e-06,"output_cost_per_token":2.5e-06,"provider":"vertex_ai-language-models"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'gemini' AND minor_version = '1.0'), 'gemini-2.5-flash-image-preview', 'unverified', NULL, NULL, NULL, NULL,
+ '{"cache_read_input_token_cost":7.5e-08,"input_cost_per_audio_token":1e-06,"input_cost_per_image_token":3e-07,"input_cost_per_token":3e-07,"max_input_tokens":1048576,"max_output_tokens":65535,"max_tokens":65535,"output_cost_per_image":0.039,"output_cost_per_image_token":3e-05,"output_cost_per_reasoning_token":3e-05,"output_cost_per_token":3e-05,"provider":"vertex_ai-language-models"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'gemini' AND minor_version = '1.0'), 'gemini-2.5-flash-lite', 'unverified', NULL, NULL, NULL, NULL,
+ '{"cache_read_input_token_cost":1e-08,"input_cost_per_audio_token":3e-07,"input_cost_per_token":1e-07,"max_input_tokens":1048576,"max_output_tokens":65535,"max_tokens":65535,"output_cost_per_reasoning_token":4e-07,"output_cost_per_token":4e-07,"provider":"vertex_ai-language-models"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'gemini' AND minor_version = '1.0'), 'gemini-2.5-flash-lite-preview-06-17', 'unverified', NULL, NULL, NULL, NULL,
+ '{"cache_read_input_token_cost":2.5e-08,"input_cost_per_audio_token":5e-07,"input_cost_per_token":1e-07,"max_input_tokens":1048576,"max_output_tokens":65535,"max_tokens":65535,"output_cost_per_reasoning_token":4e-07,"output_cost_per_token":4e-07,"provider":"vertex_ai-language-models"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'gemini' AND minor_version = '1.0'), 'gemini-2.5-flash-lite-preview-09-2025', 'unverified', NULL, NULL, NULL, NULL,
+ '{"cache_read_input_token_cost":1e-08,"input_cost_per_audio_token":3e-07,"input_cost_per_token":1e-07,"max_input_tokens":1048576,"max_output_tokens":65535,"max_tokens":65535,"output_cost_per_reasoning_token":4e-07,"output_cost_per_token":4e-07,"provider":"vertex_ai-language-models"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'gemini' AND minor_version = '1.0'), 'gemini-2.5-flash-native-audio-latest', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_audio_token":1e-06,"input_cost_per_token":3e-07,"max_input_tokens":1048576,"max_output_tokens":8192,"max_tokens":8192,"output_cost_per_token":2.5e-06,"provider":"gemini"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'gemini' AND minor_version = '1.0'), 'gemini-2.5-flash-native-audio-preview-09-2025', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_audio_token":1e-06,"input_cost_per_token":3e-07,"max_input_tokens":1048576,"max_output_tokens":8192,"max_tokens":8192,"output_cost_per_token":2.5e-06,"provider":"gemini"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'gemini' AND minor_version = '1.0'), 'gemini-2.5-flash-native-audio-preview-12-2025', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_audio_token":1e-06,"input_cost_per_token":3e-07,"max_input_tokens":1048576,"max_output_tokens":8192,"max_tokens":8192,"output_cost_per_token":2.5e-06,"provider":"gemini"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'gemini' AND minor_version = '1.0'), 'gemini-2.5-flash-preview-04-17', 'unverified', NULL, NULL, NULL, NULL,
+ '{"cache_read_input_token_cost":3.75e-08,"input_cost_per_audio_token":1e-06,"input_cost_per_token":1.5e-07,"max_input_tokens":1048576,"max_output_tokens":65535,"max_tokens":65535,"output_cost_per_reasoning_token":3.5e-06,"output_cost_per_token":6e-07,"provider":"vertex_ai-language-models"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'gemini' AND minor_version = '1.0'), 'gemini-2.5-flash-preview-05-20', 'unverified', NULL, NULL, NULL, NULL,
+ '{"cache_read_input_token_cost":7.5e-08,"input_cost_per_audio_token":1e-06,"input_cost_per_token":3e-07,"max_input_tokens":1048576,"max_output_tokens":65535,"max_tokens":65535,"output_cost_per_reasoning_token":2.5e-06,"output_cost_per_token":2.5e-06,"provider":"vertex_ai-language-models"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'gemini' AND minor_version = '1.0'), 'gemini-2.5-flash-preview-09-2025', 'unverified', NULL, NULL, NULL, NULL,
+ '{"cache_read_input_token_cost":7.5e-08,"input_cost_per_audio_token":1e-06,"input_cost_per_token":3e-07,"max_input_tokens":1048576,"max_output_tokens":65535,"max_tokens":65535,"output_cost_per_reasoning_token":2.5e-06,"output_cost_per_token":2.5e-06,"provider":"vertex_ai-language-models"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'gemini' AND minor_version = '1.0'), 'gemini-2.5-flash-preview-tts', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_token":3e-07,"output_cost_per_token":2.5e-06,"provider":"gemini"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'gemini' AND minor_version = '1.0'), 'gemini-2.5-pro', 'unverified', NULL, NULL, NULL, NULL,
+ '{"cache_creation_input_token_cost_above_200k_tokens":2.5e-07,"cache_read_input_token_cost":1.25e-07,"cache_read_input_token_cost_above_200k_tokens":2.5e-07,"input_cost_per_token":1.25e-06,"input_cost_per_token_above_200k_tokens":2.5e-06,"max_input_tokens":1048576,"max_output_tokens":65535,"max_tokens":65535,"output_cost_per_token":1e-05,"output_cost_per_token_above_200k_tokens":1.5e-05,"provider":"vertex_ai-language-models"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'gemini' AND minor_version = '1.0'), 'gemini-2.5-pro-exp-03-25', 'unverified', NULL, NULL, NULL, NULL,
+ '{"cache_read_input_token_cost":1.25e-07,"cache_read_input_token_cost_above_200k_tokens":2.5e-07,"input_cost_per_token":1.25e-06,"input_cost_per_token_above_200k_tokens":2.5e-06,"max_input_tokens":1048576,"max_output_tokens":65535,"max_tokens":65535,"output_cost_per_token":1e-05,"output_cost_per_token_above_200k_tokens":1.5e-05,"provider":"vertex_ai-language-models"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'gemini' AND minor_version = '1.0'), 'gemini-2.5-pro-preview-03-25', 'unverified', NULL, NULL, NULL, NULL,
+ '{"cache_read_input_token_cost":1.25e-07,"cache_read_input_token_cost_above_200k_tokens":2.5e-07,"input_cost_per_audio_token":1.25e-06,"input_cost_per_token":1.25e-06,"input_cost_per_token_above_200k_tokens":2.5e-06,"max_input_tokens":1048576,"max_output_tokens":65535,"max_tokens":65535,"output_cost_per_token":1e-05,"output_cost_per_token_above_200k_tokens":1.5e-05,"provider":"vertex_ai-language-models"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'gemini' AND minor_version = '1.0'), 'gemini-2.5-pro-preview-05-06', 'unverified', NULL, NULL, NULL, NULL,
+ '{"cache_read_input_token_cost":1.25e-07,"cache_read_input_token_cost_above_200k_tokens":2.5e-07,"input_cost_per_audio_token":1.25e-06,"input_cost_per_token":1.25e-06,"input_cost_per_token_above_200k_tokens":2.5e-06,"max_input_tokens":1048576,"max_output_tokens":65535,"max_tokens":65535,"output_cost_per_token":1e-05,"output_cost_per_token_above_200k_tokens":1.5e-05,"provider":"vertex_ai-language-models"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'gemini' AND minor_version = '1.0'), 'gemini-2.5-pro-preview-06-05', 'unverified', NULL, NULL, NULL, NULL,
+ '{"cache_read_input_token_cost":1.25e-07,"cache_read_input_token_cost_above_200k_tokens":2.5e-07,"input_cost_per_audio_token":1.25e-06,"input_cost_per_token":1.25e-06,"input_cost_per_token_above_200k_tokens":2.5e-06,"max_input_tokens":1048576,"max_output_tokens":65535,"max_tokens":65535,"output_cost_per_token":1e-05,"output_cost_per_token_above_200k_tokens":1.5e-05,"provider":"vertex_ai-language-models"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'gemini' AND minor_version = '1.0'), 'gemini-2.5-pro-preview-tts', 'unverified', NULL, NULL, NULL, NULL,
+ '{"cache_read_input_token_cost":1.25e-07,"cache_read_input_token_cost_above_200k_tokens":2.5e-07,"input_cost_per_audio_token":7e-07,"input_cost_per_token":1.25e-06,"input_cost_per_token_above_200k_tokens":2.5e-06,"max_input_tokens":1048576,"max_output_tokens":65535,"max_tokens":65535,"output_cost_per_token":1e-05,"output_cost_per_token_above_200k_tokens":1.5e-05,"provider":"vertex_ai-language-models"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'gemini' AND minor_version = '1.0'), 'gemini-3-flash-preview', 'unverified', NULL, NULL, NULL, NULL,
+ '{"cache_read_input_token_cost":5e-08,"cache_read_input_token_cost_priority":9e-08,"input_cost_per_audio_token":1e-06,"input_cost_per_audio_token_priority":1.8e-06,"input_cost_per_token":5e-07,"input_cost_per_token_priority":9e-07,"max_input_tokens":1048576,"max_output_tokens":65535,"max_tokens":65535,"output_cost_per_reasoning_token":3e-06,"output_cost_per_token":3e-06,"output_cost_per_token_priority":5.4e-06,"provider":"vertex_ai-language-models"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'gemini' AND minor_version = '1.0'), 'gemini-3-pro-image-preview', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_image":0.0011,"input_cost_per_token":2e-06,"input_cost_per_token_batches":1e-06,"max_input_tokens":65536,"max_output_tokens":32768,"max_tokens":32768,"output_cost_per_image":0.134,"output_cost_per_image_token":0.00012,"output_cost_per_token":1.2e-05,"output_cost_per_token_batches":6e-06,"provider":"vertex_ai-language-models"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'gemini' AND minor_version = '1.0'), 'gemini-3-pro-preview', 'unverified', NULL, NULL, NULL, NULL,
+ '{"cache_creation_input_token_cost_above_200k_tokens":2.5e-07,"cache_read_input_token_cost":2e-07,"cache_read_input_token_cost_above_200k_tokens":4e-07,"cache_read_input_token_cost_above_200k_tokens_priority":7.2e-07,"cache_read_input_token_cost_priority":3.6e-07,"input_cost_per_token":2e-06,"input_cost_per_token_above_200k_tokens":4e-06,"input_cost_per_token_above_200k_tokens_priority":7.2e-06,"input_cost_per_token_batches":1e-06,"input_cost_per_token_priority":3.6e-06,"max_input_tokens":1048576,"max_output_tokens":65535,"max_tokens":65535,"output_cost_per_token":1.2e-05,"output_cost_per_token_above_200k_tokens":1.8e-05,"output_cost_per_token_above_200k_tokens_priority":3.24e-05,"output_cost_per_token_batches":6e-06,"output_cost_per_token_priority":2.16e-05,"provider":"vertex_ai-language-models"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'gemini' AND minor_version = '1.0'), 'gemini-3.1-flash-image-preview', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_image":0.00056,"input_cost_per_token":5e-07,"max_input_tokens":65536,"max_output_tokens":32768,"max_tokens":32768,"output_cost_per_image":0.0672,"output_cost_per_image_token":6e-05,"output_cost_per_token":3e-06,"provider":"vertex_ai-language-models"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'gemini' AND minor_version = '1.0'), 'gemini-3.1-flash-lite-preview', 'unverified', NULL, NULL, NULL, NULL,
+ '{"cache_read_input_token_cost":2.5e-08,"cache_read_input_token_cost_per_audio_token":5e-08,"input_cost_per_audio_token":5e-07,"input_cost_per_token":2.5e-07,"max_input_tokens":1048576,"max_output_tokens":65536,"max_tokens":65536,"output_cost_per_reasoning_token":1.5e-06,"output_cost_per_token":1.5e-06,"provider":"vertex_ai-language-models"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'gemini' AND minor_version = '1.0'), 'gemini-3.1-pro-preview', 'unverified', NULL, NULL, NULL, NULL,
+ '{"cache_creation_input_token_cost_above_200k_tokens":2.5e-07,"cache_read_input_token_cost":2e-07,"cache_read_input_token_cost_above_200k_tokens":4e-07,"cache_read_input_token_cost_above_200k_tokens_priority":7.2e-07,"cache_read_input_token_cost_priority":3.6e-07,"input_cost_per_token":2e-06,"input_cost_per_token_above_200k_tokens":4e-06,"input_cost_per_token_above_200k_tokens_priority":7.2e-06,"input_cost_per_token_batches":1e-06,"input_cost_per_token_priority":3.6e-06,"max_input_tokens":1048576,"max_output_tokens":65536,"max_tokens":65536,"output_cost_per_image":0.00012,"output_cost_per_token":1.2e-05,"output_cost_per_token_above_200k_tokens":1.8e-05,"output_cost_per_token_above_200k_tokens_priority":3.24e-05,"output_cost_per_token_batches":6e-06,"output_cost_per_token_priority":2.16e-05,"provider":"vertex_ai-language-models"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'gemini' AND minor_version = '1.0'), 'gemini-3.1-pro-preview-customtools', 'unverified', NULL, NULL, NULL, NULL,
+ '{"cache_creation_input_token_cost_above_200k_tokens":2.5e-07,"cache_read_input_token_cost":2e-07,"cache_read_input_token_cost_above_200k_tokens":4e-07,"input_cost_per_token":2e-06,"input_cost_per_token_above_200k_tokens":4e-06,"input_cost_per_token_batches":1e-06,"max_input_tokens":1048576,"max_output_tokens":65536,"max_tokens":65536,"output_cost_per_image":0.00012,"output_cost_per_token":1.2e-05,"output_cost_per_token_above_200k_tokens":1.8e-05,"output_cost_per_token_batches":6e-06,"provider":"vertex_ai-language-models"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'gemini' AND minor_version = '1.0'), 'gemini-embedding-001', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_token":1.5e-07,"max_input_tokens":2048,"max_tokens":2048,"output_cost_per_token":0,"provider":"vertex_ai-embedding-models"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'gemini' AND minor_version = '1.0'), 'gemini-embedding-2-preview', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_audio_per_second":0.00016,"input_cost_per_image":0.00012,"input_cost_per_token":2e-07,"input_cost_per_video_per_second":0.00079,"output_cost_per_token":0,"provider":"gemini"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'gemini' AND minor_version = '1.0'), 'gemini-exp-1206', 'unverified', NULL, NULL, NULL, NULL,
+ '{"cache_read_input_token_cost":3e-08,"input_cost_per_audio_token":1e-06,"input_cost_per_token":3e-07,"max_input_tokens":1048576,"max_output_tokens":65535,"max_tokens":65535,"output_cost_per_reasoning_token":2.5e-06,"output_cost_per_token":2.5e-06,"provider":"gemini"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'gemini' AND minor_version = '1.0'), 'gemini-flash-experimental', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_character":0,"input_cost_per_token":0,"max_input_tokens":1000000,"max_output_tokens":8192,"max_tokens":8192,"output_cost_per_character":0,"output_cost_per_token":0,"provider":"vertex_ai-language-models"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'gemini' AND minor_version = '1.0'), 'gemini-flash-latest', 'unverified', NULL, NULL, NULL, NULL,
+ '{"cache_read_input_token_cost":3e-08,"input_cost_per_audio_token":1e-06,"input_cost_per_token":3e-07,"max_input_tokens":1048576,"max_output_tokens":65535,"max_tokens":65535,"output_cost_per_reasoning_token":2.5e-06,"output_cost_per_token":2.5e-06,"provider":"gemini"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'gemini' AND minor_version = '1.0'), 'gemini-flash-lite-latest', 'unverified', NULL, NULL, NULL, NULL,
+ '{"cache_read_input_token_cost":1e-08,"input_cost_per_audio_token":3e-07,"input_cost_per_token":1e-07,"max_input_tokens":1048576,"max_output_tokens":65535,"max_tokens":65535,"output_cost_per_reasoning_token":4e-07,"output_cost_per_token":4e-07,"provider":"gemini"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'gemini' AND minor_version = '1.0'), 'gemini-live-2.5-flash-preview-native-audio-09-2025', 'unverified', NULL, NULL, NULL, NULL,
+ '{"cache_read_input_token_cost":7.5e-08,"input_cost_per_audio_token":3e-06,"input_cost_per_token":3e-07,"max_input_tokens":1048576,"max_output_tokens":65535,"max_tokens":65535,"output_cost_per_audio_token":1.2e-05,"output_cost_per_token":2e-06,"provider":"vertex_ai-language-models"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'gemini' AND minor_version = '1.0'), 'gemini-pro', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_character":1.25e-07,"input_cost_per_image":0.0025,"input_cost_per_token":5e-07,"input_cost_per_video_per_second":0.002,"max_input_tokens":32760,"max_output_tokens":8192,"max_tokens":8192,"output_cost_per_character":3.75e-07,"output_cost_per_token":1.5e-06,"provider":"vertex_ai-language-models"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'gemini' AND minor_version = '1.0'), 'gemini-pro-experimental', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_character":0,"input_cost_per_token":0,"max_input_tokens":1000000,"max_output_tokens":8192,"max_tokens":8192,"output_cost_per_character":0,"output_cost_per_token":0,"provider":"vertex_ai-language-models"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'gemini' AND minor_version = '1.0'), 'gemini-pro-latest', 'unverified', NULL, NULL, NULL, NULL,
+ '{"cache_read_input_token_cost":1.25e-07,"cache_read_input_token_cost_above_200k_tokens":2.5e-07,"input_cost_per_token":1.25e-06,"input_cost_per_token_above_200k_tokens":2.5e-06,"max_input_tokens":1048576,"max_output_tokens":65535,"max_tokens":65535,"output_cost_per_token":1e-05,"output_cost_per_token_above_200k_tokens":1.5e-05,"provider":"gemini"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'gemini' AND minor_version = '1.0'), 'gemini-pro-vision', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_image":0.0025,"input_cost_per_token":5e-07,"max_input_tokens":16384,"max_output_tokens":2048,"max_tokens":2048,"output_cost_per_token":1.5e-06,"provider":"vertex_ai-vision-models"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'gemini' AND minor_version = '1.0'), 'gemini-robotics-er-1.5-preview', 'unverified', NULL, NULL, NULL, NULL,
+ '{"cache_read_input_token_cost":0,"input_cost_per_audio_token":1e-06,"input_cost_per_token":3e-07,"max_input_tokens":1048576,"max_output_tokens":65535,"max_tokens":65535,"output_cost_per_reasoning_token":2.5e-06,"output_cost_per_token":2.5e-06,"provider":"vertex_ai-language-models"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'gemini' AND minor_version = '1.0'), 'gemini/deep-research-pro-preview-12-2025', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_image":0.0011,"input_cost_per_token":2e-06,"input_cost_per_token_batches":1e-06,"max_input_tokens":65536,"max_output_tokens":32768,"max_tokens":32768,"output_cost_per_image":0.134,"output_cost_per_image_token":0.00012,"output_cost_per_token":1.2e-05,"output_cost_per_token_batches":6e-06,"provider":"gemini"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'gemini' AND minor_version = '1.0'), 'gemini/gemini-1.5-flash', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_token":7.5e-08,"input_cost_per_token_above_128k_tokens":1.5e-07,"max_input_tokens":1048576,"max_output_tokens":8192,"max_tokens":8192,"output_cost_per_token":3e-07,"output_cost_per_token_above_128k_tokens":6e-07,"provider":"gemini"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'gemini' AND minor_version = '1.0'), 'gemini/gemini-1.5-flash-001', 'unverified', NULL, NULL, NULL, NULL,
+ '{"cache_creation_input_token_cost":1e-06,"cache_read_input_token_cost":1.875e-08,"input_cost_per_token":7.5e-08,"input_cost_per_token_above_128k_tokens":1.5e-07,"max_input_tokens":1048576,"max_output_tokens":8192,"max_tokens":8192,"output_cost_per_token":3e-07,"output_cost_per_token_above_128k_tokens":6e-07,"provider":"gemini"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'gemini' AND minor_version = '1.0'), 'gemini/gemini-1.5-flash-002', 'unverified', NULL, NULL, NULL, NULL,
+ '{"cache_creation_input_token_cost":1e-06,"cache_read_input_token_cost":1.875e-08,"input_cost_per_token":7.5e-08,"input_cost_per_token_above_128k_tokens":1.5e-07,"max_input_tokens":1048576,"max_output_tokens":8192,"max_tokens":8192,"output_cost_per_token":3e-07,"output_cost_per_token_above_128k_tokens":6e-07,"provider":"gemini"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'gemini' AND minor_version = '1.0'), 'gemini/gemini-1.5-flash-8b', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_token":0,"input_cost_per_token_above_128k_tokens":0,"max_input_tokens":1048576,"max_output_tokens":8192,"max_tokens":8192,"output_cost_per_token":0,"output_cost_per_token_above_128k_tokens":0,"provider":"gemini"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'gemini' AND minor_version = '1.0'), 'gemini/gemini-1.5-flash-8b-exp-0827', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_token":0,"input_cost_per_token_above_128k_tokens":0,"max_input_tokens":1000000,"max_output_tokens":8192,"max_tokens":8192,"output_cost_per_token":0,"output_cost_per_token_above_128k_tokens":0,"provider":"gemini"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'gemini' AND minor_version = '1.0'), 'gemini/gemini-1.5-flash-8b-exp-0924', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_token":0,"input_cost_per_token_above_128k_tokens":0,"max_input_tokens":1048576,"max_output_tokens":8192,"max_tokens":8192,"output_cost_per_token":0,"output_cost_per_token_above_128k_tokens":0,"provider":"gemini"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'gemini' AND minor_version = '1.0'), 'gemini/gemini-1.5-flash-exp-0827', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_token":0,"input_cost_per_token_above_128k_tokens":0,"max_input_tokens":1048576,"max_output_tokens":8192,"max_tokens":8192,"output_cost_per_token":0,"output_cost_per_token_above_128k_tokens":0,"provider":"gemini"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'gemini' AND minor_version = '1.0'), 'gemini/gemini-1.5-flash-latest', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_token":7.5e-08,"input_cost_per_token_above_128k_tokens":1.5e-07,"max_input_tokens":1048576,"max_output_tokens":8192,"max_tokens":8192,"output_cost_per_token":3e-07,"output_cost_per_token_above_128k_tokens":6e-07,"provider":"gemini"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'gemini' AND minor_version = '1.0'), 'gemini/gemini-1.5-pro', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_token":3.5e-06,"input_cost_per_token_above_128k_tokens":7e-06,"max_input_tokens":2097152,"max_output_tokens":8192,"max_tokens":8192,"output_cost_per_token":1.05e-05,"output_cost_per_token_above_128k_tokens":2.1e-05,"provider":"gemini"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'gemini' AND minor_version = '1.0'), 'gemini/gemini-1.5-pro-001', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_token":3.5e-06,"input_cost_per_token_above_128k_tokens":7e-06,"max_input_tokens":2097152,"max_output_tokens":8192,"max_tokens":8192,"output_cost_per_token":1.05e-05,"output_cost_per_token_above_128k_tokens":2.1e-05,"provider":"gemini"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'gemini' AND minor_version = '1.0'), 'gemini/gemini-1.5-pro-002', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_token":3.5e-06,"input_cost_per_token_above_128k_tokens":7e-06,"max_input_tokens":2097152,"max_output_tokens":8192,"max_tokens":8192,"output_cost_per_token":1.05e-05,"output_cost_per_token_above_128k_tokens":2.1e-05,"provider":"gemini"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'gemini' AND minor_version = '1.0'), 'gemini/gemini-1.5-pro-exp-0801', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_token":3.5e-06,"input_cost_per_token_above_128k_tokens":7e-06,"max_input_tokens":2097152,"max_output_tokens":8192,"max_tokens":8192,"output_cost_per_token":1.05e-05,"output_cost_per_token_above_128k_tokens":2.1e-05,"provider":"gemini"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'gemini' AND minor_version = '1.0'), 'gemini/gemini-1.5-pro-exp-0827', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_token":0,"input_cost_per_token_above_128k_tokens":0,"max_input_tokens":2097152,"max_output_tokens":8192,"max_tokens":8192,"output_cost_per_token":0,"output_cost_per_token_above_128k_tokens":0,"provider":"gemini"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'gemini' AND minor_version = '1.0'), 'gemini/gemini-1.5-pro-latest', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_token":3.5e-06,"input_cost_per_token_above_128k_tokens":7e-06,"max_input_tokens":1048576,"max_output_tokens":8192,"max_tokens":8192,"output_cost_per_token":1.05e-06,"output_cost_per_token_above_128k_tokens":2.1e-05,"provider":"gemini"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'gemini' AND minor_version = '1.0'), 'gemini/gemini-2.0-flash', 'unverified', NULL, NULL, NULL, NULL,
+ '{"cache_read_input_token_cost":2.5e-08,"input_cost_per_audio_token":7e-07,"input_cost_per_token":1e-07,"max_input_tokens":1048576,"max_output_tokens":8192,"max_tokens":8192,"output_cost_per_token":4e-07,"provider":"gemini"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'gemini' AND minor_version = '1.0'), 'gemini/gemini-2.0-flash-001', 'unverified', NULL, NULL, NULL, NULL,
+ '{"cache_read_input_token_cost":2.5e-08,"input_cost_per_audio_token":7e-07,"input_cost_per_token":1e-07,"max_input_tokens":1048576,"max_output_tokens":8192,"max_tokens":8192,"output_cost_per_token":4e-07,"provider":"gemini"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'gemini' AND minor_version = '1.0'), 'gemini/gemini-2.0-flash-exp', 'unverified', NULL, NULL, NULL, NULL,
+ '{"cache_read_input_token_cost":0,"input_cost_per_audio_per_second":0,"input_cost_per_audio_per_second_above_128k_tokens":0,"input_cost_per_character":0,"input_cost_per_character_above_128k_tokens":0,"input_cost_per_image":0,"input_cost_per_image_above_128k_tokens":0,"input_cost_per_token":0,"input_cost_per_token_above_128k_tokens":0,"input_cost_per_video_per_second":0,"input_cost_per_video_per_second_above_128k_tokens":0,"max_input_tokens":1048576,"max_output_tokens":8192,"max_tokens":8192,"output_cost_per_character":0,"output_cost_per_character_above_128k_tokens":0,"output_cost_per_token":0,"output_cost_per_token_above_128k_tokens":0,"provider":"gemini"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'gemini' AND minor_version = '1.0'), 'gemini/gemini-2.0-flash-exp-image-generation', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_token":0,"max_input_tokens":32768,"max_output_tokens":32768,"max_tokens":32768,"output_cost_per_image":0.039,"output_cost_per_token":0,"provider":"gemini"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'gemini' AND minor_version = '1.0'), 'gemini/gemini-2.0-flash-lite', 'unverified', NULL, NULL, NULL, NULL,
+ '{"cache_read_input_token_cost":1.875e-08,"input_cost_per_audio_token":7.5e-08,"input_cost_per_token":7.5e-08,"max_input_tokens":1048576,"max_output_tokens":8192,"output_cost_per_token":3e-07,"provider":"gemini"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'gemini' AND minor_version = '1.0'), 'gemini/gemini-2.0-flash-lite-001', 'unverified', NULL, NULL, NULL, NULL,
+ '{"cache_read_input_token_cost":1.875e-08,"input_cost_per_audio_token":7.5e-08,"input_cost_per_token":7.5e-08,"max_input_tokens":1048576,"max_output_tokens":8192,"output_cost_per_token":3e-07,"provider":"gemini"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'gemini' AND minor_version = '1.0'), 'gemini/gemini-2.0-flash-lite-preview-02-05', 'unverified', NULL, NULL, NULL, NULL,
+ '{"cache_read_input_token_cost":1.875e-08,"input_cost_per_audio_token":7.5e-08,"input_cost_per_token":7.5e-08,"max_input_tokens":1048576,"max_output_tokens":8192,"max_tokens":8192,"output_cost_per_token":3e-07,"provider":"gemini"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'gemini' AND minor_version = '1.0'), 'gemini/gemini-2.0-flash-live-001', 'unverified', NULL, NULL, NULL, NULL,
+ '{"cache_read_input_token_cost":7.5e-08,"input_cost_per_audio_token":2.1e-06,"input_cost_per_image":2.1e-06,"input_cost_per_token":3.5e-07,"input_cost_per_video_per_second":2.1e-06,"max_input_tokens":1048576,"max_output_tokens":65535,"max_tokens":65535,"output_cost_per_audio_token":8.5e-06,"output_cost_per_token":1.5e-06,"provider":"gemini"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'gemini' AND minor_version = '1.0'), 'gemini/gemini-2.0-flash-preview-image-generation', 'unverified', NULL, NULL, NULL, NULL,
+ '{"cache_read_input_token_cost":2.5e-08,"input_cost_per_audio_token":7e-07,"input_cost_per_token":1e-07,"max_input_tokens":1048576,"max_output_tokens":8192,"max_tokens":8192,"output_cost_per_token":4e-07,"provider":"gemini"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'gemini' AND minor_version = '1.0'), 'gemini/gemini-2.0-flash-thinking-exp', 'unverified', NULL, NULL, NULL, NULL,
+ '{"cache_read_input_token_cost":0,"input_cost_per_audio_per_second":0,"input_cost_per_audio_per_second_above_128k_tokens":0,"input_cost_per_character":0,"input_cost_per_character_above_128k_tokens":0,"input_cost_per_image":0,"input_cost_per_image_above_128k_tokens":0,"input_cost_per_token":0,"input_cost_per_token_above_128k_tokens":0,"input_cost_per_video_per_second":0,"input_cost_per_video_per_second_above_128k_tokens":0,"max_input_tokens":1048576,"max_output_tokens":65536,"max_tokens":65536,"output_cost_per_character":0,"output_cost_per_character_above_128k_tokens":0,"output_cost_per_token":0,"output_cost_per_token_above_128k_tokens":0,"provider":"gemini"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'gemini' AND minor_version = '1.0'), 'gemini/gemini-2.0-flash-thinking-exp-01-21', 'unverified', NULL, NULL, NULL, NULL,
+ '{"cache_read_input_token_cost":0,"input_cost_per_audio_per_second":0,"input_cost_per_audio_per_second_above_128k_tokens":0,"input_cost_per_character":0,"input_cost_per_character_above_128k_tokens":0,"input_cost_per_image":0,"input_cost_per_image_above_128k_tokens":0,"input_cost_per_token":0,"input_cost_per_token_above_128k_tokens":0,"input_cost_per_video_per_second":0,"input_cost_per_video_per_second_above_128k_tokens":0,"max_input_tokens":1048576,"max_output_tokens":65536,"max_tokens":65536,"output_cost_per_character":0,"output_cost_per_character_above_128k_tokens":0,"output_cost_per_token":0,"output_cost_per_token_above_128k_tokens":0,"provider":"gemini"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'gemini' AND minor_version = '1.0'), 'gemini/gemini-2.0-pro-exp-02-05', 'unverified', NULL, NULL, NULL, NULL,
+ '{"cache_read_input_token_cost":0,"input_cost_per_audio_per_second":0,"input_cost_per_audio_per_second_above_128k_tokens":0,"input_cost_per_character":0,"input_cost_per_character_above_128k_tokens":0,"input_cost_per_image":0,"input_cost_per_image_above_128k_tokens":0,"input_cost_per_token":0,"input_cost_per_token_above_128k_tokens":0,"input_cost_per_video_per_second":0,"input_cost_per_video_per_second_above_128k_tokens":0,"max_input_tokens":2097152,"max_output_tokens":8192,"max_tokens":8192,"output_cost_per_character":0,"output_cost_per_character_above_128k_tokens":0,"output_cost_per_token":0,"output_cost_per_token_above_128k_tokens":0,"provider":"gemini"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'gemini' AND minor_version = '1.0'), 'gemini/gemini-2.5-computer-use-preview-10-2025', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_token":1.25e-06,"input_cost_per_token_above_200k_tokens":2.5e-06,"max_input_tokens":128000,"max_output_tokens":64000,"max_tokens":64000,"output_cost_per_token":1e-05,"output_cost_per_token_above_200k_tokens":1.5e-05,"provider":"gemini"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'gemini' AND minor_version = '1.0'), 'gemini/gemini-2.5-flash', 'unverified', NULL, NULL, NULL, NULL,
+ '{"cache_read_input_token_cost":3e-08,"input_cost_per_audio_token":1e-06,"input_cost_per_token":3e-07,"max_input_tokens":1048576,"max_output_tokens":65535,"max_tokens":65535,"output_cost_per_reasoning_token":2.5e-06,"output_cost_per_token":2.5e-06,"provider":"gemini"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'gemini' AND minor_version = '1.0'), 'gemini/gemini-2.5-flash-image', 'unverified', NULL, NULL, NULL, NULL,
+ '{"cache_read_input_token_cost":3e-08,"input_cost_per_audio_token":1e-06,"input_cost_per_token":3e-07,"max_input_tokens":32768,"max_output_tokens":32768,"max_tokens":32768,"output_cost_per_image":0.039,"output_cost_per_image_token":3e-05,"output_cost_per_reasoning_token":2.5e-06,"output_cost_per_token":2.5e-06,"provider":"gemini"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'gemini' AND minor_version = '1.0'), 'gemini/gemini-2.5-flash-image-preview', 'unverified', NULL, NULL, NULL, NULL,
+ '{"cache_read_input_token_cost":7.5e-08,"input_cost_per_audio_token":1e-06,"input_cost_per_token":3e-07,"max_input_tokens":1048576,"max_output_tokens":65535,"max_tokens":65535,"output_cost_per_image":0.039,"output_cost_per_image_token":3e-05,"output_cost_per_reasoning_token":3e-05,"output_cost_per_token":3e-05,"provider":"gemini"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'gemini' AND minor_version = '1.0'), 'gemini/gemini-2.5-flash-lite', 'unverified', NULL, NULL, NULL, NULL,
+ '{"cache_read_input_token_cost":1e-08,"input_cost_per_audio_token":3e-07,"input_cost_per_token":1e-07,"max_input_tokens":1048576,"max_output_tokens":65535,"max_tokens":65535,"output_cost_per_reasoning_token":4e-07,"output_cost_per_token":4e-07,"provider":"gemini"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'gemini' AND minor_version = '1.0'), 'gemini/gemini-2.5-flash-lite-preview-06-17', 'unverified', NULL, NULL, NULL, NULL,
+ '{"cache_read_input_token_cost":2.5e-08,"input_cost_per_audio_token":5e-07,"input_cost_per_token":1e-07,"max_input_tokens":1048576,"max_output_tokens":65535,"max_tokens":65535,"output_cost_per_reasoning_token":4e-07,"output_cost_per_token":4e-07,"provider":"gemini"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'gemini' AND minor_version = '1.0'), 'gemini/gemini-2.5-flash-lite-preview-09-2025', 'unverified', NULL, NULL, NULL, NULL,
+ '{"cache_read_input_token_cost":1e-08,"input_cost_per_audio_token":3e-07,"input_cost_per_token":1e-07,"max_input_tokens":1048576,"max_output_tokens":65535,"max_tokens":65535,"output_cost_per_reasoning_token":4e-07,"output_cost_per_token":4e-07,"provider":"gemini"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'gemini' AND minor_version = '1.0'), 'gemini/gemini-2.5-flash-native-audio-latest', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_audio_token":1e-06,"input_cost_per_token":3e-07,"max_input_tokens":1048576,"max_output_tokens":8192,"max_tokens":8192,"output_cost_per_token":2.5e-06,"provider":"gemini"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'gemini' AND minor_version = '1.0'), 'gemini/gemini-2.5-flash-native-audio-preview-09-2025', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_audio_token":1e-06,"input_cost_per_token":3e-07,"max_input_tokens":1048576,"max_output_tokens":8192,"max_tokens":8192,"output_cost_per_token":2.5e-06,"provider":"gemini"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'gemini' AND minor_version = '1.0'), 'gemini/gemini-2.5-flash-native-audio-preview-12-2025', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_audio_token":1e-06,"input_cost_per_token":3e-07,"max_input_tokens":1048576,"max_output_tokens":8192,"max_tokens":8192,"output_cost_per_token":2.5e-06,"provider":"gemini"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'gemini' AND minor_version = '1.0'), 'gemini/gemini-2.5-flash-preview-04-17', 'unverified', NULL, NULL, NULL, NULL,
+ '{"cache_read_input_token_cost":3.75e-08,"input_cost_per_audio_token":1e-06,"input_cost_per_token":1.5e-07,"max_input_tokens":1048576,"max_output_tokens":65535,"max_tokens":65535,"output_cost_per_reasoning_token":3.5e-06,"output_cost_per_token":6e-07,"provider":"gemini"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'gemini' AND minor_version = '1.0'), 'gemini/gemini-2.5-flash-preview-05-20', 'unverified', NULL, NULL, NULL, NULL,
+ '{"cache_read_input_token_cost":7.5e-08,"input_cost_per_audio_token":1e-06,"input_cost_per_token":3e-07,"max_input_tokens":1048576,"max_output_tokens":65535,"max_tokens":65535,"output_cost_per_reasoning_token":2.5e-06,"output_cost_per_token":2.5e-06,"provider":"gemini"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'gemini' AND minor_version = '1.0'), 'gemini/gemini-2.5-flash-preview-09-2025', 'unverified', NULL, NULL, NULL, NULL,
+ '{"cache_read_input_token_cost":7.5e-08,"input_cost_per_audio_token":1e-06,"input_cost_per_token":3e-07,"max_input_tokens":1048576,"max_output_tokens":65535,"max_tokens":65535,"output_cost_per_reasoning_token":2.5e-06,"output_cost_per_token":2.5e-06,"provider":"gemini"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'gemini' AND minor_version = '1.0'), 'gemini/gemini-2.5-flash-preview-tts', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_token":3e-07,"output_cost_per_token":2.5e-06,"provider":"gemini"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'gemini' AND minor_version = '1.0'), 'gemini/gemini-2.5-pro', 'unverified', NULL, NULL, NULL, NULL,
+ '{"cache_read_input_token_cost":1.25e-07,"cache_read_input_token_cost_above_200k_tokens":2.5e-07,"input_cost_per_token":1.25e-06,"input_cost_per_token_above_200k_tokens":2.5e-06,"input_cost_per_token_above_200k_tokens_priority":2.5e-06,"input_cost_per_token_priority":1.25e-06,"max_input_tokens":1048576,"max_output_tokens":65535,"max_tokens":65535,"output_cost_per_token":1e-05,"output_cost_per_token_above_200k_tokens":1.5e-05,"output_cost_per_token_above_200k_tokens_priority":1.5e-05,"output_cost_per_token_priority":1e-05,"provider":"gemini"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'gemini' AND minor_version = '1.0'), 'gemini/gemini-2.5-pro-exp-03-25', 'unverified', NULL, NULL, NULL, NULL,
+ '{"cache_read_input_token_cost":0,"input_cost_per_token":0,"input_cost_per_token_above_200k_tokens":0,"max_input_tokens":1048576,"max_output_tokens":65535,"max_tokens":65535,"output_cost_per_token":0,"output_cost_per_token_above_200k_tokens":0,"provider":"gemini"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'gemini' AND minor_version = '1.0'), 'gemini/gemini-2.5-pro-preview-03-25', 'unverified', NULL, NULL, NULL, NULL,
+ '{"cache_read_input_token_cost":1.25e-07,"cache_read_input_token_cost_above_200k_tokens":2.5e-07,"input_cost_per_audio_token":7e-07,"input_cost_per_token":1.25e-06,"input_cost_per_token_above_200k_tokens":2.5e-06,"max_input_tokens":1048576,"max_output_tokens":65535,"max_tokens":65535,"output_cost_per_token":1e-05,"output_cost_per_token_above_200k_tokens":1.5e-05,"provider":"gemini"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'gemini' AND minor_version = '1.0'), 'gemini/gemini-2.5-pro-preview-05-06', 'unverified', NULL, NULL, NULL, NULL,
+ '{"cache_read_input_token_cost":1.25e-07,"cache_read_input_token_cost_above_200k_tokens":2.5e-07,"input_cost_per_audio_token":7e-07,"input_cost_per_token":1.25e-06,"input_cost_per_token_above_200k_tokens":2.5e-06,"max_input_tokens":1048576,"max_output_tokens":65535,"max_tokens":65535,"output_cost_per_token":1e-05,"output_cost_per_token_above_200k_tokens":1.5e-05,"provider":"gemini"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'gemini' AND minor_version = '1.0'), 'gemini/gemini-2.5-pro-preview-06-05', 'unverified', NULL, NULL, NULL, NULL,
+ '{"cache_read_input_token_cost":1.25e-07,"cache_read_input_token_cost_above_200k_tokens":2.5e-07,"input_cost_per_audio_token":7e-07,"input_cost_per_token":1.25e-06,"input_cost_per_token_above_200k_tokens":2.5e-06,"max_input_tokens":1048576,"max_output_tokens":65535,"max_tokens":65535,"output_cost_per_token":1e-05,"output_cost_per_token_above_200k_tokens":1.5e-05,"provider":"gemini"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'gemini' AND minor_version = '1.0'), 'gemini/gemini-2.5-pro-preview-tts', 'unverified', NULL, NULL, NULL, NULL,
+ '{"cache_read_input_token_cost":1.25e-07,"cache_read_input_token_cost_above_200k_tokens":2.5e-07,"input_cost_per_audio_token":7e-07,"input_cost_per_token":1.25e-06,"input_cost_per_token_above_200k_tokens":2.5e-06,"max_input_tokens":1048576,"max_output_tokens":65535,"max_tokens":65535,"output_cost_per_token":1e-05,"output_cost_per_token_above_200k_tokens":1.5e-05,"provider":"gemini"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'gemini' AND minor_version = '1.0'), 'gemini/gemini-3-flash-preview', 'unverified', NULL, NULL, NULL, NULL,
+ '{"cache_read_input_token_cost":5e-08,"cache_read_input_token_cost_priority":9e-08,"input_cost_per_audio_token":1e-06,"input_cost_per_audio_token_priority":1.8e-06,"input_cost_per_token":5e-07,"input_cost_per_token_priority":9e-07,"max_input_tokens":1048576,"max_output_tokens":65535,"max_tokens":65535,"output_cost_per_reasoning_token":3e-06,"output_cost_per_token":3e-06,"output_cost_per_token_priority":5.4e-06,"provider":"gemini"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'gemini' AND minor_version = '1.0'), 'gemini/gemini-3-pro-image-preview', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_image":0.0011,"input_cost_per_token":2e-06,"input_cost_per_token_batches":1e-06,"max_input_tokens":65536,"max_output_tokens":32768,"max_tokens":32768,"output_cost_per_image":0.134,"output_cost_per_image_token":0.00012,"output_cost_per_token":1.2e-05,"output_cost_per_token_batches":6e-06,"provider":"gemini"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'gemini' AND minor_version = '1.0'), 'gemini/gemini-3-pro-preview', 'unverified', NULL, NULL, NULL, NULL,
+ '{"cache_read_input_token_cost":2e-07,"cache_read_input_token_cost_above_200k_tokens":4e-07,"cache_read_input_token_cost_above_200k_tokens_priority":7.2e-07,"cache_read_input_token_cost_priority":3.6e-07,"input_cost_per_token":2e-06,"input_cost_per_token_above_200k_tokens":4e-06,"input_cost_per_token_above_200k_tokens_priority":7.2e-06,"input_cost_per_token_batches":1e-06,"input_cost_per_token_priority":3.6e-06,"max_input_tokens":1048576,"max_output_tokens":65535,"max_tokens":65535,"output_cost_per_token":1.2e-05,"output_cost_per_token_above_200k_tokens":1.8e-05,"output_cost_per_token_above_200k_tokens_priority":3.24e-05,"output_cost_per_token_batches":6e-06,"output_cost_per_token_priority":2.16e-05,"provider":"gemini"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'gemini' AND minor_version = '1.0'), 'gemini/gemini-3.1-flash-lite-preview', 'unverified', NULL, NULL, NULL, NULL,
+ '{"cache_read_input_token_cost":2.5e-08,"cache_read_input_token_cost_per_audio_token":5e-08,"input_cost_per_audio_token":5e-07,"input_cost_per_token":2.5e-07,"max_input_tokens":1048576,"max_output_tokens":65536,"max_tokens":65536,"output_cost_per_reasoning_token":1.5e-06,"output_cost_per_token":1.5e-06,"provider":"gemini"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'gemini' AND minor_version = '1.0'), 'gemini/gemini-3.1-pro-preview', 'unverified', NULL, NULL, NULL, NULL,
+ '{"cache_read_input_token_cost":2e-07,"cache_read_input_token_cost_above_200k_tokens":4e-07,"cache_read_input_token_cost_above_200k_tokens_priority":7.2e-07,"cache_read_input_token_cost_priority":3.6e-07,"input_cost_per_token":2e-06,"input_cost_per_token_above_200k_tokens":4e-06,"input_cost_per_token_above_200k_tokens_priority":7.2e-06,"input_cost_per_token_batches":1e-06,"input_cost_per_token_priority":3.6e-06,"max_input_tokens":1048576,"max_output_tokens":65536,"max_tokens":65536,"output_cost_per_token":1.2e-05,"output_cost_per_token_above_200k_tokens":1.8e-05,"output_cost_per_token_above_200k_tokens_priority":3.24e-05,"output_cost_per_token_batches":6e-06,"output_cost_per_token_priority":2.16e-05,"provider":"gemini"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'gemini' AND minor_version = '1.0'), 'gemini/gemini-3.1-pro-preview-customtools', 'unverified', NULL, NULL, NULL, NULL,
+ '{"cache_read_input_token_cost":2e-07,"cache_read_input_token_cost_above_200k_tokens":4e-07,"cache_read_input_token_cost_above_200k_tokens_priority":7.2e-07,"cache_read_input_token_cost_priority":3.6e-07,"input_cost_per_token":2e-06,"input_cost_per_token_above_200k_tokens":4e-06,"input_cost_per_token_above_200k_tokens_priority":7.2e-06,"input_cost_per_token_batches":1e-06,"input_cost_per_token_priority":3.6e-06,"max_input_tokens":1048576,"max_output_tokens":65536,"max_tokens":65536,"output_cost_per_token":1.2e-05,"output_cost_per_token_above_200k_tokens":1.8e-05,"output_cost_per_token_above_200k_tokens_priority":3.24e-05,"output_cost_per_token_batches":6e-06,"output_cost_per_token_priority":2.16e-05,"provider":"gemini"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'gemini' AND minor_version = '1.0'), 'gemini/gemini-embedding-001', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_token":1.5e-07,"max_input_tokens":2048,"max_tokens":2048,"output_cost_per_token":0,"provider":"gemini"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'gemini' AND minor_version = '1.0'), 'gemini/gemini-embedding-2-preview', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_audio_per_second":0.00016,"input_cost_per_image":0.00012,"input_cost_per_token":2e-07,"input_cost_per_video_per_second":0.00079,"output_cost_per_token":0,"provider":"gemini"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'gemini' AND minor_version = '1.0'), 'gemini/gemini-exp-1114', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_token":0,"input_cost_per_token_above_128k_tokens":0,"max_input_tokens":1048576,"max_output_tokens":8192,"max_tokens":8192,"output_cost_per_token":0,"output_cost_per_token_above_128k_tokens":0,"provider":"gemini"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'gemini' AND minor_version = '1.0'), 'gemini/gemini-exp-1206', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_token":0,"input_cost_per_token_above_128k_tokens":0,"max_input_tokens":2097152,"max_output_tokens":8192,"max_tokens":8192,"output_cost_per_token":0,"output_cost_per_token_above_128k_tokens":0,"provider":"gemini"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'gemini' AND minor_version = '1.0'), 'gemini/gemini-flash-latest', 'unverified', NULL, NULL, NULL, NULL,
+ '{"cache_read_input_token_cost":7.5e-08,"input_cost_per_audio_token":1e-06,"input_cost_per_token":3e-07,"max_input_tokens":1048576,"max_output_tokens":65535,"max_tokens":65535,"output_cost_per_reasoning_token":2.5e-06,"output_cost_per_token":2.5e-06,"provider":"gemini"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'gemini' AND minor_version = '1.0'), 'gemini/gemini-flash-lite-latest', 'unverified', NULL, NULL, NULL, NULL,
+ '{"cache_read_input_token_cost":2.5e-08,"input_cost_per_audio_token":3e-07,"input_cost_per_token":1e-07,"max_input_tokens":1048576,"max_output_tokens":65535,"max_tokens":65535,"output_cost_per_reasoning_token":4e-07,"output_cost_per_token":4e-07,"provider":"gemini"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'gemini' AND minor_version = '1.0'), 'gemini/gemini-gemma-2-27b-it', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_token":3.5e-07,"max_output_tokens":8192,"max_tokens":8192,"output_cost_per_token":1.05e-06,"provider":"gemini"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'gemini' AND minor_version = '1.0'), 'gemini/gemini-gemma-2-9b-it', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_token":3.5e-07,"max_output_tokens":8192,"max_tokens":8192,"output_cost_per_token":1.05e-06,"provider":"gemini"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'gemini' AND minor_version = '1.0'), 'gemini/gemini-live-2.5-flash-preview-native-audio-09-2025', 'unverified', NULL, NULL, NULL, NULL,
+ '{"cache_read_input_token_cost":7.5e-08,"input_cost_per_audio_token":3e-06,"input_cost_per_token":3e-07,"max_input_tokens":1048576,"max_output_tokens":65535,"max_tokens":65535,"output_cost_per_audio_token":1.2e-05,"output_cost_per_token":2e-06,"provider":"gemini"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'gemini' AND minor_version = '1.0'), 'gemini/gemini-pro', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_token":3.5e-07,"input_cost_per_token_above_128k_tokens":7e-07,"max_input_tokens":32760,"max_output_tokens":8192,"max_tokens":8192,"output_cost_per_token":1.05e-06,"output_cost_per_token_above_128k_tokens":2.1e-06,"provider":"gemini"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'gemini' AND minor_version = '1.0'), 'gemini/gemini-pro-latest', 'unverified', NULL, NULL, NULL, NULL,
+ '{"cache_read_input_token_cost":1.25e-07,"cache_read_input_token_cost_above_200k_tokens":2.5e-07,"input_cost_per_token":1.25e-06,"input_cost_per_token_above_200k_tokens":2.5e-06,"max_input_tokens":1048576,"max_output_tokens":65535,"max_tokens":65535,"output_cost_per_token":1e-05,"output_cost_per_token_above_200k_tokens":1.5e-05,"provider":"gemini"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'gemini' AND minor_version = '1.0'), 'gemini/gemini-pro-vision', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_token":3.5e-07,"input_cost_per_token_above_128k_tokens":7e-07,"max_input_tokens":30720,"max_output_tokens":2048,"max_tokens":2048,"output_cost_per_token":1.05e-06,"output_cost_per_token_above_128k_tokens":2.1e-06,"provider":"gemini"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'gemini' AND minor_version = '1.0'), 'gemini/gemini-robotics-er-1.5-preview', 'unverified', NULL, NULL, NULL, NULL,
+ '{"cache_read_input_token_cost":0,"input_cost_per_audio_token":1e-06,"input_cost_per_token":3e-07,"max_input_tokens":1048576,"max_output_tokens":65535,"max_tokens":65535,"output_cost_per_reasoning_token":2.5e-06,"output_cost_per_token":2.5e-06,"provider":"gemini"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'gemini' AND minor_version = '1.0'), 'gemini/gemma-3-27b-it', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_audio_per_second":0,"input_cost_per_audio_per_second_above_128k_tokens":0,"input_cost_per_character":0,"input_cost_per_character_above_128k_tokens":0,"input_cost_per_image":0,"input_cost_per_image_above_128k_tokens":0,"input_cost_per_token":0,"input_cost_per_token_above_128k_tokens":0,"input_cost_per_video_per_second":0,"input_cost_per_video_per_second_above_128k_tokens":0,"max_input_tokens":131072,"max_output_tokens":8192,"max_tokens":8192,"output_cost_per_character":0,"output_cost_per_character_above_128k_tokens":0,"output_cost_per_token":0,"output_cost_per_token_above_128k_tokens":0,"provider":"gemini"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'gemini' AND minor_version = '1.0'), 'gemini/learnlm-1.5-pro-experimental', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_audio_per_second":0,"input_cost_per_audio_per_second_above_128k_tokens":0,"input_cost_per_character":0,"input_cost_per_character_above_128k_tokens":0,"input_cost_per_image":0,"input_cost_per_image_above_128k_tokens":0,"input_cost_per_token":0,"input_cost_per_token_above_128k_tokens":0,"input_cost_per_video_per_second":0,"input_cost_per_video_per_second_above_128k_tokens":0,"max_input_tokens":32767,"max_output_tokens":8192,"max_tokens":8192,"output_cost_per_character":0,"output_cost_per_character_above_128k_tokens":0,"output_cost_per_token":0,"output_cost_per_token_above_128k_tokens":0,"provider":"gemini"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'gemini' AND minor_version = '1.0'), 'multimodalembedding', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_character":2e-07,"input_cost_per_image":0.0001,"input_cost_per_token":8e-07,"input_cost_per_video_per_second":0.0005,"input_cost_per_video_per_second_above_15s_interval":0.002,"input_cost_per_video_per_second_above_8s_interval":0.001,"max_input_tokens":2048,"max_tokens":2048,"output_cost_per_token":0,"provider":"vertex_ai-embedding-models"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'gemini' AND minor_version = '1.0'), 'multimodalembedding@001', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_character":2e-07,"input_cost_per_image":0.0001,"input_cost_per_token":8e-07,"input_cost_per_video_per_second":0.0005,"input_cost_per_video_per_second_above_15s_interval":0.002,"input_cost_per_video_per_second_above_8s_interval":0.001,"max_input_tokens":2048,"max_tokens":2048,"output_cost_per_token":0,"provider":"vertex_ai-embedding-models"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'gemini' AND minor_version = '1.0'), 'text-embedding-004', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_character":2.5e-08,"input_cost_per_token":1e-07,"max_input_tokens":2048,"max_tokens":2048,"output_cost_per_token":0,"provider":"vertex_ai-embedding-models"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'gemini' AND minor_version = '1.0'), 'text-embedding-005', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_character":2.5e-08,"input_cost_per_token":1e-07,"max_input_tokens":2048,"max_tokens":2048,"output_cost_per_token":0,"provider":"vertex_ai-embedding-models"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'gemini' AND minor_version = '1.0'), 'text-embedding-large-exp-03-07', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_character":2.5e-08,"input_cost_per_token":1e-07,"max_input_tokens":8192,"max_tokens":8192,"output_cost_per_token":0,"provider":"vertex_ai-embedding-models"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'gemini' AND minor_version = '1.0'), 'text-embedding-preview-0409', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_token":6.25e-09,"input_cost_per_token_batch_requests":5e-09,"max_input_tokens":3072,"max_tokens":3072,"output_cost_per_token":0,"provider":"vertex_ai-embedding-models"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'gemini' AND minor_version = '1.0'), 'text-multilingual-embedding-002', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_character":2.5e-08,"input_cost_per_token":1e-07,"max_input_tokens":2048,"max_tokens":2048,"output_cost_per_token":0,"provider":"vertex_ai-embedding-models"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'gemini' AND minor_version = '1.0'), 'text-multilingual-embedding-preview-0409', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_token":6.25e-09,"max_input_tokens":3072,"max_tokens":3072,"output_cost_per_token":0,"provider":"vertex_ai-embedding-models"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'gemini' AND minor_version = '1.0'), 'textembedding-gecko', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_character":2.5e-08,"input_cost_per_token":1e-07,"max_input_tokens":3072,"max_tokens":3072,"output_cost_per_token":0,"provider":"vertex_ai-embedding-models"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'gemini' AND minor_version = '1.0'), 'textembedding-gecko-multilingual', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_character":2.5e-08,"input_cost_per_token":1e-07,"max_input_tokens":3072,"max_tokens":3072,"output_cost_per_token":0,"provider":"vertex_ai-embedding-models"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'gemini' AND minor_version = '1.0'), 'textembedding-gecko-multilingual@001', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_character":2.5e-08,"input_cost_per_token":1e-07,"max_input_tokens":3072,"max_tokens":3072,"output_cost_per_token":0,"provider":"vertex_ai-embedding-models"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'gemini' AND minor_version = '1.0'), 'textembedding-gecko@001', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_character":2.5e-08,"input_cost_per_token":1e-07,"max_input_tokens":3072,"max_tokens":3072,"output_cost_per_token":0,"provider":"vertex_ai-embedding-models"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'gemini' AND minor_version = '1.0'), 'textembedding-gecko@003', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_character":2.5e-08,"input_cost_per_token":1e-07,"max_input_tokens":3072,"max_tokens":3072,"output_cost_per_token":0,"provider":"vertex_ai-embedding-models"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'gemini' AND minor_version = '1.0'), 'vertex_ai/deep-research-pro-preview-12-2025', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_image":0.0011,"input_cost_per_token":2e-06,"input_cost_per_token_batches":1e-06,"max_input_tokens":65536,"max_output_tokens":32768,"max_tokens":32768,"output_cost_per_image":0.134,"output_cost_per_image_token":0.00012,"output_cost_per_token":1.2e-05,"output_cost_per_token_batches":6e-06,"provider":"vertex_ai-language-models"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'gemini' AND minor_version = '1.0'), 'vertex_ai/deepseek-ai/deepseek-ocr-maas', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_token":3e-07,"ocr_cost_per_page":0.0003,"output_cost_per_token":1.2e-06,"provider":"vertex_ai"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'gemini' AND minor_version = '1.0'), 'vertex_ai/gemini-2.5-flash-image', 'unverified', NULL, NULL, NULL, NULL,
+ '{"cache_read_input_token_cost":3e-08,"input_cost_per_audio_token":1e-06,"input_cost_per_token":3e-07,"max_input_tokens":32768,"max_output_tokens":32768,"max_tokens":32768,"output_cost_per_image":0.039,"output_cost_per_image_token":3e-05,"output_cost_per_reasoning_token":2.5e-06,"output_cost_per_token":2.5e-06,"provider":"vertex_ai-language-models"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'gemini' AND minor_version = '1.0'), 'vertex_ai/gemini-3-flash-preview', 'unverified', NULL, NULL, NULL, NULL,
+ '{"cache_read_input_token_cost":5e-08,"cache_read_input_token_cost_priority":9e-08,"input_cost_per_audio_token":1e-06,"input_cost_per_audio_token_priority":1.8e-06,"input_cost_per_token":5e-07,"input_cost_per_token_priority":9e-07,"max_input_tokens":1048576,"max_output_tokens":65535,"max_tokens":65535,"output_cost_per_token":3e-06,"output_cost_per_token_priority":5.4e-06,"provider":"vertex_ai"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'gemini' AND minor_version = '1.0'), 'vertex_ai/gemini-3-pro-image-preview', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_image":0.0011,"input_cost_per_token":2e-06,"input_cost_per_token_batches":1e-06,"max_input_tokens":65536,"max_output_tokens":32768,"max_tokens":32768,"output_cost_per_image":0.134,"output_cost_per_image_token":0.00012,"output_cost_per_token":1.2e-05,"output_cost_per_token_batches":6e-06,"provider":"vertex_ai-language-models"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'gemini' AND minor_version = '1.0'), 'vertex_ai/gemini-3-pro-preview', 'unverified', NULL, NULL, NULL, NULL,
+ '{"cache_creation_input_token_cost_above_200k_tokens":2.5e-07,"cache_read_input_token_cost":2e-07,"cache_read_input_token_cost_above_200k_tokens":4e-07,"cache_read_input_token_cost_above_200k_tokens_priority":7.2e-07,"cache_read_input_token_cost_priority":3.6e-07,"input_cost_per_token":2e-06,"input_cost_per_token_above_200k_tokens":4e-06,"input_cost_per_token_above_200k_tokens_priority":7.2e-06,"input_cost_per_token_batches":1e-06,"input_cost_per_token_priority":3.6e-06,"max_input_tokens":1048576,"max_output_tokens":65535,"max_tokens":65535,"output_cost_per_token":1.2e-05,"output_cost_per_token_above_200k_tokens":1.8e-05,"output_cost_per_token_above_200k_tokens_priority":3.24e-05,"output_cost_per_token_batches":6e-06,"output_cost_per_token_priority":2.16e-05,"provider":"vertex_ai"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'gemini' AND minor_version = '1.0'), 'vertex_ai/gemini-3.1-flash-image-preview', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_image":0.00056,"input_cost_per_token":5e-07,"max_input_tokens":65536,"max_output_tokens":32768,"max_tokens":32768,"output_cost_per_image":0.0672,"output_cost_per_image_token":6e-05,"output_cost_per_token":3e-06,"provider":"vertex_ai-language-models"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'gemini' AND minor_version = '1.0'), 'vertex_ai/gemini-3.1-flash-lite-preview', 'unverified', NULL, NULL, NULL, NULL,
+ '{"cache_read_input_token_cost":2.5e-08,"cache_read_input_token_cost_per_audio_token":5e-08,"input_cost_per_audio_token":5e-07,"input_cost_per_token":2.5e-07,"max_input_tokens":1048576,"max_output_tokens":65536,"max_tokens":65536,"output_cost_per_reasoning_token":1.5e-06,"output_cost_per_token":1.5e-06,"provider":"vertex_ai-language-models"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'gemini' AND minor_version = '1.0'), 'vertex_ai/gemini-3.1-pro-preview', 'unverified', NULL, NULL, NULL, NULL,
+ '{"cache_creation_input_token_cost_above_200k_tokens":2.5e-07,"cache_read_input_token_cost":2e-07,"cache_read_input_token_cost_above_200k_tokens":4e-07,"cache_read_input_token_cost_above_200k_tokens_priority":7.2e-07,"cache_read_input_token_cost_priority":3.6e-07,"input_cost_per_token":2e-06,"input_cost_per_token_above_200k_tokens":4e-06,"input_cost_per_token_above_200k_tokens_priority":7.2e-06,"input_cost_per_token_batches":1e-06,"input_cost_per_token_priority":3.6e-06,"max_input_tokens":1048576,"max_output_tokens":65536,"max_tokens":65536,"output_cost_per_image":0.00012,"output_cost_per_token":1.2e-05,"output_cost_per_token_above_200k_tokens":1.8e-05,"output_cost_per_token_above_200k_tokens_priority":3.24e-05,"output_cost_per_token_batches":6e-06,"output_cost_per_token_priority":2.16e-05,"provider":"vertex_ai"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'gemini' AND minor_version = '1.0'), 'vertex_ai/gemini-3.1-pro-preview-customtools', 'unverified', NULL, NULL, NULL, NULL,
+ '{"cache_creation_input_token_cost_above_200k_tokens":2.5e-07,"cache_read_input_token_cost":2e-07,"cache_read_input_token_cost_above_200k_tokens":4e-07,"cache_read_input_token_cost_above_200k_tokens_priority":7.2e-07,"cache_read_input_token_cost_priority":3.6e-07,"input_cost_per_token":2e-06,"input_cost_per_token_above_200k_tokens":4e-06,"input_cost_per_token_above_200k_tokens_priority":7.2e-06,"input_cost_per_token_batches":1e-06,"input_cost_per_token_priority":3.6e-06,"max_input_tokens":1048576,"max_output_tokens":65536,"max_tokens":65536,"output_cost_per_image":0.00012,"output_cost_per_token":1.2e-05,"output_cost_per_token_above_200k_tokens":1.8e-05,"output_cost_per_token_above_200k_tokens_priority":3.24e-05,"output_cost_per_token_batches":6e-06,"output_cost_per_token_priority":2.16e-05,"provider":"vertex_ai"}');
+
+-- MistralAI 1.0 models
+INSERT INTO provider_models (
+    provider_minor_version_id, model_name, status, source, checked_on, deprecation_date, successor, pricing
+) VALUES
+((SELECT id FROM provider_minor_version WHERE provider_name = 'mistralai' AND minor_version = '1.0'), 'mistral/codestral-2405', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_token":1e-06,"max_input_tokens":32000,"max_output_tokens":8191,"max_tokens":8191,"output_cost_per_token":3e-06,"provider":"mistral"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'mistralai' AND minor_version = '1.0'), 'mistral/codestral-2508', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_token":3e-07,"max_input_tokens":256000,"max_output_tokens":256000,"max_tokens":256000,"output_cost_per_token":9e-07,"provider":"mistral"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'mistralai' AND minor_version = '1.0'), 'mistral/codestral-embed', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_token":1.5e-07,"max_input_tokens":8192,"max_tokens":8192,"provider":"mistral"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'mistralai' AND minor_version = '1.0'), 'mistral/codestral-embed-2505', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_token":1.5e-07,"max_input_tokens":8192,"max_tokens":8192,"provider":"mistral"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'mistralai' AND minor_version = '1.0'), 'mistral/codestral-latest', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_token":3e-07,"max_input_tokens":32000,"max_output_tokens":8191,"max_tokens":8191,"output_cost_per_token":9e-07,"provider":"mistral"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'mistralai' AND minor_version = '1.0'), 'mistral/codestral-mamba-latest', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_token":2.5e-07,"max_input_tokens":256000,"max_output_tokens":256000,"max_tokens":256000,"output_cost_per_token":2.5e-07,"provider":"mistral"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'mistralai' AND minor_version = '1.0'), 'mistral/devstral-2512', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_token":4e-07,"max_input_tokens":256000,"max_output_tokens":256000,"max_tokens":256000,"output_cost_per_token":2e-06,"provider":"mistral"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'mistralai' AND minor_version = '1.0'), 'mistral/devstral-latest', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_token":4e-07,"max_input_tokens":256000,"max_output_tokens":256000,"max_tokens":256000,"output_cost_per_token":2e-06,"provider":"mistral"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'mistralai' AND minor_version = '1.0'), 'mistral/devstral-medium-2507', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_token":4e-07,"max_input_tokens":128000,"max_output_tokens":128000,"max_tokens":128000,"output_cost_per_token":2e-06,"provider":"mistral"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'mistralai' AND minor_version = '1.0'), 'mistral/devstral-medium-latest', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_token":4e-07,"max_input_tokens":256000,"max_output_tokens":256000,"max_tokens":256000,"output_cost_per_token":2e-06,"provider":"mistral"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'mistralai' AND minor_version = '1.0'), 'mistral/devstral-small-2505', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_token":1e-07,"max_input_tokens":128000,"max_output_tokens":128000,"max_tokens":128000,"output_cost_per_token":3e-07,"provider":"mistral"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'mistralai' AND minor_version = '1.0'), 'mistral/devstral-small-2507', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_token":1e-07,"max_input_tokens":128000,"max_output_tokens":128000,"max_tokens":128000,"output_cost_per_token":3e-07,"provider":"mistral"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'mistralai' AND minor_version = '1.0'), 'mistral/devstral-small-latest', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_token":1e-07,"max_input_tokens":256000,"max_output_tokens":256000,"max_tokens":256000,"output_cost_per_token":3e-07,"provider":"mistral"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'mistralai' AND minor_version = '1.0'), 'mistral/labs-devstral-small-2512', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_token":1e-07,"max_input_tokens":256000,"max_output_tokens":256000,"max_tokens":256000,"output_cost_per_token":3e-07,"provider":"mistral"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'mistralai' AND minor_version = '1.0'), 'mistral/labs-mistral-small-creative', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_token":1e-07,"max_input_tokens":131072,"max_output_tokens":131072,"max_tokens":131072,"output_cost_per_token":3e-07,"provider":"mistral"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'mistralai' AND minor_version = '1.0'), 'mistral/magistral-medium-1-2-2509', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_token":2e-06,"max_input_tokens":40000,"max_output_tokens":40000,"max_tokens":40000,"output_cost_per_token":5e-06,"provider":"mistral"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'mistralai' AND minor_version = '1.0'), 'mistral/magistral-medium-2506', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_token":2e-06,"max_input_tokens":40000,"max_output_tokens":40000,"max_tokens":40000,"output_cost_per_token":5e-06,"provider":"mistral"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'mistralai' AND minor_version = '1.0'), 'mistral/magistral-medium-2509', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_token":2e-06,"max_input_tokens":40000,"max_output_tokens":40000,"max_tokens":40000,"output_cost_per_token":5e-06,"provider":"mistral"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'mistralai' AND minor_version = '1.0'), 'mistral/magistral-medium-latest', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_token":2e-06,"max_input_tokens":40000,"max_output_tokens":40000,"max_tokens":40000,"output_cost_per_token":5e-06,"provider":"mistral"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'mistralai' AND minor_version = '1.0'), 'mistral/magistral-small-1-2-2509', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_token":5e-07,"max_input_tokens":40000,"max_output_tokens":40000,"max_tokens":40000,"output_cost_per_token":1.5e-06,"provider":"mistral"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'mistralai' AND minor_version = '1.0'), 'mistral/magistral-small-2506', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_token":5e-07,"max_input_tokens":40000,"max_output_tokens":40000,"max_tokens":40000,"output_cost_per_token":1.5e-06,"provider":"mistral"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'mistralai' AND minor_version = '1.0'), 'mistral/magistral-small-latest', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_token":5e-07,"max_input_tokens":40000,"max_output_tokens":40000,"max_tokens":40000,"output_cost_per_token":1.5e-06,"provider":"mistral"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'mistralai' AND minor_version = '1.0'), 'mistral/ministral-14b-latest', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_token":2e-07,"max_input_tokens":262144,"max_output_tokens":262144,"max_tokens":262144,"output_cost_per_token":2e-07,"provider":"mistral"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'mistralai' AND minor_version = '1.0'), 'mistral/ministral-3-14b-2512', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_token":2e-07,"max_input_tokens":262144,"max_output_tokens":262144,"max_tokens":262144,"output_cost_per_token":2e-07,"provider":"mistral"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'mistralai' AND minor_version = '1.0'), 'mistral/ministral-3-3b-2512', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_token":1e-07,"max_input_tokens":131072,"max_output_tokens":131072,"max_tokens":131072,"output_cost_per_token":1e-07,"provider":"mistral"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'mistralai' AND minor_version = '1.0'), 'mistral/ministral-3-8b-2512', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_token":1.5e-07,"max_input_tokens":262144,"max_output_tokens":262144,"max_tokens":262144,"output_cost_per_token":1.5e-07,"provider":"mistral"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'mistralai' AND minor_version = '1.0'), 'mistral/ministral-3b-latest', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_token":1e-07,"max_input_tokens":131072,"max_output_tokens":131072,"max_tokens":131072,"output_cost_per_token":1e-07,"provider":"mistral"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'mistralai' AND minor_version = '1.0'), 'mistral/ministral-8b-latest', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_token":1.5e-07,"max_input_tokens":262144,"max_output_tokens":262144,"max_tokens":262144,"output_cost_per_token":1.5e-07,"provider":"mistral"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'mistralai' AND minor_version = '1.0'), 'mistral/mistral-embed', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_token":1e-07,"max_input_tokens":8192,"max_tokens":8192,"provider":"mistral"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'mistralai' AND minor_version = '1.0'), 'mistral/mistral-large-2402', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_token":4e-06,"max_input_tokens":32000,"max_output_tokens":8191,"max_tokens":8191,"output_cost_per_token":1.2e-05,"provider":"mistral"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'mistralai' AND minor_version = '1.0'), 'mistral/mistral-large-2407', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_token":3e-06,"max_input_tokens":128000,"max_output_tokens":128000,"max_tokens":128000,"output_cost_per_token":9e-06,"provider":"mistral"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'mistralai' AND minor_version = '1.0'), 'mistral/mistral-large-2411', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_token":2e-06,"max_input_tokens":128000,"max_output_tokens":128000,"max_tokens":128000,"output_cost_per_token":6e-06,"provider":"mistral"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'mistralai' AND minor_version = '1.0'), 'mistral/mistral-large-2512', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_token":5e-07,"max_input_tokens":262144,"max_output_tokens":262144,"max_tokens":262144,"output_cost_per_token":1.5e-06,"provider":"mistral"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'mistralai' AND minor_version = '1.0'), 'mistral/mistral-large-3', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_token":5e-07,"max_input_tokens":262144,"max_output_tokens":262144,"max_tokens":262144,"output_cost_per_token":1.5e-06,"provider":"mistral"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'mistralai' AND minor_version = '1.0'), 'mistral/mistral-large-latest', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_token":5e-07,"max_input_tokens":262144,"max_output_tokens":262144,"max_tokens":262144,"output_cost_per_token":1.5e-06,"provider":"mistral"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'mistralai' AND minor_version = '1.0'), 'mistral/mistral-medium', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_token":2.7e-06,"max_input_tokens":32000,"max_output_tokens":8191,"max_tokens":8191,"output_cost_per_token":8.1e-06,"provider":"mistral"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'mistralai' AND minor_version = '1.0'), 'mistral/mistral-medium-2312', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_token":2.7e-06,"max_input_tokens":32000,"max_output_tokens":8191,"max_tokens":8191,"output_cost_per_token":8.1e-06,"provider":"mistral"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'mistralai' AND minor_version = '1.0'), 'mistral/mistral-medium-2505', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_token":4e-07,"max_input_tokens":131072,"max_output_tokens":8191,"max_tokens":8191,"output_cost_per_token":2e-06,"provider":"mistral"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'mistralai' AND minor_version = '1.0'), 'mistral/mistral-medium-3-1-2508', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_token":4e-07,"max_input_tokens":131072,"max_output_tokens":131072,"max_tokens":131072,"output_cost_per_token":2e-06,"provider":"mistral"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'mistralai' AND minor_version = '1.0'), 'mistral/mistral-medium-latest', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_token":4e-07,"max_input_tokens":131072,"max_output_tokens":131072,"max_tokens":131072,"output_cost_per_token":2e-06,"provider":"mistral"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'mistralai' AND minor_version = '1.0'), 'mistral/mistral-small', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_token":1e-07,"max_input_tokens":32000,"max_output_tokens":8191,"max_tokens":8191,"output_cost_per_token":3e-07,"provider":"mistral"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'mistralai' AND minor_version = '1.0'), 'mistral/mistral-small-3-2-2506', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_token":6e-08,"max_input_tokens":131072,"max_output_tokens":131072,"max_tokens":131072,"output_cost_per_token":1.8e-07,"provider":"mistral"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'mistralai' AND minor_version = '1.0'), 'mistral/mistral-small-latest', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_token":1e-07,"max_input_tokens":131072,"max_output_tokens":131072,"max_tokens":131072,"output_cost_per_token":3e-07,"provider":"mistral"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'mistralai' AND minor_version = '1.0'), 'mistral/mistral-tiny', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_token":2.5e-07,"max_input_tokens":32000,"max_output_tokens":8191,"max_tokens":8191,"output_cost_per_token":2.5e-07,"provider":"mistral"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'mistralai' AND minor_version = '1.0'), 'mistral/open-codestral-mamba', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_token":2.5e-07,"max_input_tokens":256000,"max_output_tokens":256000,"max_tokens":256000,"output_cost_per_token":2.5e-07,"provider":"mistral"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'mistralai' AND minor_version = '1.0'), 'mistral/open-mistral-7b', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_token":2.5e-07,"max_input_tokens":32000,"max_output_tokens":8191,"max_tokens":8191,"output_cost_per_token":2.5e-07,"provider":"mistral"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'mistralai' AND minor_version = '1.0'), 'mistral/open-mistral-nemo', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_token":1.5e-07,"max_input_tokens":128000,"max_output_tokens":128000,"max_tokens":128000,"output_cost_per_token":1.5e-07,"provider":"mistral"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'mistralai' AND minor_version = '1.0'), 'mistral/open-mistral-nemo-2407', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_token":3e-07,"max_input_tokens":128000,"max_output_tokens":128000,"max_tokens":128000,"output_cost_per_token":3e-07,"provider":"mistral"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'mistralai' AND minor_version = '1.0'), 'mistral/open-mixtral-8x22b', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_token":2e-06,"max_input_tokens":65336,"max_output_tokens":8191,"max_tokens":8191,"output_cost_per_token":6e-06,"provider":"mistral"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'mistralai' AND minor_version = '1.0'), 'mistral/open-mixtral-8x7b', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_token":7e-07,"max_input_tokens":32000,"max_output_tokens":8191,"max_tokens":8191,"output_cost_per_token":7e-07,"provider":"mistral"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'mistralai' AND minor_version = '1.0'), 'mistral/pixtral-12b-2409', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_token":1.5e-07,"max_input_tokens":128000,"max_output_tokens":128000,"max_tokens":128000,"output_cost_per_token":1.5e-07,"provider":"mistral"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'mistralai' AND minor_version = '1.0'), 'mistral/pixtral-large-2411', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_token":2e-06,"max_input_tokens":128000,"max_output_tokens":128000,"max_tokens":128000,"output_cost_per_token":6e-06,"provider":"mistral"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'mistralai' AND minor_version = '1.0'), 'mistral/pixtral-large-latest', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_token":2e-06,"max_input_tokens":128000,"max_output_tokens":128000,"max_tokens":128000,"output_cost_per_token":6e-06,"provider":"mistral"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'mistralai' AND minor_version = '1.0'), 'mistral/voxtral-mini-latest', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_audio_per_second":1.6666666666666667e-05,"input_cost_per_token":4e-08,"max_input_tokens":131072,"max_output_tokens":131072,"max_tokens":131072,"mode":"chat","output_cost_per_token":4e-08,"provider":"mistral"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'mistralai' AND minor_version = '1.0'), 'mistral/voxtral-small-latest', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_audio_per_second":6.666666666666667e-05,"input_cost_per_token":1e-07,"max_input_tokens":131072,"max_output_tokens":131072,"max_tokens":131072,"mode":"chat","output_cost_per_token":3e-07,"provider":"mistral"}');
+
+-- OpenAI 1.0 models
+INSERT INTO provider_models (
+    provider_minor_version_id, model_name, status, source, checked_on, deprecation_date, successor, pricing
+) VALUES
+((SELECT id FROM provider_minor_version WHERE provider_name = 'openai' AND minor_version = '1.0'), '1024-x-1024/dall-e-2', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_pixel":1.9e-08,"output_cost_per_pixel":0,"provider":"openai"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'openai' AND minor_version = '1.0'), '1024-x-1024/gpt-image-1.5', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_image":0.009,"provider":"openai"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'openai' AND minor_version = '1.0'), '1024-x-1024/gpt-image-1.5-2025-12-16', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_image":0.009,"provider":"openai"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'openai' AND minor_version = '1.0'), '1024-x-1536/gpt-image-1.5', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_image":0.013,"provider":"openai"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'openai' AND minor_version = '1.0'), '1024-x-1536/gpt-image-1.5-2025-12-16', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_image":0.013,"provider":"openai"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'openai' AND minor_version = '1.0'), '1536-x-1024/gpt-image-1.5', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_image":0.013,"provider":"openai"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'openai' AND minor_version = '1.0'), '1536-x-1024/gpt-image-1.5-2025-12-16', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_image":0.013,"provider":"openai"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'openai' AND minor_version = '1.0'), '256-x-256/dall-e-2', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_pixel":2.4414e-07,"output_cost_per_pixel":0,"provider":"openai"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'openai' AND minor_version = '1.0'), '512-x-512/dall-e-2', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_pixel":6.86e-08,"output_cost_per_pixel":0,"provider":"openai"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'openai' AND minor_version = '1.0'), 'babbage-002', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_token":4e-07,"max_input_tokens":16384,"max_output_tokens":4096,"max_tokens":4096,"output_cost_per_token":4e-07,"provider":"openai"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'openai' AND minor_version = '1.0'), 'chatgpt-4o-latest', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_token":5e-06,"max_input_tokens":128000,"max_output_tokens":4096,"max_tokens":4096,"output_cost_per_token":1.5e-05,"provider":"openai","web_search_cost_per_request":0.01}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'openai' AND minor_version = '1.0'), 'chatgpt-image-latest', 'unverified', NULL, NULL, NULL, NULL,
+ '{"cache_read_input_image_token_cost":2.5e-06,"cache_read_input_token_cost":1.25e-06,"input_cost_per_image_token":1e-05,"input_cost_per_token":5e-06,"output_cost_per_image_token":4e-05,"provider":"openai"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'openai' AND minor_version = '1.0'), 'codex-mini-latest', 'unverified', NULL, NULL, NULL, NULL,
+ '{"cache_read_input_token_cost":3.75e-07,"input_cost_per_token":1.5e-06,"max_input_tokens":200000,"max_output_tokens":100000,"max_tokens":100000,"output_cost_per_token":6e-06,"provider":"openai"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'openai' AND minor_version = '1.0'), 'dall-e-2', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_image":0.02,"provider":"openai"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'openai' AND minor_version = '1.0'), 'dall-e-3', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_image":0.04,"provider":"openai"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'openai' AND minor_version = '1.0'), 'davinci-002', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_token":2e-06,"max_input_tokens":16384,"max_output_tokens":4096,"max_tokens":4096,"output_cost_per_token":2e-06,"provider":"openai"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'openai' AND minor_version = '1.0'), 'ft:babbage-002', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_token":1.6e-06,"input_cost_per_token_batches":2e-07,"max_input_tokens":16384,"max_output_tokens":4096,"max_tokens":4096,"output_cost_per_token":1.6e-06,"output_cost_per_token_batches":2e-07,"provider":"openai"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'openai' AND minor_version = '1.0'), 'ft:davinci-002', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_token":1.2e-05,"input_cost_per_token_batches":1e-06,"max_input_tokens":16384,"max_output_tokens":4096,"max_tokens":4096,"output_cost_per_token":1.2e-05,"output_cost_per_token_batches":1e-06,"provider":"openai"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'openai' AND minor_version = '1.0'), 'ft:gpt-3.5-turbo', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_token":3e-06,"input_cost_per_token_batches":1.5e-06,"max_input_tokens":16385,"max_output_tokens":4096,"max_tokens":4096,"output_cost_per_token":6e-06,"output_cost_per_token_batches":3e-06,"provider":"openai"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'openai' AND minor_version = '1.0'), 'ft:gpt-3.5-turbo-0125', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_token":3e-06,"max_input_tokens":16385,"max_output_tokens":4096,"max_tokens":4096,"output_cost_per_token":6e-06,"provider":"openai"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'openai' AND minor_version = '1.0'), 'ft:gpt-3.5-turbo-0613', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_token":3e-06,"max_input_tokens":4096,"max_output_tokens":4096,"max_tokens":4096,"output_cost_per_token":6e-06,"provider":"openai"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'openai' AND minor_version = '1.0'), 'ft:gpt-3.5-turbo-1106', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_token":3e-06,"max_input_tokens":16385,"max_output_tokens":4096,"max_tokens":4096,"output_cost_per_token":6e-06,"provider":"openai"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'openai' AND minor_version = '1.0'), 'ft:gpt-4-0613', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_token":3e-05,"max_input_tokens":8192,"max_output_tokens":4096,"max_tokens":4096,"output_cost_per_token":6e-05,"provider":"openai"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'openai' AND minor_version = '1.0'), 'ft:gpt-4.1-2025-04-14', 'unverified', NULL, NULL, NULL, NULL,
+ '{"cache_read_input_token_cost":7.5e-07,"input_cost_per_token":3e-06,"input_cost_per_token_batches":1.5e-06,"max_input_tokens":1047576,"max_output_tokens":32768,"max_tokens":32768,"output_cost_per_token":1.2e-05,"output_cost_per_token_batches":6e-06,"provider":"openai"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'openai' AND minor_version = '1.0'), 'ft:gpt-4.1-mini-2025-04-14', 'unverified', NULL, NULL, NULL, NULL,
+ '{"cache_read_input_token_cost":2e-07,"input_cost_per_token":8e-07,"input_cost_per_token_batches":4e-07,"max_input_tokens":1047576,"max_output_tokens":32768,"max_tokens":32768,"output_cost_per_token":3.2e-06,"output_cost_per_token_batches":1.6e-06,"provider":"openai"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'openai' AND minor_version = '1.0'), 'ft:gpt-4.1-nano-2025-04-14', 'unverified', NULL, NULL, NULL, NULL,
+ '{"cache_read_input_token_cost":5e-08,"input_cost_per_token":2e-07,"input_cost_per_token_batches":1e-07,"max_input_tokens":1047576,"max_output_tokens":32768,"max_tokens":32768,"output_cost_per_token":8e-07,"output_cost_per_token_batches":4e-07,"provider":"openai"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'openai' AND minor_version = '1.0'), 'ft:gpt-4o-2024-08-06', 'unverified', NULL, NULL, NULL, NULL,
+ '{"cache_read_input_token_cost":1.875e-06,"input_cost_per_token":3.75e-06,"input_cost_per_token_batches":1.875e-06,"max_input_tokens":128000,"max_output_tokens":16384,"max_tokens":16384,"output_cost_per_token":1.5e-05,"output_cost_per_token_batches":7.5e-06,"provider":"openai"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'openai' AND minor_version = '1.0'), 'ft:gpt-4o-2024-11-20', 'unverified', NULL, NULL, NULL, NULL,
+ '{"cache_creation_input_token_cost":1.875e-06,"input_cost_per_token":3.75e-06,"max_input_tokens":128000,"max_output_tokens":16384,"max_tokens":16384,"output_cost_per_token":1.5e-05,"provider":"openai"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'openai' AND minor_version = '1.0'), 'ft:gpt-4o-mini-2024-07-18', 'unverified', NULL, NULL, NULL, NULL,
+ '{"cache_read_input_token_cost":1.5e-07,"input_cost_per_token":3e-07,"input_cost_per_token_batches":1.5e-07,"max_input_tokens":128000,"max_output_tokens":16384,"max_tokens":16384,"output_cost_per_token":1.2e-06,"output_cost_per_token_batches":6e-07,"provider":"openai"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'openai' AND minor_version = '1.0'), 'ft:o4-mini-2025-04-16', 'unverified', NULL, NULL, NULL, NULL,
+ '{"cache_read_input_token_cost":1e-06,"input_cost_per_token":4e-06,"input_cost_per_token_batches":2e-06,"max_input_tokens":200000,"max_output_tokens":100000,"max_tokens":100000,"output_cost_per_token":1.6e-05,"output_cost_per_token_batches":8e-06,"provider":"openai"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'openai' AND minor_version = '1.0'), 'gpt-3.5-turbo', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_token":5e-07,"max_input_tokens":16385,"max_output_tokens":4096,"max_tokens":4096,"output_cost_per_token":1.5e-06,"provider":"openai"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'openai' AND minor_version = '1.0'), 'gpt-3.5-turbo-0125', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_token":5e-07,"max_input_tokens":16385,"max_output_tokens":4096,"max_tokens":4096,"output_cost_per_token":1.5e-06,"provider":"openai"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'openai' AND minor_version = '1.0'), 'gpt-3.5-turbo-0301', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_token":1.5e-06,"max_input_tokens":4097,"max_output_tokens":4096,"max_tokens":4096,"output_cost_per_token":2e-06,"provider":"openai"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'openai' AND minor_version = '1.0'), 'gpt-3.5-turbo-0613', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_token":1.5e-06,"max_input_tokens":4097,"max_output_tokens":4096,"max_tokens":4096,"output_cost_per_token":2e-06,"provider":"openai"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'openai' AND minor_version = '1.0'), 'gpt-3.5-turbo-1106', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_token":1e-06,"max_input_tokens":16385,"max_output_tokens":4096,"max_tokens":4096,"output_cost_per_token":2e-06,"provider":"openai"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'openai' AND minor_version = '1.0'), 'gpt-3.5-turbo-16k', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_token":3e-06,"max_input_tokens":16385,"max_output_tokens":4096,"max_tokens":4096,"output_cost_per_token":4e-06,"provider":"openai"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'openai' AND minor_version = '1.0'), 'gpt-3.5-turbo-16k-0613', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_token":3e-06,"max_input_tokens":16385,"max_output_tokens":4096,"max_tokens":4096,"output_cost_per_token":4e-06,"provider":"openai"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'openai' AND minor_version = '1.0'), 'gpt-3.5-turbo-instruct', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_token":1.5e-06,"max_input_tokens":8192,"max_output_tokens":4096,"max_tokens":4096,"output_cost_per_token":2e-06,"provider":"openai"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'openai' AND minor_version = '1.0'), 'gpt-3.5-turbo-instruct-0914', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_token":1.5e-06,"max_input_tokens":8192,"max_output_tokens":4097,"max_tokens":4097,"output_cost_per_token":2e-06,"provider":"openai"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'openai' AND minor_version = '1.0'), 'gpt-4', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_token":3e-05,"max_input_tokens":8192,"max_output_tokens":4096,"max_tokens":4096,"output_cost_per_token":6e-05,"provider":"openai"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'openai' AND minor_version = '1.0'), 'gpt-4-0125-preview', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_token":1e-05,"max_input_tokens":128000,"max_output_tokens":4096,"max_tokens":4096,"output_cost_per_token":3e-05,"provider":"openai"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'openai' AND minor_version = '1.0'), 'gpt-4-0314', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_token":3e-05,"max_input_tokens":8192,"max_output_tokens":4096,"max_tokens":4096,"output_cost_per_token":6e-05,"provider":"openai"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'openai' AND minor_version = '1.0'), 'gpt-4-0613', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_token":3e-05,"max_input_tokens":8192,"max_output_tokens":4096,"max_tokens":4096,"output_cost_per_token":6e-05,"provider":"openai"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'openai' AND minor_version = '1.0'), 'gpt-4-1106-preview', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_token":1e-05,"max_input_tokens":128000,"max_output_tokens":4096,"max_tokens":4096,"output_cost_per_token":3e-05,"provider":"openai"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'openai' AND minor_version = '1.0'), 'gpt-4-1106-vision-preview', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_token":1e-05,"max_input_tokens":128000,"max_output_tokens":4096,"max_tokens":4096,"output_cost_per_token":3e-05,"provider":"openai"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'openai' AND minor_version = '1.0'), 'gpt-4-32k', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_token":6e-05,"max_input_tokens":32768,"max_output_tokens":4096,"max_tokens":4096,"output_cost_per_token":0.00012,"provider":"openai"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'openai' AND minor_version = '1.0'), 'gpt-4-32k-0314', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_token":6e-05,"max_input_tokens":32768,"max_output_tokens":4096,"max_tokens":4096,"output_cost_per_token":0.00012,"provider":"openai"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'openai' AND minor_version = '1.0'), 'gpt-4-32k-0613', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_token":6e-05,"max_input_tokens":32768,"max_output_tokens":4096,"max_tokens":4096,"output_cost_per_token":0.00012,"provider":"openai"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'openai' AND minor_version = '1.0'), 'gpt-4-turbo', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_token":1e-05,"max_input_tokens":128000,"max_output_tokens":4096,"max_tokens":4096,"output_cost_per_token":3e-05,"provider":"openai","web_search_cost_per_request":0.01}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'openai' AND minor_version = '1.0'), 'gpt-4-turbo-2024-04-09', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_token":1e-05,"max_input_tokens":128000,"max_output_tokens":4096,"max_tokens":4096,"output_cost_per_token":3e-05,"provider":"openai","web_search_cost_per_request":0.01}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'openai' AND minor_version = '1.0'), 'gpt-4-turbo-preview', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_token":1e-05,"max_input_tokens":128000,"max_output_tokens":4096,"max_tokens":4096,"output_cost_per_token":3e-05,"provider":"openai"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'openai' AND minor_version = '1.0'), 'gpt-4-vision-preview', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_token":1e-05,"max_input_tokens":128000,"max_output_tokens":4096,"max_tokens":4096,"output_cost_per_token":3e-05,"provider":"openai"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'openai' AND minor_version = '1.0'), 'gpt-4.1', 'unverified', NULL, NULL, NULL, NULL,
+ '{"cache_read_input_token_cost":5e-07,"cache_read_input_token_cost_priority":8.75e-07,"input_cost_per_token":2e-06,"input_cost_per_token_batches":1e-06,"input_cost_per_token_priority":3.5e-06,"max_input_tokens":1047576,"max_output_tokens":32768,"max_tokens":32768,"output_cost_per_token":8e-06,"output_cost_per_token_batches":4e-06,"output_cost_per_token_priority":1.4e-05,"provider":"openai","web_search_cost_per_request":0.01}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'openai' AND minor_version = '1.0'), 'gpt-4.1-2025-04-14', 'unverified', NULL, NULL, NULL, NULL,
+ '{"cache_read_input_token_cost":5e-07,"input_cost_per_token":2e-06,"input_cost_per_token_batches":1e-06,"max_input_tokens":1047576,"max_output_tokens":32768,"max_tokens":32768,"output_cost_per_token":8e-06,"output_cost_per_token_batches":4e-06,"provider":"openai","web_search_cost_per_request":0.01}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'openai' AND minor_version = '1.0'), 'gpt-4.1-mini', 'unverified', NULL, NULL, NULL, NULL,
+ '{"cache_read_input_token_cost":1e-07,"cache_read_input_token_cost_priority":1.75e-07,"input_cost_per_token":4e-07,"input_cost_per_token_batches":2e-07,"input_cost_per_token_priority":7e-07,"max_input_tokens":1047576,"max_output_tokens":32768,"max_tokens":32768,"output_cost_per_token":1.6e-06,"output_cost_per_token_batches":8e-07,"output_cost_per_token_priority":2.8e-06,"provider":"openai","web_search_cost_per_request":0.01}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'openai' AND minor_version = '1.0'), 'gpt-4.1-mini-2025-04-14', 'unverified', NULL, NULL, NULL, NULL,
+ '{"cache_read_input_token_cost":1e-07,"input_cost_per_token":4e-07,"input_cost_per_token_batches":2e-07,"max_input_tokens":1047576,"max_output_tokens":32768,"max_tokens":32768,"output_cost_per_token":1.6e-06,"output_cost_per_token_batches":8e-07,"provider":"openai","web_search_cost_per_request":0.01}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'openai' AND minor_version = '1.0'), 'gpt-4.1-nano', 'unverified', NULL, NULL, NULL, NULL,
+ '{"cache_read_input_token_cost":2.5e-08,"cache_read_input_token_cost_priority":5e-08,"input_cost_per_token":1e-07,"input_cost_per_token_batches":5e-08,"input_cost_per_token_priority":2e-07,"max_input_tokens":1047576,"max_output_tokens":32768,"max_tokens":32768,"output_cost_per_token":4e-07,"output_cost_per_token_batches":2e-07,"output_cost_per_token_priority":8e-07,"provider":"openai","web_search_cost_per_request":0.01}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'openai' AND minor_version = '1.0'), 'gpt-4.1-nano-2025-04-14', 'unverified', NULL, NULL, NULL, NULL,
+ '{"cache_read_input_token_cost":2.5e-08,"input_cost_per_token":1e-07,"input_cost_per_token_batches":5e-08,"max_input_tokens":1047576,"max_output_tokens":32768,"max_tokens":32768,"output_cost_per_token":4e-07,"output_cost_per_token_batches":2e-07,"provider":"openai","web_search_cost_per_request":0.01}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'openai' AND minor_version = '1.0'), 'gpt-4.5-preview', 'unverified', NULL, NULL, NULL, NULL,
+ '{"cache_read_input_token_cost":3.75e-05,"input_cost_per_token":7.5e-05,"input_cost_per_token_batches":3.75e-05,"max_input_tokens":128000,"max_output_tokens":16384,"max_tokens":16384,"output_cost_per_token":0.00015,"output_cost_per_token_batches":7.5e-05,"provider":"openai","web_search_cost_per_request":0.01}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'openai' AND minor_version = '1.0'), 'gpt-4.5-preview-2025-02-27', 'unverified', NULL, NULL, NULL, NULL,
+ '{"cache_read_input_token_cost":3.75e-05,"input_cost_per_token":7.5e-05,"input_cost_per_token_batches":3.75e-05,"max_input_tokens":128000,"max_output_tokens":16384,"max_tokens":16384,"output_cost_per_token":0.00015,"output_cost_per_token_batches":7.5e-05,"provider":"openai","web_search_cost_per_request":0.01}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'openai' AND minor_version = '1.0'), 'gpt-4o', 'unverified', NULL, NULL, NULL, NULL,
+ '{"cache_read_input_token_cost":1.25e-06,"cache_read_input_token_cost_priority":2.125e-06,"input_cost_per_token":2.5e-06,"input_cost_per_token_batches":1.25e-06,"input_cost_per_token_priority":4.25e-06,"max_input_tokens":128000,"max_output_tokens":16384,"max_tokens":16384,"output_cost_per_token":1e-05,"output_cost_per_token_batches":5e-06,"output_cost_per_token_priority":1.7e-05,"provider":"openai","web_search_cost_per_request":0.01}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'openai' AND minor_version = '1.0'), 'gpt-4o-2024-05-13', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_token":5e-06,"input_cost_per_token_batches":2.5e-06,"input_cost_per_token_priority":8.75e-06,"max_input_tokens":128000,"max_output_tokens":4096,"max_tokens":4096,"output_cost_per_token":1.5e-05,"output_cost_per_token_batches":7.5e-06,"output_cost_per_token_priority":2.625e-05,"provider":"openai","web_search_cost_per_request":0.01}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'openai' AND minor_version = '1.0'), 'gpt-4o-2024-08-06', 'unverified', NULL, NULL, NULL, NULL,
+ '{"cache_read_input_token_cost":1.25e-06,"input_cost_per_token":2.5e-06,"input_cost_per_token_batches":1.25e-06,"max_input_tokens":128000,"max_output_tokens":16384,"max_tokens":16384,"output_cost_per_token":1e-05,"output_cost_per_token_batches":5e-06,"provider":"openai","web_search_cost_per_request":0.01}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'openai' AND minor_version = '1.0'), 'gpt-4o-2024-11-20', 'unverified', NULL, NULL, NULL, NULL,
+ '{"cache_read_input_token_cost":1.25e-06,"input_cost_per_token":2.5e-06,"input_cost_per_token_batches":1.25e-06,"max_input_tokens":128000,"max_output_tokens":16384,"max_tokens":16384,"output_cost_per_token":1e-05,"output_cost_per_token_batches":5e-06,"provider":"openai","web_search_cost_per_request":0.01}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'openai' AND minor_version = '1.0'), 'gpt-4o-audio-preview', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_audio_token":4e-05,"input_cost_per_token":2.5e-06,"max_input_tokens":128000,"max_output_tokens":16384,"max_tokens":16384,"output_cost_per_audio_token":8e-05,"output_cost_per_token":1e-05,"provider":"openai"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'openai' AND minor_version = '1.0'), 'gpt-4o-audio-preview-2024-10-01', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_audio_token":4e-05,"input_cost_per_token":2.5e-06,"max_input_tokens":128000,"max_output_tokens":16384,"max_tokens":16384,"output_cost_per_audio_token":8e-05,"output_cost_per_token":1e-05,"provider":"openai"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'openai' AND minor_version = '1.0'), 'gpt-4o-audio-preview-2024-12-17', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_audio_token":4e-05,"input_cost_per_token":2.5e-06,"max_input_tokens":128000,"max_output_tokens":16384,"max_tokens":16384,"output_cost_per_audio_token":8e-05,"output_cost_per_token":1e-05,"provider":"openai"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'openai' AND minor_version = '1.0'), 'gpt-4o-audio-preview-2025-06-03', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_audio_token":4e-05,"input_cost_per_token":2.5e-06,"max_input_tokens":128000,"max_output_tokens":16384,"max_tokens":16384,"output_cost_per_audio_token":8e-05,"output_cost_per_token":1e-05,"provider":"openai"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'openai' AND minor_version = '1.0'), 'gpt-4o-mini', 'unverified', NULL, NULL, NULL, NULL,
+ '{"cache_read_input_token_cost":7.5e-08,"cache_read_input_token_cost_priority":1.25e-07,"input_cost_per_token":1.5e-07,"input_cost_per_token_batches":7.5e-08,"input_cost_per_token_priority":2.5e-07,"max_input_tokens":128000,"max_output_tokens":16384,"max_tokens":16384,"output_cost_per_token":6e-07,"output_cost_per_token_batches":3e-07,"output_cost_per_token_priority":1e-06,"provider":"openai","web_search_cost_per_request":0.01}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'openai' AND minor_version = '1.0'), 'gpt-4o-mini-2024-07-18', 'unverified', NULL, NULL, NULL, NULL,
+ '{"cache_read_input_token_cost":7.5e-08,"input_cost_per_token":1.5e-07,"input_cost_per_token_batches":7.5e-08,"max_input_tokens":128000,"max_output_tokens":16384,"max_tokens":16384,"output_cost_per_token":6e-07,"output_cost_per_token_batches":3e-07,"provider":"openai","search_context_cost_per_query":{"search_context_size_high":0.03,"search_context_size_low":0.025,"search_context_size_medium":0.0275},"web_search_cost_per_request":0.01}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'openai' AND minor_version = '1.0'), 'gpt-4o-mini-audio-preview', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_audio_token":1e-05,"input_cost_per_token":1.5e-07,"max_input_tokens":128000,"max_output_tokens":16384,"max_tokens":16384,"output_cost_per_audio_token":2e-05,"output_cost_per_token":6e-07,"provider":"openai"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'openai' AND minor_version = '1.0'), 'gpt-4o-mini-audio-preview-2024-12-17', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_audio_token":1e-05,"input_cost_per_token":1.5e-07,"max_input_tokens":128000,"max_output_tokens":16384,"max_tokens":16384,"output_cost_per_audio_token":2e-05,"output_cost_per_token":6e-07,"provider":"openai"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'openai' AND minor_version = '1.0'), 'gpt-4o-mini-realtime-preview', 'unverified', NULL, NULL, NULL, NULL,
+ '{"cache_creation_input_audio_token_cost":3e-07,"cache_read_input_token_cost":3e-07,"input_cost_per_audio_token":1e-05,"input_cost_per_token":6e-07,"max_input_tokens":128000,"max_output_tokens":4096,"max_tokens":4096,"output_cost_per_audio_token":2e-05,"output_cost_per_token":2.4e-06,"provider":"openai"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'openai' AND minor_version = '1.0'), 'gpt-4o-mini-realtime-preview-2024-12-17', 'unverified', NULL, NULL, NULL, NULL,
+ '{"cache_creation_input_audio_token_cost":3e-07,"cache_read_input_token_cost":3e-07,"input_cost_per_audio_token":1e-05,"input_cost_per_token":6e-07,"max_input_tokens":128000,"max_output_tokens":4096,"max_tokens":4096,"output_cost_per_audio_token":2e-05,"output_cost_per_token":2.4e-06,"provider":"openai"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'openai' AND minor_version = '1.0'), 'gpt-4o-mini-search-preview', 'unverified', NULL, NULL, NULL, NULL,
+ '{"cache_read_input_token_cost":7.5e-08,"input_cost_per_token":1.5e-07,"input_cost_per_token_batches":7.5e-08,"max_input_tokens":128000,"max_output_tokens":16384,"max_tokens":16384,"output_cost_per_token":6e-07,"output_cost_per_token_batches":3e-07,"provider":"openai","search_context_cost_per_query":{"search_context_size_high":0.03,"search_context_size_low":0.025,"search_context_size_medium":0.0275}}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'openai' AND minor_version = '1.0'), 'gpt-4o-mini-search-preview-2025-03-11', 'unverified', NULL, NULL, NULL, NULL,
+ '{"cache_read_input_token_cost":7.5e-08,"input_cost_per_token":1.5e-07,"input_cost_per_token_batches":7.5e-08,"max_input_tokens":128000,"max_output_tokens":16384,"max_tokens":16384,"output_cost_per_token":6e-07,"output_cost_per_token_batches":3e-07,"provider":"openai"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'openai' AND minor_version = '1.0'), 'gpt-4o-mini-transcribe', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_audio_token":3e-06,"input_cost_per_token":1.25e-06,"max_input_tokens":16000,"max_output_tokens":2000,"output_cost_per_token":5e-06,"provider":"openai"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'openai' AND minor_version = '1.0'), 'gpt-4o-mini-transcribe-2025-03-20', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_audio_token":3e-06,"input_cost_per_token":1.25e-06,"max_input_tokens":16000,"max_output_tokens":2000,"output_cost_per_token":5e-06,"provider":"openai"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'openai' AND minor_version = '1.0'), 'gpt-4o-mini-transcribe-2025-12-15', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_audio_token":3e-06,"input_cost_per_token":1.25e-06,"max_input_tokens":16000,"max_output_tokens":2000,"output_cost_per_token":5e-06,"provider":"openai"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'openai' AND minor_version = '1.0'), 'gpt-4o-mini-tts', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_token":2.5e-06,"output_cost_per_audio_token":1.2e-05,"output_cost_per_second":0.00025,"output_cost_per_token":1e-05,"provider":"openai"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'openai' AND minor_version = '1.0'), 'gpt-4o-mini-tts-2025-03-20', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_token":2.5e-06,"output_cost_per_audio_token":1.2e-05,"output_cost_per_second":0.00025,"output_cost_per_token":1e-05,"provider":"openai"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'openai' AND minor_version = '1.0'), 'gpt-4o-mini-tts-2025-12-15', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_token":2.5e-06,"output_cost_per_audio_token":1.2e-05,"output_cost_per_second":0.00025,"output_cost_per_token":1e-05,"provider":"openai"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'openai' AND minor_version = '1.0'), 'gpt-4o-realtime-preview', 'unverified', NULL, NULL, NULL, NULL,
+ '{"cache_read_input_token_cost":2.5e-06,"input_cost_per_audio_token":4e-05,"input_cost_per_token":5e-06,"max_input_tokens":128000,"max_output_tokens":4096,"max_tokens":4096,"output_cost_per_audio_token":8e-05,"output_cost_per_token":2e-05,"provider":"openai"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'openai' AND minor_version = '1.0'), 'gpt-4o-realtime-preview-2024-10-01', 'unverified', NULL, NULL, NULL, NULL,
+ '{"cache_creation_input_audio_token_cost":2e-05,"cache_read_input_token_cost":2.5e-06,"input_cost_per_audio_token":0.0001,"input_cost_per_token":5e-06,"max_input_tokens":128000,"max_output_tokens":4096,"max_tokens":4096,"output_cost_per_audio_token":0.0002,"output_cost_per_token":2e-05,"provider":"openai"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'openai' AND minor_version = '1.0'), 'gpt-4o-realtime-preview-2024-12-17', 'unverified', NULL, NULL, NULL, NULL,
+ '{"cache_read_input_token_cost":2.5e-06,"input_cost_per_audio_token":4e-05,"input_cost_per_token":5e-06,"max_input_tokens":128000,"max_output_tokens":4096,"max_tokens":4096,"output_cost_per_audio_token":8e-05,"output_cost_per_token":2e-05,"provider":"openai"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'openai' AND minor_version = '1.0'), 'gpt-4o-realtime-preview-2025-06-03', 'unverified', NULL, NULL, NULL, NULL,
+ '{"cache_read_input_token_cost":2.5e-06,"input_cost_per_audio_token":4e-05,"input_cost_per_token":5e-06,"max_input_tokens":128000,"max_output_tokens":4096,"max_tokens":4096,"output_cost_per_audio_token":8e-05,"output_cost_per_token":2e-05,"provider":"openai"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'openai' AND minor_version = '1.0'), 'gpt-4o-search-preview', 'unverified', NULL, NULL, NULL, NULL,
+ '{"cache_read_input_token_cost":1.25e-06,"input_cost_per_token":2.5e-06,"input_cost_per_token_batches":1.25e-06,"max_input_tokens":128000,"max_output_tokens":16384,"max_tokens":16384,"output_cost_per_token":1e-05,"output_cost_per_token_batches":5e-06,"provider":"openai","search_context_cost_per_query":{"search_context_size_high":0.05,"search_context_size_low":0.03,"search_context_size_medium":0.035}}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'openai' AND minor_version = '1.0'), 'gpt-4o-search-preview-2025-03-11', 'unverified', NULL, NULL, NULL, NULL,
+ '{"cache_read_input_token_cost":1.25e-06,"input_cost_per_token":2.5e-06,"input_cost_per_token_batches":1.25e-06,"max_input_tokens":128000,"max_output_tokens":16384,"max_tokens":16384,"output_cost_per_token":1e-05,"output_cost_per_token_batches":5e-06,"provider":"openai"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'openai' AND minor_version = '1.0'), 'gpt-4o-transcribe', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_audio_token":6e-06,"input_cost_per_token":2.5e-06,"max_input_tokens":16000,"max_output_tokens":2000,"output_cost_per_token":1e-05,"provider":"openai"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'openai' AND minor_version = '1.0'), 'gpt-4o-transcribe-diarize', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_audio_token":6e-06,"input_cost_per_token":2.5e-06,"max_input_tokens":16000,"max_output_tokens":2000,"output_cost_per_token":1e-05,"provider":"openai"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'openai' AND minor_version = '1.0'), 'gpt-5', 'unverified', NULL, NULL, NULL, NULL,
+ '{"cache_read_input_token_cost":1.25e-07,"cache_read_input_token_cost_flex":6.25e-08,"cache_read_input_token_cost_priority":2.5e-07,"input_cost_per_token":1.25e-06,"input_cost_per_token_flex":6.25e-07,"input_cost_per_token_priority":2.5e-06,"max_input_tokens":272000,"max_output_tokens":128000,"max_tokens":128000,"output_cost_per_token":1e-05,"output_cost_per_token_flex":5e-06,"output_cost_per_token_priority":2e-05,"provider":"openai","web_search_cost_per_request":0.01}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'openai' AND minor_version = '1.0'), 'gpt-5-2025-08-07', 'unverified', NULL, NULL, NULL, NULL,
+ '{"cache_read_input_token_cost":1.25e-07,"cache_read_input_token_cost_flex":6.25e-08,"cache_read_input_token_cost_priority":2.5e-07,"input_cost_per_token":1.25e-06,"input_cost_per_token_flex":6.25e-07,"input_cost_per_token_priority":2.5e-06,"max_input_tokens":272000,"max_output_tokens":128000,"max_tokens":128000,"output_cost_per_token":1e-05,"output_cost_per_token_flex":5e-06,"output_cost_per_token_priority":2e-05,"provider":"openai","web_search_cost_per_request":0.01}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'openai' AND minor_version = '1.0'), 'gpt-5-chat', 'unverified', NULL, NULL, NULL, NULL,
+ '{"cache_read_input_token_cost":1.25e-07,"input_cost_per_token":1.25e-06,"max_input_tokens":128000,"max_output_tokens":16384,"max_tokens":16384,"output_cost_per_token":1e-05,"provider":"openai"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'openai' AND minor_version = '1.0'), 'gpt-5-chat-latest', 'unverified', NULL, NULL, NULL, NULL,
+ '{"cache_read_input_token_cost":1.25e-07,"input_cost_per_token":1.25e-06,"max_input_tokens":128000,"max_output_tokens":16384,"max_tokens":16384,"output_cost_per_token":1e-05,"provider":"openai"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'openai' AND minor_version = '1.0'), 'gpt-5-codex', 'unverified', NULL, NULL, NULL, NULL,
+ '{"cache_read_input_token_cost":1.25e-07,"input_cost_per_token":1.25e-06,"max_input_tokens":272000,"max_output_tokens":128000,"max_tokens":128000,"output_cost_per_token":1e-05,"provider":"openai"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'openai' AND minor_version = '1.0'), 'gpt-5-mini', 'unverified', NULL, NULL, NULL, NULL,
+ '{"cache_read_input_token_cost":2.5e-08,"cache_read_input_token_cost_flex":1.25e-08,"cache_read_input_token_cost_priority":4.5e-08,"input_cost_per_token":2.5e-07,"input_cost_per_token_flex":1.25e-07,"input_cost_per_token_priority":4.5e-07,"max_input_tokens":272000,"max_output_tokens":128000,"max_tokens":128000,"output_cost_per_token":2e-06,"output_cost_per_token_flex":1e-06,"output_cost_per_token_priority":3.6e-06,"provider":"openai","web_search_cost_per_request":0.01}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'openai' AND minor_version = '1.0'), 'gpt-5-mini-2025-08-07', 'unverified', NULL, NULL, NULL, NULL,
+ '{"cache_read_input_token_cost":2.5e-08,"cache_read_input_token_cost_flex":1.25e-08,"cache_read_input_token_cost_priority":4.5e-08,"input_cost_per_token":2.5e-07,"input_cost_per_token_flex":1.25e-07,"input_cost_per_token_priority":4.5e-07,"max_input_tokens":272000,"max_output_tokens":128000,"max_tokens":128000,"output_cost_per_token":2e-06,"output_cost_per_token_flex":1e-06,"output_cost_per_token_priority":3.6e-06,"provider":"openai","web_search_cost_per_request":0.01}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'openai' AND minor_version = '1.0'), 'gpt-5-nano', 'unverified', NULL, NULL, NULL, NULL,
+ '{"cache_read_input_token_cost":5e-09,"cache_read_input_token_cost_flex":2.5e-09,"input_cost_per_token":5e-08,"input_cost_per_token_flex":2.5e-08,"input_cost_per_token_priority":2.5e-06,"max_input_tokens":272000,"max_output_tokens":128000,"max_tokens":128000,"output_cost_per_token":4e-07,"output_cost_per_token_flex":2e-07,"provider":"openai","web_search_cost_per_request":0.01}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'openai' AND minor_version = '1.0'), 'gpt-5-nano-2025-08-07', 'unverified', NULL, NULL, NULL, NULL,
+ '{"cache_read_input_token_cost":5e-09,"cache_read_input_token_cost_flex":2.5e-09,"input_cost_per_token":5e-08,"input_cost_per_token_flex":2.5e-08,"max_input_tokens":272000,"max_output_tokens":128000,"max_tokens":128000,"output_cost_per_token":4e-07,"output_cost_per_token_flex":2e-07,"provider":"openai","web_search_cost_per_request":0.01}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'openai' AND minor_version = '1.0'), 'gpt-5-pro', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_token":1.5e-05,"input_cost_per_token_batches":7.5e-06,"max_input_tokens":128000,"max_output_tokens":272000,"max_tokens":272000,"output_cost_per_token":0.00012,"output_cost_per_token_batches":6e-05,"provider":"openai","web_search_cost_per_request":0.01}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'openai' AND minor_version = '1.0'), 'gpt-5-pro-2025-10-06', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_token":1.5e-05,"input_cost_per_token_batches":7.5e-06,"max_input_tokens":128000,"max_output_tokens":272000,"max_tokens":272000,"output_cost_per_token":0.00012,"output_cost_per_token_batches":6e-05,"provider":"openai","web_search_cost_per_request":0.01}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'openai' AND minor_version = '1.0'), 'gpt-5-search-api', 'unverified', NULL, NULL, NULL, NULL,
+ '{"cache_read_input_token_cost":1.25e-07,"input_cost_per_token":1.25e-06,"max_input_tokens":272000,"max_output_tokens":128000,"max_tokens":128000,"output_cost_per_token":1e-05,"provider":"openai"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'openai' AND minor_version = '1.0'), 'gpt-5-search-api-2025-10-14', 'unverified', NULL, NULL, NULL, NULL,
+ '{"cache_read_input_token_cost":1.25e-07,"input_cost_per_token":1.25e-06,"max_input_tokens":272000,"max_output_tokens":128000,"max_tokens":128000,"output_cost_per_token":1e-05,"provider":"openai"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'openai' AND minor_version = '1.0'), 'gpt-5.1', 'unverified', NULL, NULL, NULL, NULL,
+ '{"cache_read_input_token_cost":1.25e-07,"cache_read_input_token_cost_priority":2.5e-07,"input_cost_per_token":1.25e-06,"input_cost_per_token_priority":2.5e-06,"max_input_tokens":272000,"max_output_tokens":128000,"max_tokens":128000,"output_cost_per_token":1e-05,"output_cost_per_token_priority":2e-05,"provider":"openai","web_search_cost_per_request":0.01}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'openai' AND minor_version = '1.0'), 'gpt-5.1-2025-11-13', 'unverified', NULL, NULL, NULL, NULL,
+ '{"cache_read_input_token_cost":1.25e-07,"cache_read_input_token_cost_priority":2.5e-07,"input_cost_per_token":1.25e-06,"input_cost_per_token_priority":2.5e-06,"max_input_tokens":272000,"max_output_tokens":128000,"max_tokens":128000,"output_cost_per_token":1e-05,"output_cost_per_token_priority":2e-05,"provider":"openai","web_search_cost_per_request":0.01}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'openai' AND minor_version = '1.0'), 'gpt-5.1-chat-latest', 'unverified', NULL, NULL, NULL, NULL,
+ '{"cache_read_input_token_cost":1.25e-07,"cache_read_input_token_cost_priority":2.5e-07,"input_cost_per_token":1.25e-06,"input_cost_per_token_priority":2.5e-06,"max_input_tokens":128000,"max_output_tokens":16384,"max_tokens":16384,"output_cost_per_token":1e-05,"output_cost_per_token_priority":2e-05,"provider":"openai"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'openai' AND minor_version = '1.0'), 'gpt-5.1-codex', 'unverified', NULL, NULL, NULL, NULL,
+ '{"cache_read_input_token_cost":1.25e-07,"cache_read_input_token_cost_priority":2.5e-07,"input_cost_per_token":1.25e-06,"input_cost_per_token_priority":2.5e-06,"max_input_tokens":272000,"max_output_tokens":128000,"max_tokens":128000,"output_cost_per_token":1e-05,"output_cost_per_token_priority":2e-05,"provider":"openai"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'openai' AND minor_version = '1.0'), 'gpt-5.1-codex-max', 'unverified', NULL, NULL, NULL, NULL,
+ '{"cache_read_input_token_cost":1.25e-07,"input_cost_per_token":1.25e-06,"max_input_tokens":272000,"max_output_tokens":128000,"max_tokens":128000,"output_cost_per_token":1e-05,"provider":"openai"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'openai' AND minor_version = '1.0'), 'gpt-5.1-codex-mini', 'unverified', NULL, NULL, NULL, NULL,
+ '{"cache_read_input_token_cost":2.5e-08,"cache_read_input_token_cost_priority":4.5e-08,"input_cost_per_token":2.5e-07,"input_cost_per_token_priority":4.5e-07,"max_input_tokens":272000,"max_output_tokens":128000,"max_tokens":128000,"output_cost_per_token":2e-06,"output_cost_per_token_priority":3.6e-06,"provider":"openai"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'openai' AND minor_version = '1.0'), 'gpt-5.2', 'unverified', NULL, NULL, NULL, NULL,
+ '{"cache_read_input_token_cost":1.75e-07,"cache_read_input_token_cost_priority":3.5e-07,"input_cost_per_token":1.75e-06,"input_cost_per_token_priority":3.5e-06,"max_input_tokens":272000,"max_output_tokens":128000,"max_tokens":128000,"output_cost_per_token":1.4e-05,"output_cost_per_token_priority":2.8e-05,"provider":"openai","web_search_cost_per_request":0.01}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'openai' AND minor_version = '1.0'), 'gpt-5.2-2025-12-11', 'unverified', NULL, NULL, NULL, NULL,
+ '{"cache_read_input_token_cost":1.75e-07,"cache_read_input_token_cost_priority":3.5e-07,"input_cost_per_token":1.75e-06,"input_cost_per_token_priority":3.5e-06,"max_input_tokens":272000,"max_output_tokens":128000,"max_tokens":128000,"output_cost_per_token":1.4e-05,"output_cost_per_token_priority":2.8e-05,"provider":"openai","web_search_cost_per_request":0.01}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'openai' AND minor_version = '1.0'), 'gpt-5.2-chat-latest', 'unverified', NULL, NULL, NULL, NULL,
+ '{"cache_read_input_token_cost":1.75e-07,"cache_read_input_token_cost_priority":3.5e-07,"input_cost_per_token":1.75e-06,"input_cost_per_token_priority":3.5e-06,"max_input_tokens":128000,"max_output_tokens":16384,"max_tokens":16384,"output_cost_per_token":1.4e-05,"output_cost_per_token_priority":2.8e-05,"provider":"openai"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'openai' AND minor_version = '1.0'), 'gpt-5.2-codex', 'unverified', NULL, NULL, NULL, NULL,
+ '{"cache_read_input_token_cost":1.75e-07,"cache_read_input_token_cost_priority":3.5e-07,"input_cost_per_token":1.75e-06,"input_cost_per_token_priority":3.5e-06,"max_input_tokens":272000,"max_output_tokens":128000,"max_tokens":128000,"output_cost_per_token":1.4e-05,"output_cost_per_token_priority":2.8e-05,"provider":"openai"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'openai' AND minor_version = '1.0'), 'gpt-5.2-pro', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_token":2.1e-05,"max_input_tokens":272000,"max_output_tokens":128000,"max_tokens":128000,"output_cost_per_token":0.000168,"provider":"openai","web_search_cost_per_request":0.01}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'openai' AND minor_version = '1.0'), 'gpt-5.2-pro-2025-12-11', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_token":2.1e-05,"max_input_tokens":272000,"max_output_tokens":128000,"max_tokens":128000,"output_cost_per_token":0.000168,"provider":"openai","web_search_cost_per_request":0.01}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'openai' AND minor_version = '1.0'), 'gpt-5.3-chat-latest', 'unverified', NULL, NULL, NULL, NULL,
+ '{"cache_read_input_token_cost":1.75e-07,"cache_read_input_token_cost_priority":3.5e-07,"input_cost_per_token":1.75e-06,"input_cost_per_token_priority":3.5e-06,"max_input_tokens":128000,"max_output_tokens":16384,"max_tokens":16384,"output_cost_per_token":1.4e-05,"output_cost_per_token_priority":2.8e-05,"provider":"openai"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'openai' AND minor_version = '1.0'), 'gpt-5.3-codex', 'unverified', NULL, NULL, NULL, NULL,
+ '{"cache_read_input_token_cost":1.75e-07,"cache_read_input_token_cost_priority":3.5e-07,"input_cost_per_token":1.75e-06,"input_cost_per_token_priority":3.5e-06,"max_input_tokens":272000,"max_output_tokens":128000,"max_tokens":128000,"output_cost_per_token":1.4e-05,"output_cost_per_token_priority":2.8e-05,"provider":"openai"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'openai' AND minor_version = '1.0'), 'gpt-5.4', 'unverified', NULL, NULL, NULL, NULL,
+ '{"cache_read_input_token_cost":2.5e-07,"cache_read_input_token_cost_above_272k_tokens":5e-07,"cache_read_input_token_cost_above_272k_tokens_priority":1e-06,"cache_read_input_token_cost_flex":1.3e-07,"cache_read_input_token_cost_priority":5e-07,"input_cost_per_token":2.5e-06,"input_cost_per_token_above_272k_tokens":5e-06,"input_cost_per_token_above_272k_tokens_priority":1e-05,"input_cost_per_token_batches":1.25e-06,"input_cost_per_token_flex":1.25e-06,"input_cost_per_token_priority":5e-06,"max_input_tokens":1050000,"max_tokens":128000,"output_cost_per_token":1.5e-05,"output_cost_per_token_above_272k_tokens":2.25e-05,"output_cost_per_token_above_272k_tokens_priority":3.375e-05,"output_cost_per_token_batches":7.5e-06,"output_cost_per_token_flex":7.5e-06,"output_cost_per_token_priority":2.25e-05,"provider":"openai","web_search_cost_per_request":0.01}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'openai' AND minor_version = '1.0'), 'gpt-5.4-2026-03-05', 'unverified', NULL, NULL, NULL, NULL,
+ '{"cache_read_input_token_cost":2.5e-07,"cache_read_input_token_cost_above_272k_tokens":5e-07,"cache_read_input_token_cost_above_272k_tokens_priority":1e-06,"cache_read_input_token_cost_flex":1.3e-07,"cache_read_input_token_cost_priority":5e-07,"input_cost_per_token":2.5e-06,"input_cost_per_token_above_272k_tokens":5e-06,"input_cost_per_token_above_272k_tokens_priority":1e-05,"input_cost_per_token_batches":1.25e-06,"input_cost_per_token_flex":1.25e-06,"input_cost_per_token_priority":5e-06,"max_input_tokens":1050000,"max_tokens":128000,"output_cost_per_token":1.5e-05,"output_cost_per_token_above_272k_tokens":2.25e-05,"output_cost_per_token_above_272k_tokens_priority":3.375e-05,"output_cost_per_token_batches":7.5e-06,"output_cost_per_token_flex":7.5e-06,"output_cost_per_token_priority":2.25e-05,"provider":"openai","web_search_cost_per_request":0.01}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'openai' AND minor_version = '1.0'), 'gpt-5.4-pro', 'unverified', NULL, NULL, NULL, NULL,
+ '{"cache_read_input_token_cost":3e-06,"cache_read_input_token_cost_above_272k_tokens":6e-06,"cache_read_input_token_cost_above_272k_tokens_priority":1.2e-05,"cache_read_input_token_cost_priority":6e-06,"input_cost_per_token":3e-05,"input_cost_per_token_above_272k_tokens":6e-05,"input_cost_per_token_above_272k_tokens_priority":0.00012,"input_cost_per_token_batches":1.5e-05,"input_cost_per_token_flex":1.5e-05,"input_cost_per_token_priority":6e-05,"max_input_tokens":1050000,"max_tokens":128000,"output_cost_per_token":0.00018,"output_cost_per_token_above_272k_tokens":0.00027,"output_cost_per_token_above_272k_tokens_priority":0.000405,"output_cost_per_token_batches":9e-05,"output_cost_per_token_flex":9e-05,"output_cost_per_token_priority":0.00027,"provider":"openai","web_search_cost_per_request":0.01}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'openai' AND minor_version = '1.0'), 'gpt-5.4-pro-2026-03-05', 'unverified', NULL, NULL, NULL, NULL,
+ '{"cache_read_input_token_cost":3e-06,"cache_read_input_token_cost_above_272k_tokens":6e-06,"cache_read_input_token_cost_above_272k_tokens_priority":1.2e-05,"cache_read_input_token_cost_priority":6e-06,"input_cost_per_token":3e-05,"input_cost_per_token_above_272k_tokens":6e-05,"input_cost_per_token_above_272k_tokens_priority":0.00012,"input_cost_per_token_batches":1.5e-05,"input_cost_per_token_flex":1.5e-05,"input_cost_per_token_priority":6e-05,"max_input_tokens":1050000,"max_tokens":128000,"output_cost_per_token":0.00018,"output_cost_per_token_above_272k_tokens":0.00027,"output_cost_per_token_above_272k_tokens_priority":0.000405,"output_cost_per_token_batches":9e-05,"output_cost_per_token_flex":9e-05,"output_cost_per_token_priority":0.00027,"provider":"openai","web_search_cost_per_request":0.01}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'openai' AND minor_version = '1.0'), 'gpt-audio', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_audio_token":3.2e-05,"input_cost_per_token":2.5e-06,"max_input_tokens":128000,"max_output_tokens":16384,"max_tokens":16384,"output_cost_per_audio_token":6.4e-05,"output_cost_per_token":1e-05,"provider":"openai"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'openai' AND minor_version = '1.0'), 'gpt-audio-1.5', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_audio_token":3.2e-05,"input_cost_per_token":2.5e-06,"max_input_tokens":128000,"max_output_tokens":16384,"max_tokens":16384,"output_cost_per_audio_token":6.4e-05,"output_cost_per_token":1e-05,"provider":"openai"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'openai' AND minor_version = '1.0'), 'gpt-audio-2025-08-28', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_audio_token":3.2e-05,"input_cost_per_token":2.5e-06,"max_input_tokens":128000,"max_output_tokens":16384,"max_tokens":16384,"output_cost_per_audio_token":6.4e-05,"output_cost_per_token":1e-05,"provider":"openai"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'openai' AND minor_version = '1.0'), 'gpt-audio-mini', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_audio_token":1e-05,"input_cost_per_token":6e-07,"max_input_tokens":128000,"max_output_tokens":16384,"max_tokens":16384,"output_cost_per_audio_token":2e-05,"output_cost_per_token":2.4e-06,"provider":"openai"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'openai' AND minor_version = '1.0'), 'gpt-audio-mini-2025-10-06', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_audio_token":1e-05,"input_cost_per_token":6e-07,"max_input_tokens":128000,"max_output_tokens":16384,"max_tokens":16384,"output_cost_per_audio_token":2e-05,"output_cost_per_token":2.4e-06,"provider":"openai"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'openai' AND minor_version = '1.0'), 'gpt-audio-mini-2025-12-15', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_audio_token":1e-05,"input_cost_per_token":6e-07,"max_input_tokens":128000,"max_output_tokens":16384,"max_tokens":16384,"output_cost_per_audio_token":2e-05,"output_cost_per_token":2.4e-06,"provider":"openai"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'openai' AND minor_version = '1.0'), 'gpt-image-1', 'unverified', NULL, NULL, NULL, NULL,
+ '{"cache_read_input_image_token_cost":2.5e-06,"cache_read_input_token_cost":1.25e-06,"input_cost_per_image_token":1e-05,"input_cost_per_token":5e-06,"output_cost_per_image_token":4e-05,"provider":"openai"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'openai' AND minor_version = '1.0'), 'gpt-image-1-mini', 'unverified', NULL, NULL, NULL, NULL,
+ '{"cache_read_input_image_token_cost":2.5e-07,"cache_read_input_token_cost":2e-07,"input_cost_per_image_token":2.5e-06,"input_cost_per_token":2e-06,"output_cost_per_image_token":8e-06,"provider":"openai"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'openai' AND minor_version = '1.0'), 'gpt-image-1.5', 'unverified', NULL, NULL, NULL, NULL,
+ '{"cache_read_input_image_token_cost":2e-06,"cache_read_input_token_cost":1.25e-06,"input_cost_per_image_token":8e-06,"input_cost_per_token":5e-06,"output_cost_per_image_token":3.2e-05,"output_cost_per_token":1e-05,"provider":"openai"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'openai' AND minor_version = '1.0'), 'gpt-image-1.5-2025-12-16', 'unverified', NULL, NULL, NULL, NULL,
+ '{"cache_read_input_image_token_cost":2e-06,"cache_read_input_token_cost":1.25e-06,"input_cost_per_image_token":8e-06,"input_cost_per_token":5e-06,"output_cost_per_image_token":3.2e-05,"output_cost_per_token":1e-05,"provider":"openai"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'openai' AND minor_version = '1.0'), 'gpt-realtime', 'unverified', NULL, NULL, NULL, NULL,
+ '{"cache_creation_input_audio_token_cost":4e-07,"cache_read_input_token_cost":4e-07,"input_cost_per_audio_token":3.2e-05,"input_cost_per_image":5e-06,"input_cost_per_token":4e-06,"max_input_tokens":32000,"max_output_tokens":4096,"max_tokens":4096,"output_cost_per_audio_token":6.4e-05,"output_cost_per_token":1.6e-05,"provider":"openai"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'openai' AND minor_version = '1.0'), 'gpt-realtime-1.5', 'unverified', NULL, NULL, NULL, NULL,
+ '{"cache_creation_input_audio_token_cost":4e-07,"cache_read_input_token_cost":4e-07,"input_cost_per_audio_token":3.2e-05,"input_cost_per_image":5e-06,"input_cost_per_token":4e-06,"max_input_tokens":32000,"max_output_tokens":4096,"max_tokens":4096,"output_cost_per_audio_token":6.4e-05,"output_cost_per_token":1.6e-05,"provider":"openai"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'openai' AND minor_version = '1.0'), 'gpt-realtime-2025-08-28', 'unverified', NULL, NULL, NULL, NULL,
+ '{"cache_creation_input_audio_token_cost":4e-07,"cache_read_input_token_cost":4e-07,"input_cost_per_audio_token":3.2e-05,"input_cost_per_image":5e-06,"input_cost_per_token":4e-06,"max_input_tokens":32000,"max_output_tokens":4096,"max_tokens":4096,"output_cost_per_audio_token":6.4e-05,"output_cost_per_token":1.6e-05,"provider":"openai"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'openai' AND minor_version = '1.0'), 'gpt-realtime-mini', 'unverified', NULL, NULL, NULL, NULL,
+ '{"cache_creation_input_audio_token_cost":3e-07,"cache_read_input_audio_token_cost":3e-07,"input_cost_per_audio_token":1e-05,"input_cost_per_token":6e-07,"max_input_tokens":128000,"max_output_tokens":4096,"max_tokens":4096,"output_cost_per_audio_token":2e-05,"output_cost_per_token":2.4e-06,"provider":"openai"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'openai' AND minor_version = '1.0'), 'gpt-realtime-mini-2025-10-06', 'unverified', NULL, NULL, NULL, NULL,
+ '{"cache_creation_input_audio_token_cost":3e-07,"cache_read_input_audio_token_cost":3e-07,"cache_read_input_token_cost":6e-08,"input_cost_per_audio_token":1e-05,"input_cost_per_image":8e-07,"input_cost_per_token":6e-07,"max_input_tokens":128000,"max_output_tokens":4096,"max_tokens":4096,"output_cost_per_audio_token":2e-05,"output_cost_per_token":2.4e-06,"provider":"openai"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'openai' AND minor_version = '1.0'), 'gpt-realtime-mini-2025-12-15', 'unverified', NULL, NULL, NULL, NULL,
+ '{"cache_creation_input_audio_token_cost":3e-07,"cache_read_input_audio_token_cost":3e-07,"cache_read_input_token_cost":6e-08,"input_cost_per_audio_token":1e-05,"input_cost_per_image":8e-07,"input_cost_per_token":6e-07,"max_input_tokens":128000,"max_output_tokens":4096,"max_tokens":4096,"output_cost_per_audio_token":2e-05,"output_cost_per_token":2.4e-06,"provider":"openai"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'openai' AND minor_version = '1.0'), 'hd/1024-x-1024/dall-e-3', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_pixel":7.629e-08,"output_cost_per_pixel":0,"provider":"openai"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'openai' AND minor_version = '1.0'), 'hd/1024-x-1792/dall-e-3', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_pixel":6.539e-08,"output_cost_per_pixel":0,"provider":"openai"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'openai' AND minor_version = '1.0'), 'hd/1792-x-1024/dall-e-3', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_pixel":6.539e-08,"output_cost_per_pixel":0,"provider":"openai"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'openai' AND minor_version = '1.0'), 'high/1024-x-1024/gpt-image-1', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_image":0.167,"input_cost_per_pixel":1.59263611e-07,"output_cost_per_pixel":0,"provider":"openai"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'openai' AND minor_version = '1.0'), 'high/1024-x-1024/gpt-image-1.5', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_image":0.133,"provider":"openai"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'openai' AND minor_version = '1.0'), 'high/1024-x-1024/gpt-image-1.5-2025-12-16', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_image":0.133,"provider":"openai"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'openai' AND minor_version = '1.0'), 'high/1024-x-1536/gpt-image-1', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_image":0.25,"input_cost_per_pixel":1.58945719e-07,"output_cost_per_pixel":0,"provider":"openai"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'openai' AND minor_version = '1.0'), 'high/1024-x-1536/gpt-image-1.5', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_image":0.2,"provider":"openai"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'openai' AND minor_version = '1.0'), 'high/1024-x-1536/gpt-image-1.5-2025-12-16', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_image":0.2,"provider":"openai"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'openai' AND minor_version = '1.0'), 'high/1536-x-1024/gpt-image-1', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_image":0.25,"input_cost_per_pixel":1.58945719e-07,"output_cost_per_pixel":0,"provider":"openai"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'openai' AND minor_version = '1.0'), 'high/1536-x-1024/gpt-image-1.5', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_image":0.2,"provider":"openai"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'openai' AND minor_version = '1.0'), 'high/1536-x-1024/gpt-image-1.5-2025-12-16', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_image":0.2,"provider":"openai"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'openai' AND minor_version = '1.0'), 'low/1024-x-1024/gpt-image-1', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_image":0.011,"input_cost_per_pixel":1.0490417e-08,"output_cost_per_pixel":0,"provider":"openai"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'openai' AND minor_version = '1.0'), 'low/1024-x-1024/gpt-image-1-mini', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_image":0.005,"provider":"openai"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'openai' AND minor_version = '1.0'), 'low/1024-x-1024/gpt-image-1.5', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_image":0.009,"provider":"openai"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'openai' AND minor_version = '1.0'), 'low/1024-x-1024/gpt-image-1.5-2025-12-16', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_image":0.009,"provider":"openai"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'openai' AND minor_version = '1.0'), 'low/1024-x-1536/gpt-image-1', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_image":0.016,"input_cost_per_pixel":1.0172526e-08,"output_cost_per_pixel":0,"provider":"openai"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'openai' AND minor_version = '1.0'), 'low/1024-x-1536/gpt-image-1-mini', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_image":0.006,"provider":"openai"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'openai' AND minor_version = '1.0'), 'low/1024-x-1536/gpt-image-1.5', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_image":0.013,"provider":"openai"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'openai' AND minor_version = '1.0'), 'low/1024-x-1536/gpt-image-1.5-2025-12-16', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_image":0.013,"provider":"openai"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'openai' AND minor_version = '1.0'), 'low/1536-x-1024/gpt-image-1', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_image":0.016,"input_cost_per_pixel":1.0172526e-08,"output_cost_per_pixel":0,"provider":"openai"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'openai' AND minor_version = '1.0'), 'low/1536-x-1024/gpt-image-1-mini', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_image":0.006,"provider":"openai"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'openai' AND minor_version = '1.0'), 'low/1536-x-1024/gpt-image-1.5', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_image":0.013,"provider":"openai"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'openai' AND minor_version = '1.0'), 'low/1536-x-1024/gpt-image-1.5-2025-12-16', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_image":0.013,"provider":"openai"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'openai' AND minor_version = '1.0'), 'medium/1024-x-1024/gpt-image-1', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_image":0.042,"input_cost_per_pixel":4.0054321e-08,"output_cost_per_pixel":0,"provider":"openai"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'openai' AND minor_version = '1.0'), 'medium/1024-x-1024/gpt-image-1-mini', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_image":0.011,"provider":"openai"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'openai' AND minor_version = '1.0'), 'medium/1024-x-1024/gpt-image-1.5', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_image":0.034,"provider":"openai"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'openai' AND minor_version = '1.0'), 'medium/1024-x-1024/gpt-image-1.5-2025-12-16', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_image":0.034,"provider":"openai"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'openai' AND minor_version = '1.0'), 'medium/1024-x-1536/gpt-image-1', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_image":0.063,"input_cost_per_pixel":4.0054321e-08,"output_cost_per_pixel":0,"provider":"openai"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'openai' AND minor_version = '1.0'), 'medium/1024-x-1536/gpt-image-1-mini', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_image":0.015,"provider":"openai"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'openai' AND minor_version = '1.0'), 'medium/1024-x-1536/gpt-image-1.5', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_image":0.05,"provider":"openai"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'openai' AND minor_version = '1.0'), 'medium/1024-x-1536/gpt-image-1.5-2025-12-16', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_image":0.05,"provider":"openai"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'openai' AND minor_version = '1.0'), 'medium/1536-x-1024/gpt-image-1', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_image":0.063,"input_cost_per_pixel":4.0054321e-08,"output_cost_per_pixel":0,"provider":"openai"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'openai' AND minor_version = '1.0'), 'medium/1536-x-1024/gpt-image-1-mini', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_image":0.015,"provider":"openai"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'openai' AND minor_version = '1.0'), 'medium/1536-x-1024/gpt-image-1.5', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_image":0.05,"provider":"openai"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'openai' AND minor_version = '1.0'), 'medium/1536-x-1024/gpt-image-1.5-2025-12-16', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_image":0.05,"provider":"openai"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'openai' AND minor_version = '1.0'), 'o1', 'unverified', NULL, NULL, NULL, NULL,
+ '{"cache_read_input_token_cost":7.5e-06,"input_cost_per_token":1.5e-05,"max_input_tokens":200000,"max_output_tokens":100000,"max_tokens":100000,"output_cost_per_token":6e-05,"provider":"openai","web_search_cost_per_request":0.01}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'openai' AND minor_version = '1.0'), 'o1-2024-12-17', 'unverified', NULL, NULL, NULL, NULL,
+ '{"cache_read_input_token_cost":7.5e-06,"input_cost_per_token":1.5e-05,"max_input_tokens":200000,"max_output_tokens":100000,"max_tokens":100000,"output_cost_per_token":6e-05,"provider":"openai","web_search_cost_per_request":0.01}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'openai' AND minor_version = '1.0'), 'o1-mini', 'unverified', NULL, NULL, NULL, NULL,
+ '{"cache_read_input_token_cost":5.5e-07,"input_cost_per_token":1.1e-06,"max_input_tokens":128000,"max_output_tokens":65536,"max_tokens":65536,"output_cost_per_token":4.4e-06,"provider":"openai"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'openai' AND minor_version = '1.0'), 'o1-mini-2024-09-12', 'unverified', NULL, NULL, NULL, NULL,
+ '{"cache_read_input_token_cost":1.5e-06,"input_cost_per_token":3e-06,"max_input_tokens":128000,"max_output_tokens":65536,"max_tokens":65536,"output_cost_per_token":1.2e-05,"provider":"openai"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'openai' AND minor_version = '1.0'), 'o1-preview', 'unverified', NULL, NULL, NULL, NULL,
+ '{"cache_read_input_token_cost":7.5e-06,"input_cost_per_token":1.5e-05,"max_input_tokens":128000,"max_output_tokens":32768,"max_tokens":32768,"output_cost_per_token":6e-05,"provider":"openai"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'openai' AND minor_version = '1.0'), 'o1-preview-2024-09-12', 'unverified', NULL, NULL, NULL, NULL,
+ '{"cache_read_input_token_cost":7.5e-06,"input_cost_per_token":1.5e-05,"max_input_tokens":128000,"max_output_tokens":32768,"max_tokens":32768,"output_cost_per_token":6e-05,"provider":"openai"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'openai' AND minor_version = '1.0'), 'o1-pro', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_token":0.00015,"input_cost_per_token_batches":7.5e-05,"max_input_tokens":200000,"max_output_tokens":100000,"max_tokens":100000,"output_cost_per_token":0.0006,"output_cost_per_token_batches":0.0003,"provider":"openai","web_search_cost_per_request":0.01}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'openai' AND minor_version = '1.0'), 'o1-pro-2025-03-19', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_token":0.00015,"input_cost_per_token_batches":7.5e-05,"max_input_tokens":200000,"max_output_tokens":100000,"max_tokens":100000,"output_cost_per_token":0.0006,"output_cost_per_token_batches":0.0003,"provider":"openai","web_search_cost_per_request":0.01}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'openai' AND minor_version = '1.0'), 'o3', 'unverified', NULL, NULL, NULL, NULL,
+ '{"cache_read_input_token_cost":5e-07,"cache_read_input_token_cost_flex":2.5e-07,"cache_read_input_token_cost_priority":8.75e-07,"input_cost_per_token":2e-06,"input_cost_per_token_flex":1e-06,"input_cost_per_token_priority":3.5e-06,"max_input_tokens":200000,"max_output_tokens":100000,"max_tokens":100000,"output_cost_per_token":8e-06,"output_cost_per_token_flex":4e-06,"output_cost_per_token_priority":1.4e-05,"provider":"openai","web_search_cost_per_request":0.01}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'openai' AND minor_version = '1.0'), 'o3-2025-04-16', 'unverified', NULL, NULL, NULL, NULL,
+ '{"cache_read_input_token_cost":5e-07,"input_cost_per_token":2e-06,"max_input_tokens":200000,"max_output_tokens":100000,"max_tokens":100000,"output_cost_per_token":8e-06,"provider":"openai","web_search_cost_per_request":0.01}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'openai' AND minor_version = '1.0'), 'o3-deep-research', 'unverified', NULL, NULL, NULL, NULL,
+ '{"cache_read_input_token_cost":2.5e-06,"input_cost_per_token":1e-05,"input_cost_per_token_batches":5e-06,"max_input_tokens":200000,"max_output_tokens":100000,"max_tokens":100000,"output_cost_per_token":4e-05,"output_cost_per_token_batches":2e-05,"provider":"openai"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'openai' AND minor_version = '1.0'), 'o3-deep-research-2025-06-26', 'unverified', NULL, NULL, NULL, NULL,
+ '{"cache_read_input_token_cost":2.5e-06,"input_cost_per_token":1e-05,"input_cost_per_token_batches":5e-06,"max_input_tokens":200000,"max_output_tokens":100000,"max_tokens":100000,"output_cost_per_token":4e-05,"output_cost_per_token_batches":2e-05,"provider":"openai"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'openai' AND minor_version = '1.0'), 'o3-mini', 'unverified', NULL, NULL, NULL, NULL,
+ '{"cache_read_input_token_cost":5.5e-07,"input_cost_per_token":1.1e-06,"max_input_tokens":200000,"max_output_tokens":100000,"max_tokens":100000,"output_cost_per_token":4.4e-06,"provider":"openai","web_search_cost_per_request":0.01}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'openai' AND minor_version = '1.0'), 'o3-mini-2025-01-31', 'unverified', NULL, NULL, NULL, NULL,
+ '{"cache_read_input_token_cost":5.5e-07,"input_cost_per_token":1.1e-06,"max_input_tokens":200000,"max_output_tokens":100000,"max_tokens":100000,"output_cost_per_token":4.4e-06,"provider":"openai","web_search_cost_per_request":0.01}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'openai' AND minor_version = '1.0'), 'o3-pro', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_token":2e-05,"input_cost_per_token_batches":1e-05,"max_input_tokens":200000,"max_output_tokens":100000,"max_tokens":100000,"output_cost_per_token":8e-05,"output_cost_per_token_batches":4e-05,"provider":"openai","web_search_cost_per_request":0.01}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'openai' AND minor_version = '1.0'), 'o3-pro-2025-06-10', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_token":2e-05,"input_cost_per_token_batches":1e-05,"max_input_tokens":200000,"max_output_tokens":100000,"max_tokens":100000,"output_cost_per_token":8e-05,"output_cost_per_token_batches":4e-05,"provider":"openai","web_search_cost_per_request":0.01}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'openai' AND minor_version = '1.0'), 'o4-mini', 'unverified', NULL, NULL, NULL, NULL,
+ '{"cache_read_input_token_cost":2.75e-07,"cache_read_input_token_cost_flex":1.375e-07,"cache_read_input_token_cost_priority":5e-07,"input_cost_per_token":1.1e-06,"input_cost_per_token_flex":5.5e-07,"input_cost_per_token_priority":2e-06,"max_input_tokens":200000,"max_output_tokens":100000,"max_tokens":100000,"output_cost_per_token":4.4e-06,"output_cost_per_token_flex":2.2e-06,"output_cost_per_token_priority":8e-06,"provider":"openai","web_search_cost_per_request":0.01}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'openai' AND minor_version = '1.0'), 'o4-mini-2025-04-16', 'unverified', NULL, NULL, NULL, NULL,
+ '{"cache_read_input_token_cost":2.75e-07,"input_cost_per_token":1.1e-06,"max_input_tokens":200000,"max_output_tokens":100000,"max_tokens":100000,"output_cost_per_token":4.4e-06,"provider":"openai","web_search_cost_per_request":0.01}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'openai' AND minor_version = '1.0'), 'o4-mini-deep-research', 'unverified', NULL, NULL, NULL, NULL,
+ '{"cache_read_input_token_cost":5e-07,"input_cost_per_token":2e-06,"input_cost_per_token_batches":1e-06,"max_input_tokens":200000,"max_output_tokens":100000,"max_tokens":100000,"output_cost_per_token":8e-06,"output_cost_per_token_batches":4e-06,"provider":"openai"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'openai' AND minor_version = '1.0'), 'o4-mini-deep-research-2025-06-26', 'unverified', NULL, NULL, NULL, NULL,
+ '{"cache_read_input_token_cost":5e-07,"input_cost_per_token":2e-06,"input_cost_per_token_batches":1e-06,"max_input_tokens":200000,"max_output_tokens":100000,"max_tokens":100000,"output_cost_per_token":8e-06,"output_cost_per_token_batches":4e-06,"provider":"openai"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'openai' AND minor_version = '1.0'), 'omni-moderation-2024-09-26', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_token":0,"max_input_tokens":32768,"max_output_tokens":0,"max_tokens":0,"output_cost_per_token":0,"provider":"openai"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'openai' AND minor_version = '1.0'), 'omni-moderation-latest', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_token":0,"max_input_tokens":32768,"max_output_tokens":0,"max_tokens":0,"output_cost_per_token":0,"provider":"openai"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'openai' AND minor_version = '1.0'), 'omni-moderation-latest-intents', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_token":0,"max_input_tokens":32768,"max_output_tokens":0,"max_tokens":0,"output_cost_per_token":0,"provider":"openai"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'openai' AND minor_version = '1.0'), 'openai/container', 'unverified', NULL, NULL, NULL, NULL,
+ '{"code_interpreter_cost_per_session":0.03,"provider":"openai"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'openai' AND minor_version = '1.0'), 'openai/sora-2', 'unverified', NULL, NULL, NULL, NULL,
+ '{"output_cost_per_video_per_second":0.1,"provider":"openai"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'openai' AND minor_version = '1.0'), 'openai/sora-2-pro', 'unverified', NULL, NULL, NULL, NULL,
+ '{"output_cost_per_video_per_second":0.3,"provider":"openai"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'openai' AND minor_version = '1.0'), 'openai/sora-2-pro-high-res', 'unverified', NULL, NULL, NULL, NULL,
+ '{"output_cost_per_video_per_second":0.5,"provider":"openai"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'openai' AND minor_version = '1.0'), 'sora-2', 'unverified', NULL, NULL, NULL, NULL,
+ '{"output_cost_per_video_per_second":0.1,"provider":"openai"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'openai' AND minor_version = '1.0'), 'sora-2-pro', 'unverified', NULL, NULL, NULL, NULL,
+ '{"output_cost_per_video_per_second":0.3,"provider":"openai"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'openai' AND minor_version = '1.0'), 'sora-2-pro-high-res', 'unverified', NULL, NULL, NULL, NULL,
+ '{"output_cost_per_video_per_second":0.5,"provider":"openai"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'openai' AND minor_version = '1.0'), 'standard/1024-x-1024/dall-e-3', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_pixel":3.81469e-08,"output_cost_per_pixel":0,"provider":"openai"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'openai' AND minor_version = '1.0'), 'standard/1024-x-1024/gpt-image-1.5', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_image":0.009,"provider":"openai"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'openai' AND minor_version = '1.0'), 'standard/1024-x-1024/gpt-image-1.5-2025-12-16', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_image":0.009,"provider":"openai"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'openai' AND minor_version = '1.0'), 'standard/1024-x-1536/gpt-image-1.5', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_image":0.013,"provider":"openai"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'openai' AND minor_version = '1.0'), 'standard/1024-x-1536/gpt-image-1.5-2025-12-16', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_image":0.013,"provider":"openai"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'openai' AND minor_version = '1.0'), 'standard/1024-x-1792/dall-e-3', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_pixel":4.359e-08,"output_cost_per_pixel":0,"provider":"openai"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'openai' AND minor_version = '1.0'), 'standard/1536-x-1024/gpt-image-1.5', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_image":0.013,"provider":"openai"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'openai' AND minor_version = '1.0'), 'standard/1536-x-1024/gpt-image-1.5-2025-12-16', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_image":0.013,"provider":"openai"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'openai' AND minor_version = '1.0'), 'standard/1792-x-1024/dall-e-3', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_pixel":4.359e-08,"output_cost_per_pixel":0,"provider":"openai"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'openai' AND minor_version = '1.0'), 'text-embedding-3-large', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_token":1.3e-07,"input_cost_per_token_batches":6.5e-08,"max_input_tokens":8191,"max_tokens":8191,"output_cost_per_token":0,"output_cost_per_token_batches":0,"provider":"openai"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'openai' AND minor_version = '1.0'), 'text-embedding-3-small', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_token":2e-08,"input_cost_per_token_batches":1e-08,"max_input_tokens":8191,"max_tokens":8191,"output_cost_per_token":0,"output_cost_per_token_batches":0,"provider":"openai"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'openai' AND minor_version = '1.0'), 'text-embedding-ada-002', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_token":1e-07,"max_input_tokens":8191,"max_tokens":8191,"output_cost_per_token":0,"provider":"openai"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'openai' AND minor_version = '1.0'), 'text-embedding-ada-002-v2', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_token":1e-07,"input_cost_per_token_batches":5e-08,"max_input_tokens":8191,"max_tokens":8191,"output_cost_per_token":0,"output_cost_per_token_batches":0,"provider":"openai"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'openai' AND minor_version = '1.0'), 'text-moderation-007', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_token":0,"max_input_tokens":32768,"max_output_tokens":0,"max_tokens":0,"output_cost_per_token":0,"provider":"openai"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'openai' AND minor_version = '1.0'), 'text-moderation-latest', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_token":0,"max_input_tokens":32768,"max_output_tokens":0,"max_tokens":0,"output_cost_per_token":0,"provider":"openai"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'openai' AND minor_version = '1.0'), 'text-moderation-stable', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_token":0,"max_input_tokens":32768,"max_output_tokens":0,"max_tokens":0,"output_cost_per_token":0,"provider":"openai"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'openai' AND minor_version = '1.0'), 'tts-1', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_character":1.5e-05,"provider":"openai"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'openai' AND minor_version = '1.0'), 'tts-1-1106', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_character":1.5e-05,"provider":"openai"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'openai' AND minor_version = '1.0'), 'tts-1-hd', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_character":3e-05,"provider":"openai"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'openai' AND minor_version = '1.0'), 'tts-1-hd-1106', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_character":3e-05,"provider":"openai"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'openai' AND minor_version = '1.0'), 'whisper-1', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_second":0.0001,"output_cost_per_second":0.0001,"provider":"openai"}');
+
+-- TypeSafe 1.0 models
+INSERT INTO provider_models (
+    provider_minor_version_id, model_name, status, source, checked_on, deprecation_date, successor, pricing
+) VALUES
+((SELECT id FROM provider_minor_version WHERE provider_name = 'typesafe' AND minor_version = '1.0'), 'jev-1.13.0', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_token":4.2e-08,"max_input_tokens":64000,"output_cost_per_token":0,"provider":"typesafe"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'typesafe' AND minor_version = '1.0'), 'jev-latest', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_token":4.2e-08,"max_input_tokens":64000,"output_cost_per_token":0,"provider":"typesafe"}'),
+((SELECT id FROM provider_minor_version WHERE provider_name = 'typesafe' AND minor_version = '1.0'), 'jev-preview', 'unverified', NULL, NULL, NULL, NULL,
+ '{"input_cost_per_token":4.2e-08,"max_input_tokens":64000,"output_cost_per_token":0,"provider":"typesafe"}');
 
 COMMIT;

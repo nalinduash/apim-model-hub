@@ -23,7 +23,8 @@ A comprehensive platform for managing and discovering the LLM providers and mode
 
 ### Frontend (React/TypeScript)
 - **Provider Discovery**: Intuitive search and filtering interface
-- **Rich Documentation**: Markdown rendering with syntax highlighting
+- **Models and Pricing**: Browse, sort, and compare the models of every provider
+- **Definitions and Templates**: Provider definitions and templates with syntax highlighting
 - **Version Management**: Easy browsing of provider versions
 - **Theme Support**: Light/dark mode with persistent preferences
 - **Fully Responsive**: Optimized for all device sizes

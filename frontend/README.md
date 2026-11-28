@@ -1,6 +1,6 @@
-# WSO2 Policy Hub Frontend
+# WSO2 Model Hub Frontend
 
-A modern React 19 application for browsing and managing API Management policies.
+A modern React 19 application for browsing the LLM providers and models the WSO2 AI Gateway supports.
 
 [![TypeScript](https://img.shields.io/badge/TypeScript-5.9-blue.svg)](https://www.typescriptlang.org/)
 [![React](https://img.shields.io/badge/React-19.2-61dafb.svg)](https://react.dev/)
@@ -9,9 +9,10 @@ A modern React 19 application for browsing and managing API Management policies.
 
 ## ✨ Features
 
-- 🔍 **Policy Discovery** - Search and filter API management policies
-- 📚 **Rich Documentation** - Markdown rendering with syntax highlighting
-- 🔄 **Version Management** - Browse different policy versions
+- 🔍 **Provider Discovery** - Search and filter LLM providers by hosting and wire format
+- 💲 **Models and Pricing** - Browse, sort, and compare the models of every provider
+- 📄 **Definitions and Templates** - View provider definitions and templates with syntax highlighting
+- 🔄 **Version Management** - Browse different provider versions
 - 🎨 **Theme Support** - Light/dark mode with persistent preferences
 - 📱 **Fully Responsive** - Optimized for all screen sizes
 
@@ -36,14 +37,14 @@ A modern React 19 application for browsing and managing API Management policies.
 ```bash
 # 1. Clone repository
 git clone <repository-url>
-cd policy-hub-frontend
+cd apim-model-hub/frontend
 
 # 2. Install dependencies
 npm install
 
 # 3. Configure API endpoint
 # Edit public/config.js and set your backend API URL
-# For local development: http://localhost:8080
+# For local development: http://localhost:8080/api/v1
 # For Choreo deployment: Update the apiUrl in config.js after deployment
 
 # 4. Start development server
@@ -68,13 +69,14 @@ src/
 │   ├── common/         # Reusable components (Badge, EmptyState, etc.)
 │   ├── layout/         # Layout components (Header, Footer)
 │   ├── nav/            # Navigation (Breadcrumb, Tabs)
-│   └── policies/       # Policy-specific components
+│   ├── models/         # Model-specific components
+│   └── providers/      # Provider-specific components
 ├── contexts/           # React Context providers
 │   ├── AppDataContext.tsx
 │   └── ThemeContext.tsx
 ├── hooks/              # Custom hooks
-│   ├── data/          # Data fetching (useAsyncData, usePolicyVersions)
-│   ├── domain/        # Business logic (usePolicyNavigation)
+│   ├── data/          # Data fetching (useAsyncData, useProviderVersions)
+│   ├── domain/        # Business logic (useProviderNavigation)
 │   ├── state/         # State management (useLocalStorage, useQueryParams)
 │   └── ui/            # UI utilities (useDebouncedValue, useResponsive)
 ├── lib/               # Core utilities
@@ -85,8 +87,11 @@ src/
 │   └── utils.ts       # Utility functions
 ├── pages/             # Route components
 │   ├── HomePage.tsx
-│   ├── PoliciesPage.tsx
-│   ├── PolicyDetailPage.tsx
+│   ├── ProvidersPage.tsx
+│   ├── ProviderDetailPage.tsx
+│   ├── ModelsPage.tsx
+│   ├── ModelDetailPage.tsx
+│   ├── ComparePage.tsx
 │   └── CustomPolicyGuidePage.tsx
 ├── App.tsx            # Main component
 └── main.tsx           # Entry point
@@ -105,7 +110,7 @@ import { useAsyncData } from '../../hooks/data/useAsyncData';
 ```
 
 ### File Naming
-- **Components**: `PascalCase.tsx` (e.g., `PolicyCard.tsx`)
+- **Components**: `PascalCase.tsx` (e.g., `ProviderCard.tsx`)
 - **Hooks**: `useCamelCase.ts` (e.g., `useAsyncData.ts`)
 - **Utils**: `camelCase.ts` (e.g., `apiClient.ts`)
 

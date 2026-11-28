@@ -28,5 +28,6 @@ export const ROUTES = {
   PROVIDER_DETAIL: '/providers/:name',
   MODELS: '/models',
   MODEL_DETAIL: '/models/:provider/*',
+  COMPARE: '/compare',
   POLICY_GUIDE: '/policy-development-guide',
 } as const;

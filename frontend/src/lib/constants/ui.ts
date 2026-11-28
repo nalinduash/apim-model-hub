@@ -51,6 +51,9 @@ export const MODEL_STATUS_HINTS = {
   verified: "A person checked the price on the provider's own pricing page.",
 } as const;
 
+// Most models the Compare page puts side by side
+export const MAX_COMPARE_MODELS = 4;
+
 // Pagination defaults
 export const PAGINATION_DEFAULTS = {
   OFFSET: 0,

@@ -194,6 +194,27 @@ export const routes = {
 };
 
 /**
+ * A model picked for comparison is kept in the URL as "provider/name"
+ */
+export function toModelRef(model: { provider: string; name: string }): string {
+  return `${model.provider}/${model.name}`;
+}
+
+/**
+ * The provider name holds no "/", so the first one splits the reference
+ */
+export function parseModelRef(
+  ref: string
+): { provider: string; name: string } | undefined {
+  const slashIndex = ref.indexOf('/');
+  if (slashIndex <= 0 || slashIndex === ref.length - 1) return undefined;
+  return {
+    provider: ref.slice(0, slashIndex),
+    name: ref.slice(slashIndex + 1),
+  };
+}
+
+/**
  * Reads a numeric field of a model's pricing entry
  */
 export function getPricingNumber(

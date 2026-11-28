@@ -31,6 +31,7 @@ import { HomePage } from '@/pages/HomePage';
 import { ProviderDetailPage } from '@/pages/ProviderDetailPage';
 import { ModelsPage } from '@/pages/ModelsPage';
 import { ModelDetailPage } from '@/pages/ModelDetailPage';
+import { ComparePage } from '@/pages/ComparePage';
 import { CustomPolicyGuidePage } from '@/pages/PolicyDevelopmentGuidePage';
 
 export function App() {
@@ -60,6 +61,7 @@ export function App() {
                   path={ROUTES.MODEL_DETAIL}
                   element={<ModelDetailPage />}
                 />
+                <Route path={ROUTES.COMPARE} element={<ComparePage />} />
                 <Route
                   path={ROUTES.POLICY_GUIDE}
                   element={<CustomPolicyGuidePage />}

@@ -19,6 +19,7 @@
 import {
   Alert,
   Box,
+  Button,
   Card,
   CardContent,
   Container,
@@ -41,6 +42,7 @@ import {
   toFieldLabel,
   formatTokens,
   formatUsd,
+  toModelRef,
   toPricePerMillion,
   getPricingNumber,
   routes,
@@ -206,15 +208,33 @@ function ModelHeader({
               {model.name}
             </Typography>
 
-            <Typography color="text.secondary" mb={1.25}>
-              {'Served by '}
-              <Link
+            <Box
+              sx={{
+                display: 'flex',
+                justifyContent: 'space-between',
+                alignItems: 'center',
+                flexWrap: 'wrap',
+                gap: 2,
+                mb: 1.25,
+              }}
+            >
+              <Typography color="text.secondary">
+                {'Served by '}
+                <Link
+                  component={RouterLink}
+                  to={routes.providerDetail(model.provider)}
+                >
+                  {providerDisplayName}
+                </Link>
+              </Typography>
+              <Button
                 component={RouterLink}
-                to={routes.providerDetail(model.provider)}
+                to={`${ROUTES.COMPARE}?${new URLSearchParams({ m: toModelRef(model) })}`}
+                variant="contained"
               >
-                {providerDisplayName}
-              </Link>
-            </Typography>
+                Compare with other models
+              </Button>
+            </Box>
 
             <Stack direction="row" spacing={1} alignItems="center">
               <StatusChip status={model.status} />

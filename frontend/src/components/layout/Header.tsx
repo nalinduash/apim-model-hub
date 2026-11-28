@@ -35,6 +35,7 @@ import { useTheme as useColorMode } from '@/contexts/ThemeContext';
 const navigationItems: { label: string; path: string }[] = [
   { label: 'Providers', path: ROUTES.HOME },
   { label: 'Models', path: ROUTES.MODELS },
+  { label: 'Compare', path: ROUTES.COMPARE },
 ];
 
 export function Header() {

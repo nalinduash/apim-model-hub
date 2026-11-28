@@ -27,7 +27,7 @@ type Config struct {
 	CORS     CORSConfig
 	Logging  LoggingConfig
 	Storage  StorageConfig
-	Policy   PolicyConfig
+	Provider ProviderConfig
 }
 
 // ServerConfig holds server-related configuration
@@ -81,13 +81,13 @@ type StorageConfig struct {
 	RetryDelay    int // in seconds
 }
 
-// PolicyConfig holds policy-related configuration
-type PolicyConfig struct {
-	PolicyResolveMaxBatchSize int
-	HTTPTimeout               int      // in seconds
-	SyncTimeout               int      // in seconds
-	MaxConcurrentUploads      int      // max concurrent upload operations
-	AdditionalCategories      []string // additional categories from environment
+// ProviderConfig holds provider-related configuration
+type ProviderConfig struct {
+	ProviderResolveMaxBatchSize int
+	HTTPTimeout                 int      // in seconds
+	SyncTimeout                 int      // in seconds
+	MaxConcurrentUploads        int      // max concurrent upload operations
+	AdditionalCategories        []string // additional categories from environment
 }
 
 // Load loads configuration from environment variables
@@ -108,9 +108,9 @@ func Load() (*Config, error) {
 		Database: DatabaseConfig{
 			Host:     getEnv("DB_HOST", "localhost"),
 			Port:     getEnvAsInt("DB_PORT", constants.DefaultDatabasePort),
-			User:     getEnv("DB_USER", "policyhub"),
-			Password: getEnv("DB_PASSWORD", "policyhub"),
-			Name:     getEnv("DB_NAME", "policyhub"),
+			User:     getEnv("DB_USER", "modelhub"),
+			Password: getEnv("DB_PASSWORD", "modelhub"),
+			Name:     getEnv("DB_NAME", "modelhub"),
 			SSLMode:  getEnv("DB_SSLMODE", "disable"),
 			MaxConns: getEnvAsInt("DB_MAX_CONNS", constants.DefaultDatabaseMaxConns),
 			MinConns: getEnvAsInt("DB_MIN_CONNS", constants.DefaultDatabaseMinConns),
@@ -127,16 +127,16 @@ func Load() (*Config, error) {
 			AccountName:   getEnv("AZURE_STORAGE_ACCOUNT_NAME", ""),
 			AccountKey:    getEnv("AZURE_STORAGE_ACCOUNT_KEY", ""),
 			ContainerName: getEnv("AZURE_STORAGE_CONTAINER_NAME", ""),
-			BasePath:      getEnv("POLICY_BASE_PATH", "policies"),
+			BasePath:      getEnv("PROVIDER_BASE_PATH", "providers"),
 			RetryAttempts: getEnvAsInt("AZURE_STORAGE_RETRY_ATTEMPTS", constants.DefaultStorageRetryAttempts),
 			RetryDelay:    getEnvAsInt("AZURE_STORAGE_RETRY_DELAY", constants.DefaultStorageRetryDelay),
 		},
-		Policy: PolicyConfig{
-			PolicyResolveMaxBatchSize: getEnvAsInt("POLICY_RESOLVE_MAX_BATCH_SIZE", constants.MaxPolicyResolveBatchSize),
-			HTTPTimeout:               getEnvAsInt("POLICY_HTTP_TIMEOUT", constants.DefaultPolicyHTTPTimeout),
-			SyncTimeout:               getEnvAsInt("POLICY_SYNC_TIMEOUT", constants.DefaultPolicySyncTimeout),
-			MaxConcurrentUploads:      getEnvAsInt("POLICY_MAX_CONCURRENT_UPLOADS", constants.DefaultPolicyMaxConcurrentUpload),
-			AdditionalCategories:      parseCommaSeparated(getEnv("ADDITIONAL_POLICY_CATEGORIES", "")),
+		Provider: ProviderConfig{
+			ProviderResolveMaxBatchSize: getEnvAsInt("PROVIDER_RESOLVE_MAX_BATCH_SIZE", constants.MaxProviderResolveBatchSize),
+			HTTPTimeout:                 getEnvAsInt("PROVIDER_HTTP_TIMEOUT", constants.DefaultProviderHTTPTimeout),
+			SyncTimeout:                 getEnvAsInt("PROVIDER_SYNC_TIMEOUT", constants.DefaultProviderSyncTimeout),
+			MaxConcurrentUploads:        getEnvAsInt("PROVIDER_MAX_CONCURRENT_UPLOADS", constants.DefaultProviderMaxConcurrentUpload),
+			AdditionalCategories:        parseCommaSeparated(getEnv("ADDITIONAL_PROVIDER_CATEGORIES", "")),
 		},
 	}
 
@@ -261,7 +261,7 @@ func (c *Config) Validate() *errs.AppError {
 		return errs.NewValidationError("azure storage container name is required", nil)
 	}
 	if c.Storage.BasePath == "" {
-		return errs.NewValidationError("policy base path is required", nil)
+		return errs.NewValidationError("provider base path is required", nil)
 	}
 	if c.Storage.RetryAttempts < 0 {
 		return errs.NewValidationError("retry attempts must be non-negative", map[string]any{
@@ -274,29 +274,29 @@ func (c *Config) Validate() *errs.AppError {
 		})
 	}
 
-	// Validate policy configuration
-	if c.Policy.PolicyResolveMaxBatchSize <= 0 || c.Policy.PolicyResolveMaxBatchSize > constants.MaxPolicyResolveBatchSize {
-		return errs.NewValidationError("invalid policy resolve max batch size", map[string]any{
-			"batch_size": c.Policy.PolicyResolveMaxBatchSize,
+	// Validate provider configuration
+	if c.Provider.ProviderResolveMaxBatchSize <= 0 || c.Provider.ProviderResolveMaxBatchSize > constants.MaxProviderResolveBatchSize {
+		return errs.NewValidationError("invalid provider resolve max batch size", map[string]any{
+			"batch_size": c.Provider.ProviderResolveMaxBatchSize,
 			"min_size":   constants.MinPageNumber,
-			"max_size":   constants.MaxPolicyResolveBatchSize,
+			"max_size":   constants.MaxProviderResolveBatchSize,
 		})
 	}
-	if c.Policy.HTTPTimeout <= 0 {
+	if c.Provider.HTTPTimeout <= 0 {
 		return errs.NewValidationError("HTTP timeout must be positive", map[string]any{
-			"http_timeout": c.Policy.HTTPTimeout,
+			"http_timeout": c.Provider.HTTPTimeout,
 		})
 	}
-	if c.Policy.SyncTimeout <= 0 {
+	if c.Provider.SyncTimeout <= 0 {
 		return errs.NewValidationError("sync timeout must be positive", map[string]any{
-			"sync_timeout": c.Policy.SyncTimeout,
+			"sync_timeout": c.Provider.SyncTimeout,
 		})
 	}
 
 	// Validate additional categories
-	for _, category := range c.Policy.AdditionalCategories {
+	for _, category := range c.Provider.AdditionalCategories {
 		if strings.TrimSpace(category) == "" {
-			return errs.NewValidationError("additional policy categories cannot be empty or whitespace", nil)
+			return errs.NewValidationError("additional provider categories cannot be empty or whitespace", nil)
 		}
 	}
 

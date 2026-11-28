@@ -8,11 +8,11 @@
 services:
   postgres:
     image: postgres:15-alpine
-    container_name: policyhub-postgres
+    container_name: modelhub-postgres
     environment:
-      POSTGRES_USER: policyhub
-      POSTGRES_PASSWORD: policyhub
-      POSTGRES_DB: policyhub
+      POSTGRES_USER: modelhub
+      POSTGRES_PASSWORD: modelhub
+      POSTGRES_DB: modelhub
     ports:
       - "5433:5432"
     volumes:
@@ -20,7 +20,7 @@ services:
       - ./internal/db/schema.sql:/tmp/schema.sql:ro
       - ./scripts/populate-data.sql:/tmp/populate-data.sql:ro
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U policyhub"]
+      test: ["CMD-SHELL", "pg_isready -U modelhub"]
       interval: 10s
       timeout: 5s
       retries: 5

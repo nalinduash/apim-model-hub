@@ -116,7 +116,7 @@ func NewAzureStorage(cfg *config.Config, logger *logging.Logger) (*AzureStorage,
 	return azureStorage, nil
 }
 
-// UploadArtifact uploads a policy artifact to Azure Blob Storage
+// UploadArtifact uploads a provider artifact to Azure Blob Storage
 
 // UploadDirectory uploads an entire directory structure using optimized ADLS Gen2 operations
 // This method ensures atomic directory creation and efficient file uploads

@@ -25,8 +25,8 @@ type Service struct {
 	docsBasePrefix string
 }
 
-// docsBasePrefix is the constant prefix for policy docs paths
-// const docsBasePrefix = "policy-docs"
+// docsBasePrefix is the constant prefix for provider docs paths
+// const docsBasePrefix = "provider-docs"
 
 // NewService creates a new URL service with precomputed base URL
 // Base URL format: https://{account}.blob.core.windows.net/{container}
@@ -56,17 +56,17 @@ func join(parts ...string) string {
 	return strings.Join(clean, "/")
 }
 
-// baseDocsPath generates the base path for policy docs without version
-// Format: policy-docs/{policyName}/{version}
-func (s *Service) baseDocsPath(policyName, version string) string {
-	return join(s.docsBasePrefix, policyName, version)
+// baseDocsPath generates the base path for provider docs without version
+// Format: provider-docs/{providerName}/{version}
+func (s *Service) baseDocsPath(providerName, version string) string {
+	return join(s.docsBasePrefix, providerName, version)
 }
 
 // docsBasePathWithVersion generates the base path for docs with version
-// Format: policy-docs/{policyName}/{version}/v{docVersion}
-func (s *Service) docsBasePathWithVersion(policyName, version string, docVersion int32) string {
+// Format: provider-docs/{providerName}/{version}/v{docVersion}
+func (s *Service) docsBasePathWithVersion(providerName, version string, docVersion int32) string {
 	return join(
-		s.baseDocsPath(policyName, version),
+		s.baseDocsPath(providerName, version),
 		fmt.Sprintf("v%d", docVersion),
 	)
 }
@@ -92,45 +92,45 @@ func (s *Service) GenerateServiceURL() string {
 
 /*
 |--------------------------------------------------------------------------
-| Policy Docs Paths (relative)
+| Provider Docs Paths (relative)
 |--------------------------------------------------------------------------
 */
 
 // GenerateDocsBasePath
-// Format: policy-docs/{policyName}/{version}
-func (s *Service) GenerateDocsBasePath(policyName, version string) string {
-	return s.baseDocsPath(policyName, version)
+// Format: provider-docs/{providerName}/{version}
+func (s *Service) GenerateDocsBasePath(providerName, version string) string {
+	return s.baseDocsPath(providerName, version)
 }
 
 // GenerateDocsPathWithVersion
-// Format: policy-docs/{policyName}/{version}/v{docVersion}/
+// Format: provider-docs/{providerName}/{version}/v{docVersion}/
 func (s *Service) GenerateDocsPathWithVersion(
-	policyName, version string,
+	providerName, version string,
 	docVersion int32,
 ) string {
-	return s.docsBasePathWithVersion(policyName, version, docVersion) + "/"
+	return s.docsBasePathWithVersion(providerName, version, docVersion) + "/"
 }
 
 /*
 |--------------------------------------------------------------------------
-| Policy Docs URLs (absolute)
+| Provider Docs URLs (absolute)
 |--------------------------------------------------------------------------
 */
 
 // GenerateDocsStoragePath
 // Format:
-// https://{account}.blob.core.windows.net/{container}/policy-docs/{name}/{version}/v{docVersion}
+// https://{account}.blob.core.windows.net/{container}/provider-docs/{name}/{version}/v{docVersion}
 func (s *Service) GenerateDocsStoragePath(
-	policyName, version string,
+	providerName, version string,
 	docVersion int32,
 ) string {
-	path := s.docsBasePathWithVersion(policyName, version, docVersion)
+	path := s.docsBasePathWithVersion(providerName, version, docVersion)
 	return s.blobURL(path)
 }
 
-// GenerateAssetURL generates the full asset URL for a policy asset
+// GenerateAssetURL generates the full asset URL for a provider asset
 func (s *Service) GenerateAssetURL(
-	policyName, version string,
+	providerName, version string,
 	docVersion int32,
 	relativePath string,
 ) string {
@@ -139,7 +139,7 @@ func (s *Service) GenerateAssetURL(
 	}
 
 	path := join(
-		s.docsBasePathWithVersion(policyName, version, docVersion),
+		s.docsBasePathWithVersion(providerName, version, docVersion),
 		relativePath,
 	)
 
@@ -153,11 +153,11 @@ func (s *Service) GenerateAssetURL(
 */
 
 // GenerateTempBlobPrefix
-// Format: temp/{requestID}/{policyName}/{version}/
+// Format: temp/{requestID}/{providerName}/{version}/
 func (s *Service) GenerateTempBlobPrefix(
-	requestID, policyName, version string,
+	requestID, providerName, version string,
 ) string {
-	return join("temp", requestID, policyName, version) + "/"
+	return join("temp", requestID, providerName, version) + "/"
 }
 
 // GenerateRequestTempDir generates just the request-level temp directory
@@ -172,11 +172,11 @@ func (s *Service) GenerateRequestTempDir(requestID string) string {
 |--------------------------------------------------------------------------
 */
 // GenerateWorkspacePath generates the local workspace path for processing
-// Format: /tmp/policyhub/{policyName}/{version}/{requestID}
+// Format: /tmp/modelhub/{providerName}/{version}/{requestID}
 func (s *Service) GenerateWorkspacePath(
-	policyName, version, requestID string,
+	providerName, version, requestID string,
 ) string {
-	return fmt.Sprintf("/tmp/policyhub/%s/%s/%s", policyName, version, requestID)
+	return fmt.Sprintf("/tmp/modelhub/%s/%s/%s", providerName, version, requestID)
 }
 
 /*

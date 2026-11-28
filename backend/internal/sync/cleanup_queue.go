@@ -23,7 +23,7 @@ import (
 
 // CleanupTask represents a cleanup task for old document versions
 type CleanupTask struct {
-	PolicyName          string
+	ProviderName        string
 	Version             string
 	CommittedDocVersion int32
 	GracePeriod         time.Duration
@@ -99,13 +99,13 @@ func (cq *CleanupQueue) Schedule(task CleanupTask) {
 		return
 	}
 
-	jobKey := fmt.Sprintf("%s::%s", task.PolicyName, task.Version)
+	jobKey := fmt.Sprintf("%s::%s", task.ProviderName, task.Version)
 
 	cq.mutex.RLock()
 	if cq.activeJobs[jobKey] {
 		cq.mutex.RUnlock()
-		cq.logger.Debug("Cleanup already active for policy version, skipping",
-			zap.String("policy_name", task.PolicyName),
+		cq.logger.Debug("Cleanup already active for provider version, skipping",
+			zap.String("provider_name", task.ProviderName),
 			zap.String("version", task.Version))
 		return
 	}
@@ -118,12 +118,12 @@ func (cq *CleanupQueue) Schedule(task CleanupTask) {
 		cq.activeJobs[jobKey] = true
 		cq.mutex.Unlock()
 		cq.logger.Debug("Cleanup task scheduled",
-			zap.String("policy_name", task.PolicyName),
+			zap.String("provider_name", task.ProviderName),
 			zap.String("version", task.Version),
 			zap.Int32("committed_doc_version", task.CommittedDocVersion))
 	default:
 		cq.logger.Warn("Cleanup queue full, dropping task",
-			zap.String("policy_name", task.PolicyName),
+			zap.String("provider_name", task.ProviderName),
 			zap.String("version", task.Version))
 	}
 }
@@ -152,7 +152,7 @@ func (cq *CleanupQueue) worker() {
 
 // processTask processes a single cleanup task
 func (cq *CleanupQueue) processTask(task CleanupTask) {
-	jobKey := fmt.Sprintf("%s::%s", task.PolicyName, task.Version)
+	jobKey := fmt.Sprintf("%s::%s", task.ProviderName, task.Version)
 	var taskCompleted bool
 	defer func() {
 		cq.mutex.Lock()
@@ -167,14 +167,14 @@ func (cq *CleanupQueue) processTask(task CleanupTask) {
 	select {
 	case <-cq.ctx.Done():
 		cq.logger.Info("Task canceled before processing",
-			zap.String("policy_name", task.PolicyName),
+			zap.String("provider_name", task.ProviderName),
 			zap.String("version", task.Version))
 		return
 	default:
 	}
 
 	cq.logger.Debug("Processing cleanup task",
-		zap.String("policy_name", task.PolicyName),
+		zap.String("provider_name", task.ProviderName),
 		zap.String("version", task.Version),
 		zap.Int32("committed_doc_version", task.CommittedDocVersion))
 
@@ -188,7 +188,7 @@ func (cq *CleanupQueue) processTask(task CleanupTask) {
 		// Grace period completed normally
 	case <-cq.ctx.Done():
 		cq.logger.Info("Task canceled during grace period",
-			zap.String("policy_name", task.PolicyName),
+			zap.String("provider_name", task.ProviderName),
 			zap.String("version", task.Version))
 		return
 	}
@@ -198,13 +198,13 @@ func (cq *CleanupQueue) processTask(task CleanupTask) {
 	targetDocVersion := task.CommittedDocVersion
 
 	cq.logger.Info("Starting cleanup for committed doc version",
-		zap.String("policy_name", task.PolicyName),
+		zap.String("provider_name", task.ProviderName),
 		zap.String("version", task.Version),
 		zap.Int32("committed_doc_version", targetDocVersion))
 
 	// Debug: Log URL service configuration for troubleshooting
 	cq.logger.Debug("URL service configuration for cleanup",
-		zap.String("policy_name", task.PolicyName),
+		zap.String("provider_name", task.ProviderName),
 		zap.String("version", task.Version),
 		zap.String("url_service_type", fmt.Sprintf("%T", cq.storage.urlService)))
 
@@ -217,15 +217,15 @@ func (cq *CleanupQueue) processTask(task CleanupTask) {
 	select {
 	case <-cq.ctx.Done():
 		cq.logger.Info("Task canceled before storage listing",
-			zap.String("policy_name", task.PolicyName),
+			zap.String("provider_name", task.ProviderName),
 			zap.String("version", task.Version))
 		return
 	default:
 	}
 
-	basePath := cq.storage.urlService.GenerateDocsBasePath(task.PolicyName, task.Version)
+	basePath := cq.storage.urlService.GenerateDocsBasePath(task.ProviderName, task.Version)
 	cq.logger.Debug("Generated base path for cleanup",
-		zap.String("policy_name", task.PolicyName),
+		zap.String("provider_name", task.ProviderName),
 		zap.String("version", task.Version),
 		zap.String("base_path", basePath))
 
@@ -233,7 +233,7 @@ func (cq *CleanupQueue) processTask(task CleanupTask) {
 	if storageErr != nil {
 
 		cq.logger.Error("Failed to list doc versions in storage, skipping cleanup",
-			zap.String("policy_name", task.PolicyName),
+			zap.String("provider_name", task.ProviderName),
 			zap.String("version", task.Version),
 			zap.String("base_path", basePath),
 			zap.Error(storageErr))
@@ -241,7 +241,7 @@ func (cq *CleanupQueue) processTask(task CleanupTask) {
 	}
 
 	cq.logger.Debug("Found doc versions for cleanup",
-		zap.String("policy_name", task.PolicyName),
+		zap.String("provider_name", task.ProviderName),
 		zap.String("version", task.Version),
 		zap.String("base_path", basePath),
 		zap.Strings("doc_versions", docVersions))
@@ -252,7 +252,7 @@ func (cq *CleanupQueue) processTask(task CleanupTask) {
 		select {
 		case <-cq.ctx.Done():
 			cq.logger.Info("Task canceled during cleanup loop",
-				zap.String("policy_name", task.PolicyName),
+				zap.String("provider_name", task.ProviderName),
 				zap.String("version", task.Version),
 				zap.Int("processed_versions", i))
 			return
@@ -269,9 +269,9 @@ func (cq *CleanupQueue) processTask(task CleanupTask) {
 
 		if docVerNum < targetDocVersion {
 			// This is an old version, delete it
-			versionPath := cq.storage.urlService.GenerateDocsPathWithVersion(task.PolicyName, task.Version, docVerNum)
+			versionPath := cq.storage.urlService.GenerateDocsPathWithVersion(task.ProviderName, task.Version, docVerNum)
 			cq.logger.Debug("Deleting old doc version directory",
-				zap.String("policy_name", task.PolicyName),
+				zap.String("provider_name", task.ProviderName),
 				zap.String("version", task.Version),
 				zap.String("doc_version", docVersion),
 				zap.Int32("doc_ver_num", docVerNum),
@@ -281,14 +281,14 @@ func (cq *CleanupQueue) processTask(task CleanupTask) {
 			err := cq.storage.DeleteDirectoryRecursive(ctx, versionPath)
 			if err != nil {
 				cq.logger.Error("Failed to delete old doc version directory",
-					zap.String("policy_name", task.PolicyName),
+					zap.String("provider_name", task.ProviderName),
 					zap.String("version", task.Version),
 					zap.String("doc_version", docVersion),
 					zap.String("version_path", versionPath),
 					zap.Error(err))
 			} else {
 				cq.logger.Info("Successfully deleted old doc version directory",
-					zap.String("policy_name", task.PolicyName),
+					zap.String("provider_name", task.ProviderName),
 					zap.String("version", task.Version),
 					zap.String("doc_version", docVersion),
 					zap.String("version_path", versionPath))
@@ -296,7 +296,7 @@ func (cq *CleanupQueue) processTask(task CleanupTask) {
 		} else if docVerNum > targetDocVersion {
 			// Future version - might be orphaned or active upload
 			cq.logger.Warn("Found doc version higher than target, potential orphan",
-				zap.String("policy_name", task.PolicyName),
+				zap.String("provider_name", task.ProviderName),
 				zap.String("version", task.Version),
 				zap.String("doc_version", docVersion),
 				zap.Int32("target_doc_version", targetDocVersion))
@@ -305,7 +305,7 @@ func (cq *CleanupQueue) processTask(task CleanupTask) {
 	}
 
 	cq.logger.Info("Cleanup task completed",
-		zap.String("policy_name", task.PolicyName),
+		zap.String("provider_name", task.ProviderName),
 		zap.String("version", task.Version),
 		zap.Int32("target_doc_version", targetDocVersion))
 }

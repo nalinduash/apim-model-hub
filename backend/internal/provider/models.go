@@ -7,7 +7,7 @@
  * You may not alter or remove any copyright or other notice from copies of this content.
  */
 
-package policy
+package provider
 
 import (
 	"database/sql/driver"
@@ -20,7 +20,7 @@ import (
 
 // DocsIndex represents the navigation structure for documentation
 type DocsIndex struct {
-	Policy     string     `json:"policy"`
+	Provider   string     `json:"provider"`
 	Version    string     `json:"version"`
 	Entry      string     `json:"entry"`
 	Navigation []DocsPage `json:"navigation"`
@@ -34,14 +34,14 @@ type DocsPage struct {
 	Children []DocsPage `json:"children,omitempty"` // For folders
 }
 
-// PolicyMinorVersion represents a minor version with shared metadata
-type PolicyMinorVersion struct {
-	ID         int32
-	PolicyName string
-	Version    string
-	IsLatest   bool
+// ProviderMinorVersion represents a minor version with shared metadata
+type ProviderMinorVersion struct {
+	ID           int32
+	ProviderName string
+	Version      string
+	IsLatest     bool
 
-	// Policy fields (metadata shared across patch versions)
+	// Provider fields (metadata shared across patch versions)
 	DisplayName string
 	Provider    string
 	Description *string
@@ -59,11 +59,11 @@ type PolicyMinorVersion struct {
 	UpdatedAt time.Time
 }
 
-// PolicyPatchVersion represents a patch version with patch-specific data
-type PolicyPatchVersion struct {
-	ID         int32
-	PolicyName string
-	Version    string
+// ProviderPatchVersion represents a patch version with patch-specific data
+type ProviderPatchVersion struct {
+	ID           int32
+	ProviderName string
+	Version      string
 
 	DefinitionYAML string
 
@@ -78,14 +78,14 @@ type PolicyPatchVersion struct {
 	UpdatedAt time.Time
 }
 
-// PolicyVersion represents a policy version (minor version data for non-resolution queries)
-type PolicyVersion struct {
-	ID         int32
-	PolicyName string
-	Version    string
-	IsLatest   bool
+// ProviderVersion represents a provider version (minor version data for non-resolution queries)
+type ProviderVersion struct {
+	ID           int32
+	ProviderName string
+	Version      string
+	IsLatest     bool
 
-	// Policy fields (metadata shared across patch versions)
+	// Provider fields (metadata shared across patch versions)
 	DisplayName string
 	Provider    string
 	Description *string
@@ -105,15 +105,15 @@ type PolicyVersion struct {
 	UpdatedAt time.Time
 }
 
-// PolicyDoc represents a documentation page
-type PolicyDoc struct {
-	ID                   int32
-	PolicyMinorVersionID int32
-	Page                 string
-	ContentURL           string
-	ExtractedText        *string // Plain text extracted from markdown for search
-	CreatedAt            time.Time
-	UpdatedAt            time.Time
+// ProviderDoc represents a documentation page
+type ProviderDoc struct {
+	ID                     int32
+	ProviderMinorVersionID int32
+	Page                   string
+	ContentURL             string
+	ExtractedText          *string // Plain text extracted from markdown for search
+	CreatedAt              time.Time
+	UpdatedAt              time.Time
 }
 
 // StringArray is a custom type for JSONB string arrays
@@ -170,8 +170,8 @@ func (d *DocsIndex) Scan(value interface{}) error {
 
 // Validate checks if DocsIndex has required fields and valid structure
 func (d *DocsIndex) Validate() *errs.AppError {
-	if d.Policy == "" {
-		return errs.NewValidationError("docs_index.policy is required", nil)
+	if d.Provider == "" {
+		return errs.NewValidationError("docs_index.provider is required", nil)
 	}
 	if d.Version == "" {
 		return errs.NewValidationError("docs_index.version is required", nil)
@@ -229,8 +229,8 @@ func (d DocsIndex) Value() (driver.Value, error) {
 	return json.Marshal(d)
 }
 
-// PolicyFilters holds filter criteria for listing policies
-type PolicyFilters struct {
+// ProviderFilters holds filter criteria for listing providers
+type ProviderFilters struct {
 	Search     string
 	Categories []string
 	Providers  []string
@@ -258,23 +258,23 @@ func CalculateTotalPages(totalItems, pageSize int) int {
 	return pages
 }
 
-// PolicyResolveRequest represents a policy resolution request
-type PolicyResolveRequest struct {
+// ProviderResolveRequest represents a provider resolution request
+type ProviderResolveRequest struct {
 	Name              string
 	Version           string
 	VersionResolution string
 }
 
-// PolicyResolveItem represents a policy item in resolve response
-type PolicyResolveItem struct {
+// ProviderResolveItem represents a provider item in resolve response
+type ProviderResolveItem struct {
 	Name    string
 	Version string
 }
 
-// ResolvePolicyVersion represents a resolved policy version from database
-type ResolvePolicyVersion struct {
-	PolicyName string `json:"policy_name"`
-	Version    string `json:"version"`
+// ResolveProviderVersion represents a resolved provider version from database
+type ResolveProviderVersion struct {
+	ProviderName string `json:"provider_name"`
+	Version      string `json:"version"`
 }
 
 // Bulk request types for optimization
@@ -294,8 +294,8 @@ type MinorVersionRequest struct {
 	MajorVersion int32
 }
 
-// PolicyMetadata represents the metadata.json structure
-type PolicyMetadata struct {
+// ProviderMetadata represents the metadata.json structure
+type ProviderMetadata struct {
 	DisplayName string   `json:"displayName"`
 	Provider    string   `json:"provider"`
 	Description string   `json:"description"`

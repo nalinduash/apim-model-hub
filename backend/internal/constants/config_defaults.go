@@ -29,10 +29,10 @@ const (
 	DefaultStorageRetryAttempts = 3 // Default Azure storage retry attempts
 	DefaultStorageRetryDelay    = 2 // Default retry delay in seconds
 
-	// Policy Configuration Defaults
-	DefaultPolicyHTTPTimeout         = 30  // Default HTTP timeout in seconds
-	DefaultPolicySyncTimeout         = 300 // Default sync timeout in seconds (5 minutes)
-	DefaultPolicyMaxConcurrentUpload = 10  // Default max concurrent uploads
+	// Provider Configuration Defaults
+	DefaultProviderHTTPTimeout         = 30  // Default HTTP timeout in seconds
+	DefaultProviderSyncTimeout         = 300 // Default sync timeout in seconds (5 minutes)
+	DefaultProviderMaxConcurrentUpload = 10  // Default max concurrent uploads
 
 	// Connection and Resource Limits
 	MinDatabaseConnections = 1 // Minimum allowed database connections

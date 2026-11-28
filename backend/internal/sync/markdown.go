@@ -21,7 +21,7 @@ import (
 	"gopkg.in/yaml.v3"
 
 	"github.com/wso2/modelhub/internal/constants"
-	"github.com/wso2/modelhub/internal/policy"
+	"github.com/wso2/modelhub/internal/provider"
 )
 
 var (
@@ -320,12 +320,12 @@ func sortMarkdownFiles(files []MarkdownFile) {
 }
 
 // generateNavigationFromFiles creates navigation structure from markdown files
-func generateNavigationFromFiles(files []MarkdownFile, docsPath string) []policy.DocsPage {
+func generateNavigationFromFiles(files []MarkdownFile, docsPath string) []provider.DocsPage {
 	return buildNavigation("", files, docsPath, 0, constants.MaxNavigationDepth)
 }
 
 // buildNavigation recursively builds the navigation tree with depth limit
-func buildNavigation(prefix string, files []MarkdownFile, docsPath string, depth int, maxDepth int) []policy.DocsPage {
+func buildNavigation(prefix string, files []MarkdownFile, docsPath string, depth int, maxDepth int) []provider.DocsPage {
 	// Group files by the next directory level
 	groupMap := make(map[string][]MarkdownFile)
 	var directFiles []MarkdownFile
@@ -350,13 +350,13 @@ func buildNavigation(prefix string, files []MarkdownFile, docsPath string, depth
 		}
 	}
 
-	var navigation []policy.DocsPage
+	var navigation []provider.DocsPage
 
 	// Add direct files first
 	sortMarkdownFiles(directFiles)
 	for _, file := range directFiles {
 		relPath, _ := filepath.Rel(docsPath, file.Path)
-		navigation = append(navigation, policy.DocsPage{
+		navigation = append(navigation, provider.DocsPage{
 			Type:  "file",
 			Title: file.ResolvedTitle,
 			Path:  "docs/" + relPath,
@@ -374,7 +374,7 @@ func buildNavigation(prefix string, files []MarkdownFile, docsPath string, depth
 		for _, subfolder := range subfolderNames {
 			subfolderFiles := groupMap[subfolder]
 			children := buildNavigation(filepath.Join(prefix, subfolder), subfolderFiles, docsPath, depth+1, maxDepth)
-			navigation = append(navigation, policy.DocsPage{
+			navigation = append(navigation, provider.DocsPage{
 				Type:     "folder",
 				Title:    cases.Title(language.Und, cases.NoLower).String(subfolder),
 				Children: children,

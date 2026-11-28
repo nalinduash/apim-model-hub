@@ -16,14 +16,14 @@ import (
 	"github.com/wso2/modelhub/internal/http/handlers"
 	"github.com/wso2/modelhub/internal/http/middleware"
 	"github.com/wso2/modelhub/internal/logging"
-	"github.com/wso2/modelhub/internal/policy"
+	"github.com/wso2/modelhub/internal/provider"
 	"github.com/wso2/modelhub/internal/sync"
 )
 
 // Router sets up all HTTP routes
 func SetupRouter(
 	cfg *config.Config,
-	policyService *policy.Service,
+	providerService *provider.Service,
 	syncService *sync.Service,
 	logger *logging.Logger,
 ) *gin.Engine {
@@ -43,37 +43,37 @@ func SetupRouter(
 
 	// Handlers
 	healthHandler := handlers.NewHealthHandler()
-	policyHandler := handlers.NewPolicyHandler(policyService, logger)
+	providerHandler := handlers.NewProviderHandler(providerService, logger)
 	syncHandler := handlers.NewSyncHandler(syncService, logger)
 
 	// API Version group
 	apiV1 := router.Group("/api/v1")
 
 	// Public routes under /api/v1
-	// Policy routes
-	apiV1.GET("/policies", validationMW.ValidatePagination(), policyHandler.ListPolicies)
-	apiV1.POST("/policies/resolve", policyHandler.ResolvePolicies)
+	// Provider routes
+	apiV1.GET("/providers", validationMW.ValidatePagination(), providerHandler.ListProviders)
+	apiV1.POST("/providers/resolve", providerHandler.ResolveProviders)
 
 	// Metadata routes (must come before parameterized routes)
-	apiV1.GET("/policies/categories", policyHandler.GetCategories)
-	apiV1.GET("/policies/providers", policyHandler.GetProviders)
+	apiV1.GET("/providers/categories", providerHandler.GetCategories)
+	apiV1.GET("/providers/providers", providerHandler.GetProviders)
 
-	// Parameterized policy routes
-	apiV1.GET("/policies/:name", validationMW.ValidatePolicyName(), policyHandler.GetPolicySummary)
-	apiV1.GET("/policies/:name/versions", validationMW.ValidatePolicyName(), validationMW.ValidatePagination(), policyHandler.ListPolicyVersions)
-	apiV1.GET("/policies/:name/versions/:version", validationMW.ValidatePolicyName(), validationMW.ValidateMinorVersion(), policyHandler.GetPolicyVersionDetail)
-	apiV1.GET("/policies/:name/versions/:version/definition", validationMW.ValidatePolicyName(), validationMW.ValidateMinorVersion(), policyHandler.GetPolicyDefinition)
-	apiV1.GET("/policies/:name/versions/:version/docs", validationMW.ValidatePolicyName(), validationMW.ValidateMinorVersion(), policyHandler.GetDocs)
+	// Parameterized provider routes
+	apiV1.GET("/providers/:name", validationMW.ValidateProviderName(), providerHandler.GetProviderSummary)
+	apiV1.GET("/providers/:name/versions", validationMW.ValidateProviderName(), validationMW.ValidatePagination(), providerHandler.ListProviderVersions)
+	apiV1.GET("/providers/:name/versions/:version", validationMW.ValidateProviderName(), validationMW.ValidateMinorVersion(), providerHandler.GetProviderVersionDetail)
+	apiV1.GET("/providers/:name/versions/:version/definition", validationMW.ValidateProviderName(), validationMW.ValidateMinorVersion(), providerHandler.GetProviderDefinition)
+	apiV1.GET("/providers/:name/versions/:version/docs", validationMW.ValidateProviderName(), validationMW.ValidateMinorVersion(), providerHandler.GetDocs)
 
 	// Internal routes under /api/v1/internal
 	internal := apiV1.Group("/internal")
 	internal.GET("/health", healthHandler.HealthCheck)
 
-	// Policy PUBLISH endpoint - creates/updates policy metadata (minor version only)
-	internal.POST("/policies/:name/versions/:version", validationMW.ValidatePolicyName(), validationMW.ValidateMinorVersion(), syncHandler.CreatePolicyVersion)
+	// Provider PUBLISH endpoint - creates/updates provider metadata (minor version only)
+	internal.POST("/providers/:name/versions/:version", validationMW.ValidateProviderName(), validationMW.ValidateMinorVersion(), syncHandler.CreateProviderVersion)
 
-	// Policy RELEASE endpoint - notifies policy module release with definition (patch version)
-	internal.POST("/policies/:name/versions/:version/release", validationMW.ValidatePolicyName(), validationMW.ValidatePatchVersion(), syncHandler.ReleasePolicyVersion)
+	// Provider RELEASE endpoint - notifies provider module release with definition (patch version)
+	internal.POST("/providers/:name/versions/:version/release", validationMW.ValidateProviderName(), validationMW.ValidatePatchVersion(), syncHandler.ReleaseProviderVersion)
 
 	return router
 }

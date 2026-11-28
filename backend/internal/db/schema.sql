@@ -1,11 +1,11 @@
 -- ==============================================================================
--- Policy Hub Database Schema (Two Table Architecture)
+-- Model Hub Database Schema (Two Table Architecture)
 -- ==============================================================================
 -- 
--- This schema implements a two-table design for policy version management:
--- 1. policy_minor_version: Stores metadata shared across patch versions
--- 2. policy_patch_version: Stores patch-specific data and enables resolution
--- 3. policy_docs: Stores documentation pages linked to minor versions
+-- This schema implements a two-table design for provider version management:
+-- 1. provider_minor_version: Stores metadata shared across patch versions
+-- 2. provider_patch_version: Stores patch-specific data and enables resolution
+-- 3. provider_docs: Stores documentation pages linked to minor versions
 -- 
 -- Key Features:
 -- - Semantic version validation and cross-table consistency
@@ -35,13 +35,13 @@ $$ LANGUAGE plpgsql;
 -- TABLES
 -- ==============================================================================
 
--- Policy minor version table with metadata (shared across patch versions)
-CREATE TABLE IF NOT EXISTS policy_minor_version (
+-- Provider minor version table with metadata (shared across patch versions)
+CREATE TABLE IF NOT EXISTS provider_minor_version (
     -- Primary Key
     id SERIAL PRIMARY KEY,
     
     -- Version Identity
-    policy_name VARCHAR(64) NOT NULL,
+    provider_name VARCHAR(64) NOT NULL,
     minor_version VARCHAR(50) NOT NULL CHECK (minor_version ~ '^\d+\.\d+$'),
     is_latest BOOLEAN DEFAULT FALSE,
     
@@ -68,22 +68,22 @@ CREATE TABLE IF NOT EXISTS policy_minor_version (
     updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     
     -- Constraints
-    UNIQUE(policy_name, minor_version),
-    UNIQUE(policy_name, minor_version, doc_version)
+    UNIQUE(provider_name, minor_version),
+    UNIQUE(provider_name, minor_version, doc_version)
 );
 
--- Policy patch version table with patch-specific data (independent of minor version)
-CREATE TABLE IF NOT EXISTS policy_patch_version (
+-- Provider patch version table with patch-specific data (independent of minor version)
+CREATE TABLE IF NOT EXISTS provider_patch_version (
     -- Primary Key
     id SERIAL PRIMARY KEY,
     
-    -- Policy Identity (independent - no foreign key)
-    policy_name VARCHAR(64) NOT NULL,
+    -- Provider Identity (independent - no foreign key)
+    provider_name VARCHAR(64) NOT NULL,
     
     -- Version Identity (format: major.minor.patch)
     version VARCHAR(50) NOT NULL CHECK (version ~ '^\d+\.\d+\.\d+$'),
     
-    -- Policy Definition (moved from minor version)
+    -- Provider Definition (moved from minor version)
     definition_yaml TEXT NOT NULL,
     
     -- Patch-specific Metadata
@@ -121,16 +121,16 @@ CREATE TABLE IF NOT EXISTS policy_patch_version (
     updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     
     -- Constraints
-    UNIQUE(policy_name, version)
+    UNIQUE(provider_name, version)
 );
 
--- Policy documentation table (references policy_minor_version directly)
-CREATE TABLE IF NOT EXISTS policy_docs (
+-- Provider documentation table (references provider_minor_version directly)
+CREATE TABLE IF NOT EXISTS provider_docs (
     -- Primary Key
     id SERIAL PRIMARY KEY,
     
     -- Foreign Key to Minor Version
-    policy_minor_version_id INTEGER NOT NULL REFERENCES policy_minor_version(id) ON DELETE CASCADE,
+    provider_minor_version_id INTEGER NOT NULL REFERENCES provider_minor_version(id) ON DELETE CASCADE,
     
     -- Documentation Content
     page VARCHAR(50) NOT NULL,
@@ -145,7 +145,7 @@ CREATE TABLE IF NOT EXISTS policy_docs (
     updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     
     -- Constraints
-    UNIQUE(policy_minor_version_id, page)
+    UNIQUE(provider_minor_version_id, page)
 );
 
 -- ==============================================================================
@@ -153,19 +153,19 @@ CREATE TABLE IF NOT EXISTS policy_docs (
 -- ==============================================================================
 
 -- Auto-update triggers for all tables with updated_at columns
-DROP TRIGGER IF EXISTS update_policy_minor_version_updated_at ON policy_minor_version;
-CREATE TRIGGER update_policy_minor_version_updated_at 
-    BEFORE UPDATE ON policy_minor_version 
+DROP TRIGGER IF EXISTS update_provider_minor_version_updated_at ON provider_minor_version;
+CREATE TRIGGER update_provider_minor_version_updated_at 
+    BEFORE UPDATE ON provider_minor_version 
     FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();
 
-DROP TRIGGER IF EXISTS update_policy_patch_version_updated_at ON policy_patch_version;
-CREATE TRIGGER update_policy_patch_version_updated_at 
-    BEFORE UPDATE ON policy_patch_version 
+DROP TRIGGER IF EXISTS update_provider_patch_version_updated_at ON provider_patch_version;
+CREATE TRIGGER update_provider_patch_version_updated_at 
+    BEFORE UPDATE ON provider_patch_version 
     FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();
 
-DROP TRIGGER IF EXISTS update_policy_docs_updated_at ON policy_docs;
-CREATE TRIGGER update_policy_docs_updated_at 
-    BEFORE UPDATE ON policy_docs 
+DROP TRIGGER IF EXISTS update_provider_docs_updated_at ON provider_docs;
+CREATE TRIGGER update_provider_docs_updated_at 
+    BEFORE UPDATE ON provider_docs 
     FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();
 
 -- ==============================================================================
@@ -173,51 +173,51 @@ CREATE TRIGGER update_policy_docs_updated_at
 -- ==============================================================================
 
 -- ------------------------------------------------------------------------------
--- Policy Minor Version Indexes
+-- Provider Minor Version Indexes
 -- ------------------------------------------------------------------------------
 
--- Unique constraint for latest version per policy (prevents multiple latest)
-CREATE UNIQUE INDEX IF NOT EXISTS idx_policy_minor_version_latest_unique 
-    ON policy_minor_version (policy_name) WHERE is_latest = TRUE;
+-- Unique constraint for latest version per provider (prevents multiple latest)
+CREATE UNIQUE INDEX IF NOT EXISTS idx_provider_minor_version_latest_unique 
+    ON provider_minor_version (provider_name) WHERE is_latest = TRUE;
 
--- Lookup by policy name and minor version
-CREATE INDEX IF NOT EXISTS idx_policy_minor_version_name_version 
-    ON policy_minor_version (policy_name, minor_version);
+-- Lookup by provider name and minor version
+CREATE INDEX IF NOT EXISTS idx_provider_minor_version_name_version 
+    ON provider_minor_version (provider_name, minor_version);
 
 -- Chronological ordering
-CREATE INDEX IF NOT EXISTS idx_policy_minor_version_created_at 
-    ON policy_minor_version (created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_provider_minor_version_created_at 
+    ON provider_minor_version (created_at DESC);
 
 -- Search and filtering indexes (scoped to latest versions for performance)
-CREATE INDEX IF NOT EXISTS idx_policy_minor_version_categories_gin
-    ON policy_minor_version USING gin (categories) WHERE is_latest = TRUE;
+CREATE INDEX IF NOT EXISTS idx_provider_minor_version_categories_gin
+    ON provider_minor_version USING gin (categories) WHERE is_latest = TRUE;
 
-CREATE INDEX IF NOT EXISTS idx_policy_minor_version_provider 
-    ON policy_minor_version (provider) WHERE is_latest = TRUE;
+CREATE INDEX IF NOT EXISTS idx_provider_minor_version_provider 
+    ON provider_minor_version (provider) WHERE is_latest = TRUE;
 
 -- Full-text search indexes
-CREATE INDEX IF NOT EXISTS idx_policy_minor_version_display_name_search
-    ON policy_minor_version USING gin(display_name_tsvector) WHERE is_latest = TRUE;
+CREATE INDEX IF NOT EXISTS idx_provider_minor_version_display_name_search
+    ON provider_minor_version USING gin(display_name_tsvector) WHERE is_latest = TRUE;
 
-CREATE INDEX IF NOT EXISTS idx_policy_minor_version_description_search
-    ON policy_minor_version USING gin(description_tsvector) WHERE is_latest = TRUE;
-
--- ------------------------------------------------------------------------------
--- Policy Patch Version Indexes  
--- ------------------------------------------------------------------------------
-
--- Primary resolution index (latest patch by policy name)
-CREATE INDEX IF NOT EXISTS idx_policy_patch_version_semver 
-    ON policy_patch_version (policy_name, major_version DESC, minor_version DESC, patch_version DESC);
+CREATE INDEX IF NOT EXISTS idx_provider_minor_version_description_search
+    ON provider_minor_version USING gin(description_tsvector) WHERE is_latest = TRUE;
 
 -- ------------------------------------------------------------------------------
--- Policy Documentation Indexes
+-- Provider Patch Version Indexes  
 -- ------------------------------------------------------------------------------
 
--- Page lookup within policy
-CREATE INDEX IF NOT EXISTS idx_policy_docs_page 
-    ON policy_docs (policy_minor_version_id, page);
+-- Primary resolution index (latest patch by provider name)
+CREATE INDEX IF NOT EXISTS idx_provider_patch_version_semver 
+    ON provider_patch_version (provider_name, major_version DESC, minor_version DESC, patch_version DESC);
+
+-- ------------------------------------------------------------------------------
+-- Provider Documentation Indexes
+-- ------------------------------------------------------------------------------
+
+-- Page lookup within provider
+CREATE INDEX IF NOT EXISTS idx_provider_docs_page 
+    ON provider_docs (provider_minor_version_id, page);
 
 -- Full-text search on documentation content
-CREATE INDEX IF NOT EXISTS idx_policy_docs_search 
-    ON policy_docs USING gin(content_tsvector);
+CREATE INDEX IF NOT EXISTS idx_provider_docs_search 
+    ON provider_docs USING gin(content_tsvector);

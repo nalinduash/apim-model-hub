@@ -62,11 +62,11 @@ type DocsSingleResponseDTO struct {
 
 // DocsIndexResponseDTO represents the documentation index with storage information
 type DocsIndexResponseDTO struct {
-	Policy      string        `json:"policy"`
+	Provider    string        `json:"provider"`
 	Version     string        `json:"version"`
 	Entry       string        `json:"entry"`
 	Navigation  []DocsPageDTO `json:"navigation"`
-	StoragePath string        `json:"storagePath,omitempty"` // Storage URL for the policy docs
+	StoragePath string        `json:"storagePath,omitempty"` // Storage URL for the provider docs
 }
 
 // DocsPageDTO represents a single documentation page or folder in the index
@@ -77,8 +77,8 @@ type DocsPageDTO struct {
 	Children []DocsPageDTO `json:"children,omitempty"` // For folders
 }
 
-// PolicyMetadataDTO represents policy metadata
-type PolicyMetadataDTO struct {
+// ProviderMetadataDTO represents provider metadata
+type ProviderMetadataDTO struct {
 	DisplayName string   `json:"displayName" binding:"required"`
 	Provider    string   `json:"provider" binding:"required"`
 	Description string   `json:"description"`
@@ -87,9 +87,9 @@ type PolicyMetadataDTO struct {
 
 // SyncResponseDTO represents the sync response payload
 type SyncResponseDTO struct {
-	PolicyName string `json:"policyName"`
-	Version    string `json:"version"`
-	Status     string `json:"status"`
+	ProviderName string `json:"providerName"`
+	Version      string `json:"version"`
+	Status       string `json:"status"`
 }
 
 // HealthResponseDTO represents health check response
@@ -98,11 +98,11 @@ type HealthResponseDTO struct {
 	Timestamp time.Time `json:"timestamp"`
 }
 
-// ResolvePolicyRequestDTO represents a resolve policy retrieval request
-type ResolvePolicyRequestDTO []ResolvePolicyItemDTO
+// ResolveProviderRequestDTO represents a resolve provider retrieval request
+type ResolveProviderRequestDTO []ResolveProviderItemDTO
 
-// ResolvePolicyItemDTO represents a single policy request in the batch
-type ResolvePolicyItemDTO struct {
+// ResolveProviderItemDTO represents a single provider request in the batch
+type ResolveProviderItemDTO struct {
 	Name              string `json:"name" binding:"required"`
 	Version           string `json:"version" binding:"required"`
 	VersionResolution string `json:"versionResolution,omitempty"`
@@ -114,15 +114,15 @@ type ChecksumDTO struct {
 	Value     string `json:"value"`
 }
 
-// ResolvePolicyVersionResponse represents a resolved policy version for API responses
-type ResolvePolicyVersionResponse struct {
-	PolicyName string `json:"policy_name"`
-	Version    string `json:"version"`
+// ResolveProviderVersionResponse represents a resolved provider version for API responses
+type ResolveProviderVersionResponse struct {
+	ProviderName string `json:"provider_name"`
+	Version      string `json:"version"`
 }
 
-// PolicyDTO represents the standardized policy object
+// ProviderDTO represents the standardized provider object
 // Used across all GET endpoints for consistent response structure
-type PolicyDTO struct {
+type ProviderDTO struct {
 	Name        string   `json:"name"`
 	Version     string   `json:"version"`
 	DisplayName string   `json:"displayName"`

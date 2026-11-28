@@ -6,7 +6,7 @@
  * herein in any form is strictly forbidden, unless permitted by WSO2 expressly.
  * You may not alter or remove any copyright or other notice from copies of this content.
  */
-package policy
+package provider
 
 import (
 	"fmt"
@@ -19,7 +19,7 @@ import (
 )
 
 var (
-	policyNameRegex   = regexp.MustCompile(PolicyNameRegex)
+	providerNameRegex = regexp.MustCompile(ProviderNameRegex)
 	minorVersionRegex = regexp.MustCompile(MinorVersionRegex)
 	patchVersionRegex = regexp.MustCompile(PatchVersionRegex)
 )
@@ -73,18 +73,18 @@ func validateVersionNumber(part string) *errs.AppError {
 	return nil
 }
 
-// ValidatePolicyName validates a policy name
-func ValidatePolicyName(name string) *errs.AppError {
+// ValidateProviderName validates a provider name
+func ValidateProviderName(name string) *errs.AppError {
 	name = strings.TrimSpace(name)
 
-	if err := validateNonEmptyMaxLen(name, "policy name", constants.MaxPolicyNameLength); err != nil {
+	if err := validateNonEmptyMaxLen(name, "provider name", constants.MaxProviderNameLength); err != nil {
 		return err
 	}
 
-	if !policyNameRegex.MatchString(name) {
+	if !providerNameRegex.MatchString(name) {
 		return errs.NewValidationError(
-			"policy name must contain only alphanumeric characters, hyphens, and underscores",
-			map[string]any{"pattern": PolicyNameRegex},
+			"provider name must contain only alphanumeric characters, hyphens, and underscores",
+			map[string]any{"pattern": ProviderNameRegex},
 		)
 	}
 

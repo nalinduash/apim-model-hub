@@ -14,7 +14,7 @@ RUN go mod download
 COPY . .
 
 # Build the application
-RUN CGO_ENABLED=0 GOOS=linux go build -a -installsuffix cgo -o policyhub .
+RUN CGO_ENABLED=0 GOOS=linux go build -a -installsuffix cgo -o modelhub .
 
 # Runtime stage
 FROM alpine:latest
@@ -22,17 +22,17 @@ FROM alpine:latest
 RUN apk --no-cache add ca-certificates
 
 # Create non-root user and group
-RUN addgroup -g 10001 policyhub && \
-    adduser -u 10001 -G policyhub -h /app -D policyhub
+RUN addgroup -g 10001 modelhub && \
+    adduser -u 10001 -G modelhub -h /app -D modelhub
 
 WORKDIR /app
 
 # Copy binary from builder
-COPY --from=builder /app/policyhub .
+COPY --from=builder /app/modelhub .
 
 # Create storage directory and set ownership
 RUN mkdir -p /app/storage && \
-    chown -R policyhub:policyhub /app
+    chown -R modelhub:modelhub /app
 
 # Expose port
 EXPOSE 8080
@@ -41,4 +41,4 @@ EXPOSE 8080
 USER 10001
 
 # Run the application
-CMD ["./policyhub"]
+CMD ["./modelhub"]

@@ -7,11 +7,11 @@
  * You may not alter or remove any copyright or other notice from copies of this content.
  */
 
-package policy
+package provider
 
 // Regular expressions for validation
 const (
-	PolicyNameRegex   = `^[a-z0-9]+(-[a-z0-9]+)*$`
+	ProviderNameRegex = `^[a-z0-9]+(-[a-z0-9]+)*$`
 	MinorVersionRegex = `^\d+\.\d+$`
 	PatchVersionRegex = `^\d+\.\d+\.\d+$`
 )

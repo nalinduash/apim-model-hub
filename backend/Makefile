@@ -11,7 +11,7 @@ help: ## Show this help message
 	@awk 'BEGIN {FS = ":.*?## "} /^[a-zA-Z_-]+:.*?## / {printf "  %-20s %s\n", $$1, $$2}' $(MAKEFILE_LIST)
 
 build: ## Build the application
-	go build -o bin/policyhub main.go
+	go build -o bin/modelhub main.go
 
 run: ## Run the application
 	@trap 'exit 0' INT; go run main.go
@@ -27,13 +27,13 @@ sqlc-generate: ## Generate sqlc code
 	sqlc generate
 
 docker-up: ## Start docker containers with database setup
-	@echo "Starting Policy Hub with database setup..."
+	@echo "Starting Model Hub with database setup..."
 	docker-compose up -d postgres
 	@echo "Waiting for PostgreSQL to be ready..."
-	@until docker-compose exec postgres pg_isready -U policyhub > /dev/null 2>&1; do sleep 2; done
+	@until docker-compose exec postgres pg_isready -U modelhub > /dev/null 2>&1; do sleep 2; done
 	@echo "Setting up database schema..."
-	@docker-compose exec postgres psql -U policyhub -d policyhub -f /tmp/schema.sql
-	@echo "Policy Hub database ready!"
+	@docker-compose exec postgres psql -U modelhub -d modelhub -f /tmp/schema.sql
+	@echo "Model Hub database ready!"
 	@echo "Run 'make run' to start the server"
 
 docker-down: ## Stop docker containers

@@ -19,13 +19,13 @@ import (
 	"github.com/wso2/modelhub/internal/validation"
 )
 
-// ValidatePolicyCreationRequest validates the request for policy creation
+// ValidateProviderCreationRequest validates the request for provider creation
 // Checks Content-Type for multipart/form-data and required form fields
-func ValidatePolicyCreationRequest(c *gin.Context) *errs.AppError {
+func ValidateProviderCreationRequest(c *gin.Context) *errs.AppError {
 	contentType := c.GetHeader("Content-Type")
 	if !strings.Contains(contentType, "multipart/form-data") {
 		return errs.NewValidationError(
-			"Content-Type must be multipart/form-data for policy creation",
+			"Content-Type must be multipart/form-data for provider creation",
 			map[string]any{"contentType": contentType},
 		)
 	}
@@ -49,13 +49,13 @@ func ValidatePolicyCreationRequest(c *gin.Context) *errs.AppError {
 	return nil
 }
 
-// ValidatePolicyReleaseRequest validates the request for policy release
+// ValidateProviderReleaseRequest validates the request for provider release
 // Checks Content-Type for multipart/form-data and required definition file
-func ValidatePolicyReleaseRequest(c *gin.Context) *errs.AppError {
+func ValidateProviderReleaseRequest(c *gin.Context) *errs.AppError {
 	contentType := c.GetHeader("Content-Type")
 	if !strings.Contains(contentType, "multipart/form-data") {
 		return errs.NewValidationError(
-			"Content-Type must be multipart/form-data for policy release",
+			"Content-Type must be multipart/form-data for provider release",
 			map[string]any{"contentType": contentType},
 		)
 	}

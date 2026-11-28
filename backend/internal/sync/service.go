@@ -28,7 +28,7 @@ import (
 	"github.com/wso2/modelhub/internal/constants"
 	"github.com/wso2/modelhub/internal/errs"
 	"github.com/wso2/modelhub/internal/logging"
-	"github.com/wso2/modelhub/internal/policy"
+	"github.com/wso2/modelhub/internal/provider"
 	"github.com/wso2/modelhub/internal/validation"
 )
 
@@ -39,28 +39,28 @@ const (
 	UpdateTypeFullUpdate   = "FULL_UPDATE"
 )
 
-// Service handles synchronization operations for policies and documentation
+// Service handles synchronization operations for providers and documentation
 type Service struct {
-	logger        *logging.Logger
-	storage       *AzureStorage
-	policyService *policy.Service
+	logger          *logging.Logger
+	storage         *AzureStorage
+	providerService *provider.Service
 }
 
 // NewService creates a new instance of the sync service
-func NewService(logger *logging.Logger, storage *AzureStorage, policyService *policy.Service) *Service {
+func NewService(logger *logging.Logger, storage *AzureStorage, providerService *provider.Service) *Service {
 	return &Service{
-		logger:        logger,
-		storage:       storage,
-		policyService: policyService,
+		logger:          logger,
+		storage:         storage,
+		providerService: providerService,
 	}
 }
 
 
-// CreatePolicy publishes a policy minor version with documentation
-// Implements the authoritative flow from the Policy Hub specification
-func (s *Service) CreatePolicy(ctx context.Context, req *PolicyCreationRequest) (*SyncResult, error) {
-	s.logger.Info("Publishing policy minor version",
-		zap.String("policy_name", req.PolicyName),
+// CreateProvider publishes a provider minor version with documentation
+// Implements the authoritative flow from the Model Hub specification
+func (s *Service) CreateProvider(ctx context.Context, req *ProviderCreationRequest) (*SyncResult, error) {
+	s.logger.Info("Publishing provider minor version",
+		zap.String("provider_name", req.ProviderName),
 		zap.String("version", req.Version),
 		zap.String("request_id", req.RequestID),
 		zap.String("provider", req.Metadata.Provider),
@@ -69,7 +69,7 @@ func (s *Service) CreatePolicy(ctx context.Context, req *PolicyCreationRequest) 
 	// Validate request (excluding categories, validated below)
 	if err := req.Validate(); err != nil {
 		s.logger.Error("Request validation failed",
-			zap.String("policy_name", req.PolicyName),
+			zap.String("provider_name", req.ProviderName),
 			zap.String("version", req.Version),
 			zap.String("request_id", req.RequestID),
 			zap.Error(err))
@@ -80,7 +80,7 @@ func (s *Service) CreatePolicy(ctx context.Context, req *PolicyCreationRequest) 
 	docsChecksum, metadataChecksum, err := s.computeChecksums(req)
 	if err != nil {
 		s.logger.Error("Checksum computation failed",
-			zap.String("policy_name", req.PolicyName),
+			zap.String("provider_name", req.ProviderName),
 			zap.String("version", req.Version),
 			zap.String("request_id", req.RequestID),
 			zap.Error(err))
@@ -88,24 +88,24 @@ func (s *Service) CreatePolicy(ctx context.Context, req *PolicyCreationRequest) 
 	}
 
 	s.logger.Info("Checksums computed",
-		zap.String("policy_name", req.PolicyName),
+		zap.String("provider_name", req.ProviderName),
 		zap.String("version", req.Version),
 		zap.String("request_id", req.RequestID),
 		zap.String("docs_checksum", docsChecksum),
 		zap.String("metadata_checksum", metadataChecksum))
 
-	existingVersion, svcErr := s.policyService.GetPolicyVersion(ctx, req.PolicyName, req.Version)
+	existingVersion, svcErr := s.providerService.GetProviderVersion(ctx, req.ProviderName, req.Version)
 	if svcErr != nil {
 		// Check if it's a not found error
 		if appErr, ok := svcErr.(*errs.AppError); ok && appErr.HTTPStatus == constants.HTTPStatusNotFound {
 			existingVersion = nil
 			s.logger.Info("No existing version found",
-				zap.String("policy_name", req.PolicyName),
+				zap.String("provider_name", req.ProviderName),
 				zap.String("version", req.Version),
 				zap.String("request_id", req.RequestID))
 		} else {
 			s.logger.Error("Failed to check existing version",
-				zap.String("policy_name", req.PolicyName),
+				zap.String("provider_name", req.ProviderName),
 				zap.String("version", req.Version),
 				zap.String("request_id", req.RequestID),
 				zap.Error(svcErr))
@@ -113,7 +113,7 @@ func (s *Service) CreatePolicy(ctx context.Context, req *PolicyCreationRequest) 
 		}
 	} else {
 		s.logger.Info("Existing version found",
-			zap.String("policy_name", req.PolicyName),
+			zap.String("provider_name", req.ProviderName),
 			zap.String("version", req.Version),
 			zap.String("request_id", req.RequestID),
 			zap.Int32("existing_doc_version", existingVersion.DocVersion))
@@ -122,7 +122,7 @@ func (s *Service) CreatePolicy(ctx context.Context, req *PolicyCreationRequest) 
 	// Step 2: Determine update type and handle fast exit cases
 	updateType := s.determineUpdateType(existingVersion, docsChecksum, metadataChecksum)
 	s.logger.Info("Update type determined",
-		zap.String("policy_name", req.PolicyName),
+		zap.String("provider_name", req.ProviderName),
 		zap.String("version", req.Version),
 		zap.String("request_id", req.RequestID),
 		zap.String("update_type", updateType))
@@ -136,7 +136,7 @@ func (s *Service) CreatePolicy(ctx context.Context, req *PolicyCreationRequest) 
 		return s.createFullUpdate(ctx, req, docsChecksum, metadataChecksum)
 	default:
 		s.logger.Error("Unknown update type",
-			zap.String("policy_name", req.PolicyName),
+			zap.String("provider_name", req.ProviderName),
 			zap.String("version", req.Version),
 			zap.String("request_id", req.RequestID),
 			zap.String("update_type", updateType))
@@ -145,16 +145,16 @@ func (s *Service) CreatePolicy(ctx context.Context, req *PolicyCreationRequest) 
 }
 
 // updateNoChange handles the no change case
-func (s *Service) updateNoChange(req *PolicyCreationRequest, existingVersion *policy.PolicyVersion) (*SyncResult, error) {
+func (s *Service) updateNoChange(req *ProviderCreationRequest, existingVersion *provider.ProviderVersion) (*SyncResult, error) {
 	s.logger.Info("No changes detected, scheduling cleanup",
-		zap.String("policy_name", req.PolicyName),
+		zap.String("provider_name", req.ProviderName),
 		zap.String("version", req.Version),
 		zap.String("request_id", req.RequestID))
 
 	// Schedule cleanup even on NO_CHANGE to clean up orphaned versions
 	if cleanupQueue := GetCleanupQueue(); cleanupQueue != nil && existingVersion != nil {
 		cleanupQueue.Schedule(CleanupTask{
-			PolicyName:          req.PolicyName,
+			ProviderName:        req.ProviderName,
 			Version:             req.Version,
 			CommittedDocVersion: existingVersion.DocVersion,
 			GracePeriod:         constants.CleanupGracePeriod,
@@ -162,14 +162,14 @@ func (s *Service) updateNoChange(req *PolicyCreationRequest, existingVersion *po
 	}
 
 	return &SyncResult{
-		PolicyName: req.PolicyName,
-		Version:    req.Version,
-		Status:     "no_change",
+		ProviderName: req.ProviderName,
+		Version:      req.Version,
+		Status:       "no_change",
 	}, nil
 }
 
 // computeChecksums computes SHA256 checksums for docs.zip and metadata.json
-func (s *Service) computeChecksums(req *PolicyCreationRequest) (string, string, *errs.AppError) {
+func (s *Service) computeChecksums(req *ProviderCreationRequest) (string, string, *errs.AppError) {
 	// Compute docs checksum
 	docsHash := sha256.Sum256([]byte(req.DocsZip.Content))
 	docsChecksum := hex.EncodeToString(docsHash[:])
@@ -186,7 +186,7 @@ func (s *Service) computeChecksums(req *PolicyCreationRequest) (string, string, 
 }
 
 // determineUpdateType determines the type of update based on checksums
-func (s *Service) determineUpdateType(existingVersion *policy.PolicyVersion, docsChecksum, metadataChecksum string) string {
+func (s *Service) determineUpdateType(existingVersion *provider.ProviderVersion, docsChecksum, metadataChecksum string) string {
 	if existingVersion == nil {
 		return UpdateTypeFullUpdate
 	}
@@ -214,27 +214,27 @@ func (s *Service) determineUpdateType(existingVersion *policy.PolicyVersion, doc
 }
 
 // updateMetadataOnly updates only metadata in the database
-func (s *Service) updateMetadataOnly(ctx context.Context, req *PolicyCreationRequest, existingVersion *policy.PolicyVersion, metadataChecksum string) (*SyncResult, error) {
+func (s *Service) updateMetadataOnly(ctx context.Context, req *ProviderCreationRequest, existingVersion *provider.ProviderVersion, metadataChecksum string) (*SyncResult, error) {
 	s.logger.Info("Updating metadata only",
-		zap.String("policy_name", req.PolicyName),
+		zap.String("provider_name", req.ProviderName),
 		zap.String("version", req.Version),
 		zap.String("request_id", req.RequestID))
 
 	// Validate categories against allowed list
-	allowedCategories, _ := s.policyService.GetDistinctCategories(ctx)
-	if err := policy.ValidateCategories(req.Metadata.Categories, allowedCategories); err != nil {
+	allowedCategories, _ := s.providerService.GetDistinctCategories(ctx)
+	if err := provider.ValidateCategories(req.Metadata.Categories, allowedCategories); err != nil {
 		s.logger.Error("Category validation failed",
-			zap.String("policy_name", req.PolicyName),
+			zap.String("provider_name", req.ProviderName),
 			zap.String("version", req.Version),
 			zap.String("request_id", req.RequestID),
 			zap.Error(err))
 		return nil, err
 	}
 
-	// Update the policy version with new metadata, explicitly preserving docs fields
-	updateData := &policy.PolicyMinorVersion{
+	// Update the provider version with new metadata, explicitly preserving docs fields
+	updateData := &provider.ProviderMinorVersion{
 		ID:               existingVersion.ID,
-		PolicyName:       req.PolicyName,
+		ProviderName:     req.ProviderName,
 		Version:          req.Version,
 		DisplayName:      req.Metadata.DisplayName,
 		Provider:         req.Metadata.Provider,
@@ -248,9 +248,9 @@ func (s *Service) updateMetadataOnly(ctx context.Context, req *PolicyCreationReq
 		DocsChecksum: existingVersion.DocsChecksum, // Preserve existing DocsChecksum
 	}
 
-	if _, err := s.policyService.UpsertPolicyMinorVersion(ctx, updateData); err != nil {
+	if _, err := s.providerService.UpsertProviderMinorVersion(ctx, updateData); err != nil {
 		s.logger.Error("Metadata update failed",
-			zap.String("policy_name", req.PolicyName),
+			zap.String("provider_name", req.ProviderName),
 			zap.String("version", req.Version),
 			zap.String("request_id", req.RequestID),
 			zap.Error(err))
@@ -258,29 +258,29 @@ func (s *Service) updateMetadataOnly(ctx context.Context, req *PolicyCreationReq
 	}
 
 	s.logger.Info("Metadata updated successfully",
-		zap.String("policy_name", req.PolicyName),
+		zap.String("provider_name", req.ProviderName),
 		zap.String("version", req.Version),
 		zap.String("request_id", req.RequestID))
 
 	return &SyncResult{
-		PolicyName: req.PolicyName,
-		Version:    req.Version,
-		Status:     "metadata_updated",
+		ProviderName: req.ProviderName,
+		Version:      req.Version,
+		Status:       "metadata_updated",
 	}, nil
 }
 
-// createFullUpdate handles the full update case (new policy version with metadata and docs)
-func (s *Service) createFullUpdate(ctx context.Context, req *PolicyCreationRequest, docsChecksum, metadataChecksum string) (*SyncResult, error) {
+// createFullUpdate handles the full update case (new provider version with metadata and docs)
+func (s *Service) createFullUpdate(ctx context.Context, req *ProviderCreationRequest, docsChecksum, metadataChecksum string) (*SyncResult, error) {
 	s.logger.Info("Starting full update process",
-		zap.String("policy_name", req.PolicyName),
+		zap.String("provider_name", req.ProviderName),
 		zap.String("version", req.Version),
 		zap.String("request_id", req.RequestID))
 
 	// Step 3: Validate categories against allowed list
-	allowedCategories, _ := s.policyService.GetDistinctCategories(ctx)
-	if err := policy.ValidateCategories(req.Metadata.Categories, allowedCategories); err != nil {
+	allowedCategories, _ := s.providerService.GetDistinctCategories(ctx)
+	if err := provider.ValidateCategories(req.Metadata.Categories, allowedCategories); err != nil {
 		s.logger.Error("Category validation failed",
-			zap.String("policy_name", req.PolicyName),
+			zap.String("provider_name", req.ProviderName),
 			zap.String("version", req.Version),
 			zap.String("request_id", req.RequestID),
 			zap.Error(err))
@@ -288,20 +288,20 @@ func (s *Service) createFullUpdate(ctx context.Context, req *PolicyCreationReque
 	}
 
 	s.logger.Info("Categories validated successfully",
-		zap.String("policy_name", req.PolicyName),
+		zap.String("provider_name", req.ProviderName),
 		zap.String("version", req.Version),
 		zap.String("request_id", req.RequestID))
 
 	// Step 4: Extract docs.zip to isolated workspace
 	s.logger.Info("Extracting docs.zip to workspace",
-		zap.String("policy_name", req.PolicyName),
+		zap.String("provider_name", req.ProviderName),
 		zap.String("version", req.Version),
 		zap.String("request_id", req.RequestID))
 
 	workspacePath, err := s.extractDocsZip(req)
 	if err != nil {
 		s.logger.Error("Docs extraction failed",
-			zap.String("policy_name", req.PolicyName),
+			zap.String("provider_name", req.ProviderName),
 			zap.String("version", req.Version),
 			zap.String("request_id", req.RequestID),
 			zap.Error(err))
@@ -310,7 +310,7 @@ func (s *Service) createFullUpdate(ctx context.Context, req *PolicyCreationReque
 	defer s.cleanupWorkspace(workspacePath) // Best effort cleanup
 
 	s.logger.Info("Docs extracted successfully",
-		zap.String("policy_name", req.PolicyName),
+		zap.String("provider_name", req.ProviderName),
 		zap.String("version", req.Version),
 		zap.String("request_id", req.RequestID),
 		zap.String("workspace_path", workspacePath))
@@ -318,7 +318,7 @@ func (s *Service) createFullUpdate(ctx context.Context, req *PolicyCreationReque
 	// Step 5: Validate logo/banner files exist
 	if err := s.validateAssetFiles(workspacePath, &req.Metadata); err != nil {
 		s.logger.Error("Asset file validation failed",
-			zap.String("policy_name", req.PolicyName),
+			zap.String("provider_name", req.ProviderName),
 			zap.String("version", req.Version),
 			zap.String("request_id", req.RequestID),
 			zap.Error(err))
@@ -326,20 +326,20 @@ func (s *Service) createFullUpdate(ctx context.Context, req *PolicyCreationReque
 	}
 
 	s.logger.Info("Asset files validated successfully",
-		zap.String("policy_name", req.PolicyName),
+		zap.String("provider_name", req.ProviderName),
 		zap.String("version", req.Version),
 		zap.String("request_id", req.RequestID))
 
 	// Step 6: Generate index.json
 	s.logger.Info("Generating docs index",
-		zap.String("policy_name", req.PolicyName),
+		zap.String("provider_name", req.ProviderName),
 		zap.String("version", req.Version),
 		zap.String("request_id", req.RequestID))
 
-	docsIndex, err := s.generateDocsIndex(workspacePath, req.PolicyName, req.Version)
+	docsIndex, err := s.generateDocsIndex(workspacePath, req.ProviderName, req.Version)
 	if err != nil {
 		s.logger.Error("Index generation failed",
-			zap.String("policy_name", req.PolicyName),
+			zap.String("provider_name", req.ProviderName),
 			zap.String("version", req.Version),
 			zap.String("request_id", req.RequestID),
 			zap.Error(err))
@@ -347,22 +347,22 @@ func (s *Service) createFullUpdate(ctx context.Context, req *PolicyCreationReque
 	}
 
 	s.logger.Info("Docs index generated successfully",
-		zap.String("policy_name", req.PolicyName),
+		zap.String("provider_name", req.ProviderName),
 		zap.String("version", req.Version),
 		zap.String("request_id", req.RequestID),
 		zap.Int("docs_count", len(docsIndex.Navigation)))
 
 	// Step 7: Upload to temp Azure Blob storage (outside transaction to avoid resource exhaustion)
-	tempBlobPrefix := s.storage.urlService.GenerateTempBlobPrefix(req.RequestID, req.PolicyName, req.Version)
+	tempBlobPrefix := s.storage.urlService.GenerateTempBlobPrefix(req.RequestID, req.ProviderName, req.Version)
 	s.logger.Info("Uploading to temp blob storage",
-		zap.String("policy_name", req.PolicyName),
+		zap.String("provider_name", req.ProviderName),
 		zap.String("version", req.Version),
 		zap.String("request_id", req.RequestID),
 		zap.String("temp_blob_prefix", tempBlobPrefix))
 
 	if err := s.uploadToTempBlob(ctx, workspacePath, docsIndex, req, tempBlobPrefix); err != nil {
 		s.logger.Error("Temp blob upload failed",
-			zap.String("policy_name", req.PolicyName),
+			zap.String("provider_name", req.ProviderName),
 			zap.String("version", req.Version),
 			zap.String("request_id", req.RequestID),
 			zap.Error(err))
@@ -370,20 +370,20 @@ func (s *Service) createFullUpdate(ctx context.Context, req *PolicyCreationReque
 	}
 
 	s.logger.Info("Temp blob upload completed successfully",
-		zap.String("policy_name", req.PolicyName),
+		zap.String("provider_name", req.ProviderName),
 		zap.String("version", req.Version),
 		zap.String("request_id", req.RequestID))
 
 	// Step 8: Extract docs content for search indexing
 	s.logger.Info("Extracting docs content for search indexing",
-		zap.String("policy_name", req.PolicyName),
+		zap.String("provider_name", req.ProviderName),
 		zap.String("version", req.Version),
 		zap.String("request_id", req.RequestID))
 
-	policyDocs, err := s.extractAndProcessDocs(workspacePath)
+	providerDocs, err := s.extractAndProcessDocs(workspacePath)
 	if err != nil {
 		s.logger.Error("Docs processing failed",
-			zap.String("policy_name", req.PolicyName),
+			zap.String("provider_name", req.ProviderName),
 			zap.String("version", req.Version),
 			zap.String("request_id", req.RequestID),
 			zap.Error(err))
@@ -391,25 +391,25 @@ func (s *Service) createFullUpdate(ctx context.Context, req *PolicyCreationReque
 	}
 
 	s.logger.Info("Docs content extracted successfully",
-		zap.String("policy_name", req.PolicyName),
+		zap.String("provider_name", req.ProviderName),
 		zap.String("version", req.Version),
 		zap.String("request_id", req.RequestID),
-		zap.Int("policy_docs_count", len(policyDocs)))
+		zap.Int("provider_docs_count", len(providerDocs)))
 
 	// Step 9: Atomic DB transaction + Blob promotion
 	// DocVersion is calculated inside transaction with locks for safety
 	s.logger.Info("Starting atomic DB transaction and blob promotion",
-		zap.String("policy_name", req.PolicyName),
+		zap.String("provider_name", req.ProviderName),
 		zap.String("version", req.Version),
 		zap.String("request_id", req.RequestID))
 
-	result, err := s.publishWithTransaction(ctx, req, docsChecksum, metadataChecksum, docsIndex, policyDocs, tempBlobPrefix)
+	result, err := s.publishWithTransaction(ctx, req, docsChecksum, metadataChecksum, docsIndex, providerDocs, tempBlobPrefix)
 	if err != nil {
 		// Cleanup temp directory on failure (best effort) - cleanup entire request temp directory
 		tempRequestDir := s.storage.urlService.GenerateRequestTempDir(req.RequestID)
 		s.storage.CleanupTempDirectory(ctx, tempRequestDir)
 		s.logger.Error("DB transaction and blob promotion failed",
-			zap.String("policy_name", req.PolicyName),
+			zap.String("provider_name", req.ProviderName),
 			zap.String("version", req.Version),
 			zap.String("request_id", req.RequestID),
 			zap.Error(err))
@@ -422,8 +422,8 @@ func (s *Service) createFullUpdate(ctx context.Context, req *PolicyCreationReque
 	s.storage.CleanupTempDirectory(ctx, tempRequestDir)
 	s.cleanupWorkspace(workspacePath)
 
-	s.logger.Info("Policy minor version published successfully",
-		zap.String("policy_name", req.PolicyName),
+	s.logger.Info("Provider minor version published successfully",
+		zap.String("provider_name", req.ProviderName),
 		zap.String("version", req.Version),
 		zap.String("request_id", req.RequestID),
 		zap.String("status", result.Status))
@@ -432,8 +432,8 @@ func (s *Service) createFullUpdate(ctx context.Context, req *PolicyCreationReque
 }
 
 // extractDocsZip extracts the docs.zip to an isolated workspace with security checks
-func (s *Service) extractDocsZip(req *PolicyCreationRequest) (string, *errs.AppError) {
-	workspacePath := s.storage.urlService.GenerateWorkspacePath(req.PolicyName, req.Version, req.RequestID)
+func (s *Service) extractDocsZip(req *ProviderCreationRequest) (string, *errs.AppError) {
+	workspacePath := s.storage.urlService.GenerateWorkspacePath(req.ProviderName, req.Version, req.RequestID)
 
 	// Create workspace directory
 	if err := os.MkdirAll(workspacePath, 0755); err != nil {
@@ -533,7 +533,7 @@ func (s *Service) extractZipFile(file *zip.File, workspacePath string) *errs.App
 }
 
 // validateAssetFiles validates that logo/banner paths from metadata point to existing files
-func (s *Service) validateAssetFiles(workspacePath string, metadata *PolicyMetadataRequest) *errs.AppError {
+func (s *Service) validateAssetFiles(workspacePath string, metadata *ProviderMetadataRequest) *errs.AppError {
 	// Validate logoPath if provided
 	if metadata.LogoPath != "" {
 		logoFullPath := filepath.Join(workspacePath, metadata.LogoPath)
@@ -607,7 +607,7 @@ func (s *Service) isValidImageFile(filePath string) bool {
 }
 
 // generateDocsIndex generates the navigation index from docs structure
-func (s *Service) generateDocsIndex(workspacePath, policyName, version string) (*policy.DocsIndex, *errs.AppError) {
+func (s *Service) generateDocsIndex(workspacePath, providerName, version string) (*provider.DocsIndex, *errs.AppError) {
 	docsPath := filepath.Join(workspacePath, "docs")
 	var markdownFiles []MarkdownFile
 	var entryPath string
@@ -668,18 +668,18 @@ func (s *Service) generateDocsIndex(workspacePath, policyName, version string) (
 		entryPath = navigation[0].Path
 	}
 
-	return &policy.DocsIndex{
-		Policy:     policyName,
+	return &provider.DocsIndex{
+		Provider:   providerName,
 		Version:    version,
 		Entry:      entryPath,
 		Navigation: navigation,
 	}, nil
 }
 
-// extractAndProcessDocs extracts markdown content for policy_docs table
-func (s *Service) extractAndProcessDocs(workspacePath string) ([]policy.PolicyDoc, *errs.AppError) {
+// extractAndProcessDocs extracts markdown content for provider_docs table
+func (s *Service) extractAndProcessDocs(workspacePath string) ([]provider.ProviderDoc, *errs.AppError) {
 	docsPath := filepath.Join(workspacePath, "docs")
-	var policyDocs []policy.PolicyDoc
+	var providerDocs []provider.ProviderDoc
 
 	err := filepath.Walk(docsPath, func(path string, info os.FileInfo, err error) error {
 		if err != nil {
@@ -719,7 +719,7 @@ func (s *Service) extractAndProcessDocs(workspacePath string) ([]policy.PolicyDo
 		}
 		contentURL := fmt.Sprintf("docs/%s", relPath)
 
-		policyDocs = append(policyDocs, policy.PolicyDoc{
+		providerDocs = append(providerDocs, provider.ProviderDoc{
 			Page:          resolvedTitle,
 			ContentURL:    contentURL,
 			ExtractedText: &extractedText,
@@ -732,13 +732,13 @@ func (s *Service) extractAndProcessDocs(workspacePath string) ([]policy.PolicyDo
 		return nil, errs.NewInternalError("failed to process docs files", map[string]any{"error": err.Error()})
 	}
 
-	return policyDocs, nil
+	return providerDocs, nil
 }
 
 // uploadToTempBlob uploads extracted files, index, and assets to temp blob storage
 // This happens OUTSIDE the database transaction to avoid resource exhaustion
 // Uses optimized ADLS Gen2 directory upload for better performance
-func (s *Service) uploadToTempBlob(ctx context.Context, workspacePath string, docsIndex *policy.DocsIndex, req *PolicyCreationRequest, tempPrefix string) *errs.AppError {
+func (s *Service) uploadToTempBlob(ctx context.Context, workspacePath string, docsIndex *provider.DocsIndex, req *ProviderCreationRequest, tempPrefix string) *errs.AppError {
 	s.logger.Info("Uploading files to temporary storage using directory upload",
 		zap.String("temp_prefix", tempPrefix),
 		zap.String("request_id", req.RequestID),
@@ -776,27 +776,27 @@ func (s *Service) uploadToTempBlob(ctx context.Context, workspacePath string, do
 
 // publishWithTransaction performs the database update and blob promotion in a single atomic operation
 // The blob promotion happens within the transaction to ensure consistency
-func (s *Service) publishWithTransaction(ctx context.Context, req *PolicyCreationRequest, docsChecksum, metadataChecksum string, docsIndex *policy.DocsIndex, policyDocs []policy.PolicyDoc, tempBlobPrefix string) (*SyncResult, *errs.AppError) {
+func (s *Service) publishWithTransaction(ctx context.Context, req *ProviderCreationRequest, docsChecksum, metadataChecksum string, docsIndex *provider.DocsIndex, providerDocs []provider.ProviderDoc, tempBlobPrefix string) (*SyncResult, *errs.AppError) {
 	// PHASE 2: TRANSACTION - Fast atomic operations only
 	// Create transaction context with timeout
 	txCtx, cancel := context.WithTimeout(ctx, constants.TransactionTimeout)
 	defer cancel()
 
 	// Start transaction
-	tx, err := s.policyService.BeginTx(txCtx)
+	tx, err := s.providerService.BeginTx(txCtx)
 	if err != nil {
 		s.logger.Error("Failed to start database transaction",
-			zap.String("policy_name", req.PolicyName),
+			zap.String("provider_name", req.ProviderName),
 			zap.String("version", req.Version),
 			zap.Error(err))
 		return nil, errs.NewInternalError("failed to start transaction", map[string]any{"error": err.Error()})
 	}
 	defer func() { _ = tx.Rollback(txCtx) }()
 
-	// Acquire advisory lock (prevents concurrent uploads for same policy+version)
-	if err := s.policyService.AcquireAdvisoryLock(txCtx, tx, req.PolicyName, req.Version); err != nil {
+	// Acquire advisory lock (prevents concurrent uploads for same provider+version)
+	if err := s.providerService.AcquireAdvisoryLock(txCtx, tx, req.ProviderName, req.Version); err != nil {
 		s.logger.Error("Failed to acquire advisory lock",
-			zap.String("policy_name", req.PolicyName),
+			zap.String("provider_name", req.ProviderName),
 			zap.String("version", req.Version),
 			zap.Error(err))
 		return nil, errs.NewInternalError("failed to acquire lock", map[string]any{"error": err.Error()})
@@ -805,14 +805,14 @@ func (s *Service) publishWithTransaction(ctx context.Context, req *PolicyCreatio
 	// Calculate nextDocVersion
 	var nextDocVersion int32
 	var existingDocVersion int32
-	existingVersion, err := s.policyService.GetPolicyVersion(txCtx, req.PolicyName, req.Version)
+	existingVersion, err := s.providerService.GetProviderVersion(txCtx, req.ProviderName, req.Version)
 	if err != nil {
 		// Check if it's a not found error
 		if appErr, ok := err.(*errs.AppError); ok && appErr.HTTPStatus == constants.HTTPStatusNotFound {
 			nextDocVersion = 1 // First upload
 			existingDocVersion = 0
 		} else {
-			return nil, errs.NewInternalError("failed to get policy version", map[string]any{"error": err.Error()})
+			return nil, errs.NewInternalError("failed to get provider version", map[string]any{"error": err.Error()})
 		}
 	} else {
 		nextDocVersion = existingVersion.DocVersion + 1
@@ -820,13 +820,13 @@ func (s *Service) publishWithTransaction(ctx context.Context, req *PolicyCreatio
 	}
 
 	s.logger.Info("Calculated next docVersion",
-		zap.String("policy_name", req.PolicyName),
+		zap.String("provider_name", req.ProviderName),
 		zap.String("version", req.Version),
 		zap.Int32("existing_doc_version", existingDocVersion),
 		zap.Int32("next_doc_version", nextDocVersion))
 
 	// Build final blob path with docVersion
-	finalBlobPrefix := s.storage.urlService.GenerateDocsPathWithVersion(req.PolicyName, req.Version, nextDocVersion)
+	finalBlobPrefix := s.storage.urlService.GenerateDocsPathWithVersion(req.ProviderName, req.Version, nextDocVersion)
 
 	// Check for orphaned docVersion (self-healing from previous failed upload)
 	exists, err := s.storage.PathPrefixExists(txCtx, finalBlobPrefix)
@@ -835,7 +835,7 @@ func (s *Service) publishWithTransaction(ctx context.Context, req *PolicyCreatio
 	}
 	if exists {
 		s.logger.Warn("Orphaned docVersion detected, cleaning before promotion",
-			zap.String("policy_name", req.PolicyName),
+			zap.String("provider_name", req.ProviderName),
 			zap.String("version", req.Version),
 			zap.Int32("doc_version", nextDocVersion),
 			zap.String("path", finalBlobPrefix))
@@ -857,9 +857,9 @@ func (s *Service) publishWithTransaction(ctx context.Context, req *PolicyCreatio
 		bannerPath = &req.Metadata.BannerPath
 	}
 
-	// Create the policy minor version object
-	policyMinorVersion := &policy.PolicyMinorVersion{
-		PolicyName:       req.PolicyName,
+	// Create the provider minor version object
+	providerMinorVersion := &provider.ProviderMinorVersion{
+		ProviderName:     req.ProviderName,
 		Version:          req.Version,
 		DocVersion:       nextDocVersion,
 		DisplayName:      req.Metadata.DisplayName,
@@ -873,36 +873,36 @@ func (s *Service) publishWithTransaction(ctx context.Context, req *PolicyCreatio
 		DocsIndex:        docsIndex,
 	}
 
-	// Upsert the policy minor version within transaction
-	policyVersion, err := s.policyService.UpsertPolicyMinorVersionTx(txCtx, tx, policyMinorVersion)
+	// Upsert the provider minor version within transaction
+	providerVersion, err := s.providerService.UpsertProviderMinorVersionTx(txCtx, tx, providerMinorVersion)
 	if err != nil {
-		s.logger.Error("Failed to upsert policy minor version",
-			zap.String("policy_name", req.PolicyName),
+		s.logger.Error("Failed to upsert provider minor version",
+			zap.String("provider_name", req.ProviderName),
 			zap.String("version", req.Version),
 			zap.Error(err))
-		return nil, errs.NewInternalError("failed to upsert policy minor version", map[string]any{"error": err.Error()})
+		return nil, errs.NewInternalError("failed to upsert provider minor version", map[string]any{"error": err.Error()})
 	}
 
-	// Delete existing policy_docs for this version within transaction
-	if err := s.policyService.DeletePolicyDocsByVersionIDTx(txCtx, tx, policyVersion.ID); err != nil {
-		s.logger.Error("Failed to delete existing policy docs",
-			zap.String("policy_name", req.PolicyName),
+	// Delete existing provider_docs for this version within transaction
+	if err := s.providerService.DeleteProviderDocsByVersionIDTx(txCtx, tx, providerVersion.ID); err != nil {
+		s.logger.Error("Failed to delete existing provider docs",
+			zap.String("provider_name", req.ProviderName),
 			zap.String("version", req.Version),
-			zap.Int32("version_id", policyVersion.ID),
+			zap.Int32("version_id", providerVersion.ID),
 			zap.Error(err))
-		return nil, errs.NewInternalError("failed to delete existing policy docs", map[string]any{"error": err.Error()})
+		return nil, errs.NewInternalError("failed to delete existing provider docs", map[string]any{"error": err.Error()})
 	}
 
-	// Insert new policy_docs within transaction
-	for _, doc := range policyDocs {
-		doc.PolicyMinorVersionID = policyVersion.ID
-		if _, err := s.policyService.UpsertPolicyDocTx(txCtx, tx, &doc); err != nil {
-			s.logger.Error("Failed to upsert policy doc",
-				zap.String("policy_name", req.PolicyName),
+	// Insert new provider_docs within transaction
+	for _, doc := range providerDocs {
+		doc.ProviderMinorVersionID = providerVersion.ID
+		if _, err := s.providerService.UpsertProviderDocTx(txCtx, tx, &doc); err != nil {
+			s.logger.Error("Failed to upsert provider doc",
+				zap.String("provider_name", req.ProviderName),
 				zap.String("version", req.Version),
 				zap.String("page", doc.Page),
 				zap.Error(err))
-			return nil, errs.NewInternalError("failed to upsert policy doc", map[string]any{
+			return nil, errs.NewInternalError("failed to upsert provider doc", map[string]any{
 				"page":  doc.Page,
 				"error": err.Error(),
 			})
@@ -952,7 +952,7 @@ func (s *Service) publishWithTransaction(ctx context.Context, req *PolicyCreatio
 	// Commit the transaction - all operations succeed or all fail atomically
 	if err = tx.Commit(txCtx); err != nil {
 		s.logger.Error("Failed to commit database transaction",
-			zap.String("policy_name", req.PolicyName),
+			zap.String("provider_name", req.ProviderName),
 			zap.String("version", req.Version),
 			zap.Error(err))
 
@@ -975,14 +975,14 @@ func (s *Service) publishWithTransaction(ctx context.Context, req *PolicyCreatio
 	}
 
 	s.logger.Info("Transaction committed successfully",
-		zap.String("policy_name", req.PolicyName),
+		zap.String("provider_name", req.ProviderName),
 		zap.String("version", req.Version),
 		zap.Int32("doc_version", nextDocVersion))
 
 	// Schedule async cleanup of old docVersions
 	if cleanupQueue := GetCleanupQueue(); cleanupQueue != nil {
 		cleanupQueue.Schedule(CleanupTask{
-			PolicyName:          req.PolicyName,
+			ProviderName:        req.ProviderName,
 			Version:             req.Version,
 			CommittedDocVersion: nextDocVersion,
 			GracePeriod:         constants.CleanupGracePeriod,
@@ -990,9 +990,9 @@ func (s *Service) publishWithTransaction(ctx context.Context, req *PolicyCreatio
 	}
 
 	return &SyncResult{
-		PolicyName: req.PolicyName,
-		Version:    req.Version,
-		Status:     "published",
+		ProviderName: req.ProviderName,
+		Version:      req.Version,
+		Status:       "published",
 	}, nil
 }
 
@@ -1006,28 +1006,28 @@ func (s *Service) cleanupWorkspace(workspacePath string) {
 	}
 }
 
-// ReleasePolicyVersion handles policy release notifications
-// This method stores the policy definition when a policy module is released
-func (s *Service) ReleasePolicyVersion(ctx context.Context, policyName, version, definitionYAML, requestID string) error {
-	s.logger.Info("Processing policy release",
-		zap.String("policy_name", policyName),
+// ReleaseProviderVersion handles provider release notifications
+// This method stores the provider definition when a provider module is released
+func (s *Service) ReleaseProviderVersion(ctx context.Context, providerName, version, definitionYAML, requestID string) error {
+	s.logger.Info("Processing provider release",
+		zap.String("provider_name", providerName),
 		zap.String("version", version),
 		zap.String("request_id", requestID),
 		zap.Int("definition_size", len(definitionYAML)))
 
-	// Delegate to policy service for release processing
-	err := s.policyService.ReleasePolicyVersion(ctx, policyName, version, definitionYAML, requestID)
+	// Delegate to provider service for release processing
+	err := s.providerService.ReleaseProviderVersion(ctx, providerName, version, definitionYAML, requestID)
 	if err != nil {
-		s.logger.Error("Policy release processing failed",
-			zap.String("policy_name", policyName),
+		s.logger.Error("Provider release processing failed",
+			zap.String("provider_name", providerName),
 			zap.String("version", version),
 			zap.String("request_id", requestID),
 			zap.Error(err))
 		return err
 	}
 
-	s.logger.Info("Policy release processing completed successfully",
-		zap.String("policy_name", policyName),
+	s.logger.Info("Provider release processing completed successfully",
+		zap.String("provider_name", providerName),
 		zap.String("version", version),
 		zap.String("request_id", requestID))
 

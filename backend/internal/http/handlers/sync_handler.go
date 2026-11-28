@@ -40,18 +40,18 @@ func NewSyncHandler(syncService *sync.Service, logger *logging.Logger) *SyncHand
 	}
 }
 
-// CreatePolicyVersion handles POST /policies/{name}/versions/{version}
-// This is the main policy creation endpoint that handles metadata and docs zip
-func (h *SyncHandler) CreatePolicyVersion(c *gin.Context) {
+// CreateProviderVersion handles POST /providers/{name}/versions/{version}
+// This is the main provider creation endpoint that handles metadata and docs zip
+func (h *SyncHandler) CreateProviderVersion(c *gin.Context) {
 	// Extract and validate parameters
-	policyName := c.Param("name")
+	providerName := c.Param("name")
 	version := c.Param("version") // This is minor version (x.x) from URL
 	requestID := middleware.GetRequestID(c)
 
 	// Validate request
-	if err := sync.ValidatePolicyCreationRequest(c); err != nil {
-		h.logger.Error("Policy creation request validation failed",
-			zap.String("policy_name", policyName),
+	if err := sync.ValidateProviderCreationRequest(c); err != nil {
+		h.logger.Error("Provider creation request validation failed",
+			zap.String("provider_name", providerName),
 			zap.String("version", version),
 			zap.String("request_id", requestID),
 			zap.Error(err))
@@ -60,10 +60,10 @@ func (h *SyncHandler) CreatePolicyVersion(c *gin.Context) {
 	}
 
 	// Parse request directly in handler (presentation layer responsibility)
-	req, err := h.parseMultipartPolicyRequest(c, policyName, version)
+	req, err := h.parseMultipartProviderRequest(c, providerName, version)
 	if err != nil {
 		h.logger.Warn("Request parsing failed",
-			zap.String("policy_name", policyName),
+			zap.String("provider_name", providerName),
 			zap.String("version", version),
 			zap.String("request_id", requestID),
 			zap.Error(err))
@@ -72,17 +72,17 @@ func (h *SyncHandler) CreatePolicyVersion(c *gin.Context) {
 	}
 
 	// Log the operation start
-	h.logger.Info("Policy creation request received",
-		zap.String("policy_name", policyName),
+	h.logger.Info("Provider creation request received",
+		zap.String("provider_name", providerName),
 		zap.String("version", version),
 		zap.String("provider", req.Metadata.Provider),
 		zap.String("request_id", req.RequestID))
 
 	// Delegate to service layer for business logic
-	result, serviceErr := h.syncService.CreatePolicy(c.Request.Context(), req)
+	result, serviceErr := h.syncService.CreateProvider(c.Request.Context(), req)
 	if serviceErr != nil {
-		h.logger.Error("Policy creation failed",
-			zap.String("policy_name", policyName),
+		h.logger.Error("Provider creation failed",
+			zap.String("provider_name", providerName),
 			zap.String("version", version),
 			zap.String("request_id", requestID),
 			zap.Error(serviceErr))
@@ -92,13 +92,13 @@ func (h *SyncHandler) CreatePolicyVersion(c *gin.Context) {
 
 	// Success response
 	response := dto.SyncResponseDTO{
-		PolicyName: result.PolicyName,
-		Version:    version, // Return original minor version in response
-		Status:     result.Status,
+		ProviderName: result.ProviderName,
+		Version:      version, // Return original minor version in response
+		Status:       result.Status,
 	}
 
-	h.logger.Info("Policy creation completed successfully",
-		zap.String("policy_name", result.PolicyName),
+	h.logger.Info("Provider creation completed successfully",
+		zap.String("provider_name", result.ProviderName),
 		zap.String("version", version),
 		zap.String("request_id", requestID),
 		zap.String("status", result.Status))
@@ -107,12 +107,12 @@ func (h *SyncHandler) CreatePolicyVersion(c *gin.Context) {
 }
 
 // parseMetadataJSON parses metadata JSON from form data
-func parseMetadataJSON(metadataJSON string) (*sync.PolicyMetadataRequest, *errs.AppError) {
+func parseMetadataJSON(metadataJSON string) (*sync.ProviderMetadataRequest, *errs.AppError) {
 	if metadataJSON == "" {
 		return nil, errs.NewValidationError("metadata is required", nil)
 	}
 
-	var metadata sync.PolicyMetadataRequest
+	var metadata sync.ProviderMetadataRequest
 	if err := json.Unmarshal([]byte(metadataJSON), &metadata); err != nil {
 		return nil, errs.NewValidationError("invalid metadata JSON format", map[string]any{
 			"error": err.Error(),
@@ -122,10 +122,10 @@ func parseMetadataJSON(metadataJSON string) (*sync.PolicyMetadataRequest, *errs.
 	return &metadata, nil
 }
 
-// parseMultipartPolicyRequest parses HTTP multipart form directly in handler
-func (h *SyncHandler) parseMultipartPolicyRequest(c *gin.Context, policyName, version string) (*sync.PolicyCreationRequest, *errs.AppError) {
+// parseMultipartProviderRequest parses HTTP multipart form directly in handler
+func (h *SyncHandler) parseMultipartProviderRequest(c *gin.Context, providerName, version string) (*sync.ProviderCreationRequest, *errs.AppError) {
 	// Parse multipart form
-	if parseErr := c.Request.ParseMultipartForm(constants.PolicyCreationMultipartLimit); parseErr != nil { // 100MB limit
+	if parseErr := c.Request.ParseMultipartForm(constants.ProviderCreationMultipartLimit); parseErr != nil { // 100MB limit
 		return nil, errs.NewValidationError("failed to parse multipart form", map[string]any{
 			"error": parseErr.Error(),
 		})
@@ -155,10 +155,10 @@ func (h *SyncHandler) parseMultipartPolicyRequest(c *gin.Context, policyName, ve
 	requestID := middleware.GetRequestID(c)
 
 	// Build request object
-	req := &sync.PolicyCreationRequest{
-		PolicyName: policyName,
-		Version:    version,
-		Metadata:   *metadata,
+	req := &sync.ProviderCreationRequest{
+		ProviderName: providerName,
+		Version:      version,
+		Metadata:     *metadata,
 		DocsZip: sync.FileData{
 			Filename: docsFileHeader.Filename,
 			Content:  docsContent,
@@ -201,17 +201,17 @@ func (h *SyncHandler) readFileContent(fileHeader *multipart.FileHeader) (string,
 	return string(content), nil
 }
 
-// ReleasePolicyVersion handles POST /policies/{name}/versions/{version}/release
-// This endpoint notifies the backend when a policy module is released with its definition
-func (h *SyncHandler) ReleasePolicyVersion(c *gin.Context) {
-	policyName := c.Param("name")
+// ReleaseProviderVersion handles POST /providers/{name}/versions/{version}/release
+// This endpoint notifies the backend when a provider module is released with its definition
+func (h *SyncHandler) ReleaseProviderVersion(c *gin.Context) {
+	providerName := c.Param("name")
 	version := c.Param("version") // This should be patch version (x.x.x) for release
 	requestID := middleware.GetRequestID(c)
 
 	// Validate request
-	if err := sync.ValidatePolicyReleaseRequest(c); err != nil {
-		h.logger.Error("Policy release request validation failed",
-			zap.String("policy_name", policyName),
+	if err := sync.ValidateProviderReleaseRequest(c); err != nil {
+		h.logger.Error("Provider release request validation failed",
+			zap.String("provider_name", providerName),
 			zap.String("version", version),
 			zap.String("request_id", requestID),
 			zap.Error(err))
@@ -219,15 +219,15 @@ func (h *SyncHandler) ReleasePolicyVersion(c *gin.Context) {
 		return
 	}
 
-	h.logger.Info("Policy release request received",
-		zap.String("policy_name", policyName),
+	h.logger.Info("Provider release request received",
+		zap.String("provider_name", providerName),
 		zap.String("version", version),
 		zap.String("request_id", requestID))
 
 	// Parse multipart form
-	if err := c.Request.ParseMultipartForm(constants.PolicyReleaseMultipartLimit); err != nil { // 10MB limit
+	if err := c.Request.ParseMultipartForm(constants.ProviderReleaseMultipartLimit); err != nil { // 10MB limit
 		h.logger.Warn("Failed to parse multipart form",
-			zap.String("policy_name", policyName),
+			zap.String("provider_name", providerName),
 			zap.String("version", version),
 			zap.String("request_id", requestID),
 			zap.Error(err))
@@ -241,7 +241,7 @@ func (h *SyncHandler) ReleasePolicyVersion(c *gin.Context) {
 	definitionFileHeader, err := c.FormFile("definition")
 	if err != nil {
 		h.logger.Warn("Definition file missing in release request",
-			zap.String("policy_name", policyName),
+			zap.String("provider_name", providerName),
 			zap.String("version", version),
 			zap.String("request_id", requestID),
 			zap.Error(err))
@@ -252,7 +252,7 @@ func (h *SyncHandler) ReleasePolicyVersion(c *gin.Context) {
 	}
 
 	h.logger.Info("Definition file received",
-		zap.String("policy_name", policyName),
+		zap.String("provider_name", providerName),
 		zap.String("version", version),
 		zap.String("request_id", requestID),
 		zap.String("filename", definitionFileHeader.Filename),
@@ -262,7 +262,7 @@ func (h *SyncHandler) ReleasePolicyVersion(c *gin.Context) {
 	definitionContent, readErr := h.readFileContent(definitionFileHeader)
 	if readErr != nil {
 		h.logger.Error("Failed to read definition file content",
-			zap.String("policy_name", policyName),
+			zap.String("provider_name", providerName),
 			zap.String("version", version),
 			zap.String("request_id", requestID),
 			zap.String("filename", definitionFileHeader.Filename),
@@ -272,7 +272,7 @@ func (h *SyncHandler) ReleasePolicyVersion(c *gin.Context) {
 	}
 
 	h.logger.Info("Definition file content read successfully",
-		zap.String("policy_name", policyName),
+		zap.String("provider_name", providerName),
 		zap.String("version", version),
 		zap.String("request_id", requestID),
 		zap.Int("content_length", len(definitionContent)))
@@ -281,7 +281,7 @@ func (h *SyncHandler) ReleasePolicyVersion(c *gin.Context) {
 	var yamlData interface{}
 	if err := yaml.Unmarshal([]byte(definitionContent), &yamlData); err != nil {
 		h.logger.Error("Invalid YAML syntax in definition file",
-			zap.String("policy_name", policyName),
+			zap.String("provider_name", providerName),
 			zap.String("version", version),
 			zap.String("request_id", requestID),
 			zap.String("filename", definitionFileHeader.Filename),
@@ -294,15 +294,15 @@ func (h *SyncHandler) ReleasePolicyVersion(c *gin.Context) {
 	}
 
 	h.logger.Info("YAML validation successful",
-		zap.String("policy_name", policyName),
+		zap.String("provider_name", providerName),
 		zap.String("version", version),
 		zap.String("request_id", requestID))
 
-	// Delegate to service layer for policy release processing
-	err = h.syncService.ReleasePolicyVersion(c.Request.Context(), policyName, version, definitionContent, requestID)
+	// Delegate to service layer for provider release processing
+	err = h.syncService.ReleaseProviderVersion(c.Request.Context(), providerName, version, definitionContent, requestID)
 	if err != nil {
-		h.logger.Error("Policy release failed",
-			zap.String("policy_name", policyName),
+		h.logger.Error("Provider release failed",
+			zap.String("provider_name", providerName),
 			zap.String("version", version),
 			zap.String("request_id", requestID),
 			zap.Error(err))
@@ -311,13 +311,13 @@ func (h *SyncHandler) ReleasePolicyVersion(c *gin.Context) {
 	}
 
 	response := dto.SyncResponseDTO{
-		PolicyName: policyName,
-		Version:    version,
-		Status:     "released",
+		ProviderName: providerName,
+		Version:      version,
+		Status:       "released",
 	}
 
-	h.logger.Info("Policy release completed successfully",
-		zap.String("policy_name", policyName),
+	h.logger.Info("Provider release completed successfully",
+		zap.String("provider_name", providerName),
 		zap.String("version", version),
 		zap.String("request_id", requestID),
 		zap.String("status", response.Status))

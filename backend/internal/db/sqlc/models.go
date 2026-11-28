@@ -8,20 +8,20 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
-type PolicyDoc struct {
-	ID                   int32              `json:"id"`
-	PolicyMinorVersionID int32              `json:"policy_minor_version_id"`
-	Page                 string             `json:"page"`
-	ContentUrl           string             `json:"content_url"`
-	ExtractedText        string             `json:"extracted_text"`
-	ContentTsvector      interface{}        `json:"content_tsvector"`
-	CreatedAt            pgtype.Timestamptz `json:"created_at"`
-	UpdatedAt            pgtype.Timestamptz `json:"updated_at"`
+type ProviderDoc struct {
+	ID                     int32              `json:"id"`
+	ProviderMinorVersionID int32              `json:"provider_minor_version_id"`
+	Page                   string             `json:"page"`
+	ContentUrl             string             `json:"content_url"`
+	ExtractedText          string             `json:"extracted_text"`
+	ContentTsvector        interface{}        `json:"content_tsvector"`
+	CreatedAt              pgtype.Timestamptz `json:"created_at"`
+	UpdatedAt              pgtype.Timestamptz `json:"updated_at"`
 }
 
-type PolicyMinorVersion struct {
+type ProviderMinorVersion struct {
 	ID                  int32              `json:"id"`
-	PolicyName          string             `json:"policy_name"`
+	ProviderName        string             `json:"provider_name"`
 	MinorVersion        string             `json:"minor_version"`
 	IsLatest            pgtype.Bool        `json:"is_latest"`
 	DisplayName         string             `json:"display_name"`
@@ -40,9 +40,9 @@ type PolicyMinorVersion struct {
 	UpdatedAt           pgtype.Timestamptz `json:"updated_at"`
 }
 
-type PolicyPatchVersion struct {
+type ProviderPatchVersion struct {
 	ID                 int32              `json:"id"`
-	PolicyName         string             `json:"policy_name"`
+	ProviderName       string             `json:"provider_name"`
 	Version            string             `json:"version"`
 	DefinitionYaml     string             `json:"definition_yaml"`
 	ReleaseDate        pgtype.Date        `json:"release_date"`

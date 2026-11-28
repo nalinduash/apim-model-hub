@@ -25,7 +25,7 @@ import (
 	"github.com/wso2/modelhub/internal/db"
 	httpPkg "github.com/wso2/modelhub/internal/http"
 	"github.com/wso2/modelhub/internal/logging"
-	"github.com/wso2/modelhub/internal/policy"
+	"github.com/wso2/modelhub/internal/provider"
 	"github.com/wso2/modelhub/internal/sync"
 	"github.com/wso2/modelhub/internal/url"
 )
@@ -44,7 +44,7 @@ func main() {
 	}
 	defer logger.Close()
 
-	logger.Info("Starting Policy Hub Backend",
+	logger.Info("Starting Model Hub Backend",
 		zap.String("version", "1.0.0"),
 		zap.String("env", cfg.Server.GinMode),
 	)
@@ -57,13 +57,13 @@ func main() {
 	defer func() { _ = database.Close() }()
 
 	// Initialize repository
-	policyRepo := policy.NewSQLCRepository(database)
+	providerRepo := provider.NewSQLCRepository(database)
 
 	// Initialize URL service
 	urlService := url.NewService(&cfg.Storage)
 
 	// Initialize services
-	policyService := policy.NewService(policyRepo, logger, urlService, cfg)
+	providerService := provider.NewService(providerRepo, logger, urlService, cfg)
 
 	// Initialize Azure storage
 	azureStorage, err := sync.NewAzureStorage(cfg, logger)
@@ -71,13 +71,13 @@ func main() {
 		logger.Fatal("Failed to initialize Azure storage", zap.Error(err))
 	}
 
-	syncService := sync.NewService(logger, azureStorage, policyService)
+	syncService := sync.NewService(logger, azureStorage, providerService)
 
 	// Initialize cleanup queue for document version management
 	sync.InitializeCleanupQueue(logger, azureStorage)
 
 	// Setup HTTP router
-	router := httpPkg.SetupRouter(cfg, policyService, syncService, logger)
+	router := httpPkg.SetupRouter(cfg, providerService, syncService, logger)
 
 	// Create HTTP server
 	addr := fmt.Sprintf("%s:%d", cfg.Server.Host, cfg.Server.Port)
@@ -97,7 +97,7 @@ func main() {
 		}
 	}()
 
-	logger.Info("Policy Hub Backend is ready to handle requests")
+	logger.Info("Model Hub Backend is ready to handle requests")
 
 	// Wait for interrupt signal to gracefully shutdown the server
 	quit := make(chan os.Signal, 1)

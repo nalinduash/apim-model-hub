@@ -18,17 +18,17 @@ const (
 	MaxWildcardCount = 10  // Maximum number of wildcard characters (%) in search terms
 	MaxSearchLength  = 255 // Maximum search term length
 
-	// Pagination Constants (consolidating from policy package)
+	// Pagination Constants (consolidating from provider package)
 	DefaultPageSize = 20  // Default pagination page size
 	MaxPageSize     = 100 // Maximum pagination page size
 	MinPageSize     = 1   // Minimum pagination page size
 	MinPageNumber   = 1   // Minimum page number for pagination
 
-	// Content Length Limits (consolidating from policy package)
-	MaxPolicyNameLength  = 64   // Maximum policy name length
-	MaxDisplayNameLength = 100  // Maximum display name length
-	MaxDescriptionLength = 1500 // Maximum description length
-	MaxProviderLength    = 100  // Maximum provider name length
+	// Content Length Limits (consolidating from provider package)
+	MaxProviderNameLength = 64   // Maximum provider name length
+	MaxDisplayNameLength  = 100  // Maximum display name length
+	MaxDescriptionLength  = 1500 // Maximum description length
+	MaxProviderLength     = 100  // Maximum provider name length
 
 	// Version Component Limits
 	MinVersionComponents   = 1 // Minimum version components (major only)
@@ -41,12 +41,12 @@ const (
 	MinPortNumber = 1     // Minimum valid port number
 
 	// Retry and Queue Limits
-	CleanupQueueSize          = 1000 // Cleanup task queue buffer size
-	MaxUniqueViolationRetries = 3    // Retries on concurrent insert
-	MaxPolicyResolveBatchSize = 100  // Maximum policies per batch resolve request
+	CleanupQueueSize            = 1000 // Cleanup task queue buffer size
+	MaxUniqueViolationRetries   = 3    // Retries on concurrent insert
+	MaxProviderResolveBatchSize = 100  // Maximum providers per batch resolve request
 
 	// Channel Buffer Sizes
-	PolicyResolveChannelBuffer = 4 // Buffer size for parallel policy resolution
+	ProviderResolveChannelBuffer = 4 // Buffer size for parallel provider resolution
 
 	// Azure Storage Limits
 	AzureStorageCheckExistenceMaxResults = 1 // Max results when checking blob existence
@@ -69,8 +69,8 @@ const (
 )
 
 var (
-	// Default Policy Categories
-	DefaultPolicyCategories = []string{
+	// Default Provider Categories
+	DefaultProviderCategories = []string{
 		"Security",
 		"Analytics & Monitoring",
 		"Transformation",

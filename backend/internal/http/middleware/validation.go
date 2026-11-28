@@ -19,7 +19,7 @@ import (
 	"github.com/wso2/modelhub/internal/constants"
 	"github.com/wso2/modelhub/internal/errs"
 	"github.com/wso2/modelhub/internal/logging"
-	"github.com/wso2/modelhub/internal/policy"
+	"github.com/wso2/modelhub/internal/provider"
 )
 
 // ValidationMiddleware provides common request validation
@@ -34,13 +34,13 @@ func NewValidationMiddleware(logger *logging.Logger) *ValidationMiddleware {
 	}
 }
 
-// ValidatePolicyName validates policy name parameter
-func (m *ValidationMiddleware) ValidatePolicyName() gin.HandlerFunc {
+// ValidateProviderName validates provider name parameter
+func (m *ValidationMiddleware) ValidateProviderName() gin.HandlerFunc {
 	return func(c *gin.Context) {
-		policyName := c.Param("name")
-		if err := policy.ValidatePolicyName(policyName); err != nil {
-			m.logger.Error("Policy name validation failed",
-				zap.String("policy_name", policyName),
+		providerName := c.Param("name")
+		if err := provider.ValidateProviderName(providerName); err != nil {
+			m.logger.Error("Provider name validation failed",
+				zap.String("provider_name", providerName),
 				zap.Error(err))
 			_ = c.Error(err)
 			c.Abort()
@@ -54,7 +54,7 @@ func (m *ValidationMiddleware) ValidatePolicyName() gin.HandlerFunc {
 func (m *ValidationMiddleware) ValidateMinorVersion() gin.HandlerFunc {
 	return func(c *gin.Context) {
 		version := c.Param("version")
-		if err := policy.ValidateMinorVersion(version); err != nil {
+		if err := provider.ValidateMinorVersion(version); err != nil {
 			m.logger.Error("Minor version validation failed",
 				zap.String("version", version),
 				zap.Error(err))
@@ -70,7 +70,7 @@ func (m *ValidationMiddleware) ValidateMinorVersion() gin.HandlerFunc {
 func (m *ValidationMiddleware) ValidatePatchVersion() gin.HandlerFunc {
 	return func(c *gin.Context) {
 		version := c.Param("version")
-		if err := policy.ValidatePatchVersion(version); err != nil {
+		if err := provider.ValidatePatchVersion(version); err != nil {
 			m.logger.Error("Patch version validation failed",
 				zap.String("version", version),
 				zap.Error(err))

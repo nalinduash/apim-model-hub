@@ -11,7 +11,7 @@ package sync
 
 import (
 	"github.com/wso2/modelhub/internal/errs"
-	"github.com/wso2/modelhub/internal/policy"
+	"github.com/wso2/modelhub/internal/provider"
 )
 
 // Domain models that do not depend on HTTP transport layer
@@ -23,25 +23,25 @@ type FileData struct {
 	Size     int64
 }
 
-// PolicyCreationRequest represents a domain-level policy creation request
-type PolicyCreationRequest struct {
-	PolicyName string
-	Version    string // minor version (x.x)
-	Metadata   PolicyMetadataRequest
-	DocsZip    FileData
-	RequestID  string // for temp blob naming
+// ProviderCreationRequest represents a domain-level provider creation request
+type ProviderCreationRequest struct {
+	ProviderName string
+	Version      string // minor version (x.x)
+	Metadata     ProviderMetadataRequest
+	DocsZip      FileData
+	RequestID    string // for temp blob naming
 }
 
 // DocumentationCreationRequest represents a domain-level documentation request
 type DocumentationCreationRequest struct {
-	PolicyName    string
+	ProviderName  string
 	Version       string              // minor version (x.x)
 	Documentation map[string]FileData // key: doc type
 	Assets        map[string]FileData // key: asset path
 }
 
-// PolicyMetadataRequest represents metadata for policy creation
-type PolicyMetadataRequest struct {
+// ProviderMetadataRequest represents metadata for provider creation
+type ProviderMetadataRequest struct {
 	Name        string   `json:"name"`
 	DisplayName string   `json:"displayName"`
 	Provider    string   `json:"provider"`
@@ -53,39 +53,39 @@ type PolicyMetadataRequest struct {
 
 // SyncResult represents the result of a sync operation
 type SyncResult struct {
-	PolicyName string
-	Version    string
-	Status     string
+	ProviderName string
+	Version      string
+	Status       string
 }
 
-// Validate validates the policy creation request
-func (r *PolicyCreationRequest) Validate() *errs.AppError {
+// Validate validates the provider creation request
+func (r *ProviderCreationRequest) Validate() *errs.AppError {
 	// Validate that metadata.name matches URL parameter
-	if r.Metadata.Name != r.PolicyName {
+	if r.Metadata.Name != r.ProviderName {
 		return errs.NewValidationError("metadata.name must match URL parameter", map[string]any{
-			"url_name":      r.PolicyName,
+			"url_name":      r.ProviderName,
 			"metadata_name": r.Metadata.Name,
 		})
 	}
 
-	// Validate policy name format
-	if err := policy.ValidatePolicyName(r.PolicyName); err != nil {
+	// Validate provider name format
+	if err := provider.ValidateProviderName(r.ProviderName); err != nil {
 		return err
 	}
 
 	// Validate version format (minor version x.x)
-	if err := policy.ValidateMinorVersion(r.Version); err != nil {
+	if err := provider.ValidateMinorVersion(r.Version); err != nil {
 		return err
 	}
 
 	// Validate metadata fields
-	if err := policy.ValidateDisplayName(r.Metadata.DisplayName); err != nil {
+	if err := provider.ValidateDisplayName(r.Metadata.DisplayName); err != nil {
 		return err
 	}
-	if err := policy.ValidateProvider(r.Metadata.Provider); err != nil {
+	if err := provider.ValidateProvider(r.Metadata.Provider); err != nil {
 		return err
 	}
-	if err := policy.ValidateDescription(r.Metadata.Description); err != nil {
+	if err := provider.ValidateDescription(r.Metadata.Description); err != nil {
 		return err
 	}
 
@@ -98,7 +98,7 @@ func (r *PolicyCreationRequest) Validate() *errs.AppError {
 }
 
 // validateDocsZipFile validates the docs zip file
-func (r *PolicyCreationRequest) validateDocsZipFile() *errs.AppError {
+func (r *ProviderCreationRequest) validateDocsZipFile() *errs.AppError {
 	if r.DocsZip.Filename == "" {
 		return errs.NewValidationError("docs zip file is required", nil)
 	}

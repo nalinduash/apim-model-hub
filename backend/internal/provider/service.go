@@ -7,7 +7,7 @@
  * You may not alter or remove any copyright or other notice from copies of this content.
  */
 
-package policy
+package provider
 
 import (
 	"context"
@@ -29,28 +29,28 @@ import (
 	"github.com/wso2/modelhub/internal/url"
 )
 
-// Service implements business logic for policies
+// Service implements business logic for providers
 type Service struct {
-	repo                      Repository
-	logger                    *logging.Logger
-	urlService                *url.Service
-	policyResolveMaxBatchSize int
-	cfg                       *config.Config
+	repo                        Repository
+	logger                      *logging.Logger
+	urlService                  *url.Service
+	providerResolveMaxBatchSize int
+	cfg                         *config.Config
 }
 
-// NewService creates a new policy service
+// NewService creates a new provider service
 func NewService(repo Repository, logger *logging.Logger, urlService *url.Service, cfg *config.Config) *Service {
 	return &Service{
-		repo:                      repo,
-		logger:                    logger,
-		urlService:                urlService,
-		policyResolveMaxBatchSize: cfg.Policy.PolicyResolveMaxBatchSize,
-		cfg:                       cfg,
+		repo:                        repo,
+		logger:                      logger,
+		urlService:                  urlService,
+		providerResolveMaxBatchSize: cfg.Provider.ProviderResolveMaxBatchSize,
+		cfg:                         cfg,
 	}
 }
 
-// ListPolicies retrieves a paginated list of policies, returning only each policy's latest version
-func (s *Service) ListPolicies(ctx context.Context, filters PolicyFilters) ([]*PolicyVersion, *PaginationInfo, error) {
+// ListProviders retrieves a paginated list of providers, returning only each provider's latest version
+func (s *Service) ListProviders(ctx context.Context, filters ProviderFilters) ([]*ProviderVersion, *PaginationInfo, error) {
 	// Validate filters
 	if err := ValidateSearch(filters.Search); err != nil {
 		return nil, nil, err
@@ -73,11 +73,11 @@ func (s *Service) ListPolicies(ctx context.Context, filters PolicyFilters) ([]*P
 		filters.Limit = constants.DefaultPageSize
 	}
 
-	// Database filters to each policy's is_latest version, handles pagination,
+	// Database filters to each provider's is_latest version, handles pagination,
 	// and returns the total match count alongside the page in one call
-	policies, total, err := s.repo.ListPolicies(ctx, filters)
+	providers, total, err := s.repo.ListProviders(ctx, filters)
 	if err != nil {
-		return nil, nil, errs.SanitizeDatabaseError("listing policies")
+		return nil, nil, errs.SanitizeDatabaseError("listing providers")
 	}
 
 	pagination := &PaginationInfo{
@@ -87,27 +87,27 @@ func (s *Service) ListPolicies(ctx context.Context, filters PolicyFilters) ([]*P
 		TotalPages: CalculateTotalPages(total, filters.Limit),
 	}
 
-	return policies, pagination, nil
+	return providers, pagination, nil
 }
 
-// GetPolicyWithLatestVersion retrieves the latest policy version (contains all policy data)
-func (s *Service) GetPolicyWithLatestVersion(ctx context.Context, name string) (*PolicyVersion, error) {
-	latestVersion, err := s.repo.GetLatestPolicyVersion(ctx, name)
+// GetProviderWithLatestVersion retrieves the latest provider version (contains all provider data)
+func (s *Service) GetProviderWithLatestVersion(ctx context.Context, name string) (*ProviderVersion, error) {
+	latestVersion, err := s.repo.GetLatestProviderVersion(ctx, name)
 	if err != nil {
-		return nil, errs.PolicyVersionNotFound(name, "latest")
+		return nil, errs.ProviderVersionNotFound(name, "latest")
 	}
 
 	return latestVersion, nil
 }
 
-// ListPolicyVersions retrieves versions for a policy
-func (s *Service) ListPolicyVersions(ctx context.Context, name string, offset, limit int) ([]*PolicyVersion, *PaginationInfo, error) {
-	versions, err := s.repo.ListPolicyVersions(ctx, name, offset, limit)
+// ListProviderVersions retrieves versions for a provider
+func (s *Service) ListProviderVersions(ctx context.Context, name string, offset, limit int) ([]*ProviderVersion, *PaginationInfo, error) {
+	versions, err := s.repo.ListProviderVersions(ctx, name, offset, limit)
 	if err != nil {
 		return nil, nil, errs.NewDatabaseError("Failed to list versions", map[string]any{"error": err.Error()})
 	}
 
-	total, err := s.repo.CountPolicyVersions(ctx, name)
+	total, err := s.repo.CountProviderVersions(ctx, name)
 	if err != nil {
 		return nil, nil, errs.NewDatabaseError("Failed to count versions", map[string]any{"error": err.Error()})
 	}
@@ -122,21 +122,21 @@ func (s *Service) ListPolicyVersions(ctx context.Context, name string, offset, l
 	return versions, pagination, nil
 }
 
-// GetPolicyVersion retrieves a specific policy version
-func (s *Service) GetPolicyVersion(ctx context.Context, name, version string) (*PolicyVersion, error) {
-	policyVersion, err := s.repo.GetPolicyVersion(ctx, name, version)
+// GetProviderVersion retrieves a specific provider version
+func (s *Service) GetProviderVersion(ctx context.Context, name, version string) (*ProviderVersion, error) {
+	providerVersion, err := s.repo.GetProviderVersion(ctx, name, version)
 	if err != nil {
-		return nil, errs.PolicyVersionNotFound(name, version)
+		return nil, errs.ProviderVersionNotFound(name, version)
 	}
 
-	return policyVersion, nil
+	return providerVersion, nil
 }
 
-// GetPolicyDefinition retrieves the raw policy definition JSON
-func (s *Service) GetPolicyDefinition(ctx context.Context, name, version string) (json.RawMessage, error) {
-	definitionYAML, err := s.repo.GetPolicyDefinition(ctx, name, version)
+// GetProviderDefinition retrieves the raw provider definition JSON
+func (s *Service) GetProviderDefinition(ctx context.Context, name, version string) (json.RawMessage, error) {
+	definitionYAML, err := s.repo.GetProviderDefinition(ctx, name, version)
 	if err != nil {
-		return nil, errs.PolicyDefinitionNotFound(name, version)
+		return nil, errs.ProviderDefinitionNotFound(name, version)
 	}
 
 	return []byte(definitionYAML), nil
@@ -149,7 +149,7 @@ type DocsIndexInfo struct {
 	DocVersion  int32
 }
 
-// GetDocsIndex retrieves the documentation index for a policy version
+// GetDocsIndex retrieves the documentation index for a provider version
 // Returns the docs_index along with the relative storage path and base URL
 func (s *Service) GetDocsIndex(ctx context.Context, name, version string) (*DocsIndexInfo, error) {
 	// Optimized: fetch only docs_index column (not entire row)
@@ -168,12 +168,12 @@ func (s *Service) getAllowedCategories() []string {
 	categorySet := make(map[string]bool)
 
 	// Add default categories
-	for _, cat := range constants.DefaultPolicyCategories {
+	for _, cat := range constants.DefaultProviderCategories {
 		categorySet[cat] = true
 	}
 
 	// Add additional categories from environment
-	for _, cat := range s.cfg.Policy.AdditionalCategories {
+	for _, cat := range s.cfg.Provider.AdditionalCategories {
 		if cat != "" {
 			categorySet[cat] = true
 		}
@@ -191,12 +191,12 @@ func (s *Service) getAllowedCategories() []string {
 	return categories
 }
 
-// GetDistinctCategories retrieves all unique categories from policies
+// GetDistinctCategories retrieves all unique categories from providers
 func (s *Service) GetDistinctCategories(ctx context.Context) ([]string, error) {
 	return s.getAllowedCategories(), nil
 }
 
-// GetDistinctProviders retrieves all unique providers from policies
+// GetDistinctProviders retrieves all unique providers from providers
 func (s *Service) GetDistinctProviders(ctx context.Context) ([]string, error) {
 	providers, err := s.repo.GetDistinctProviders(ctx)
 	if err != nil {
@@ -206,14 +206,14 @@ func (s *Service) GetDistinctProviders(ctx context.Context) ([]string, error) {
 	return providers, nil
 }
 
-// ResolvePolicyVersions resolves policy versions based on the provided requests
-func (s *Service) ResolvePolicyVersions(ctx context.Context, requests []*PolicyResolveRequest) ([]*PolicyResolveItem, error) {
+// ResolveProviderVersions resolves provider versions based on the provided requests
+func (s *Service) ResolveProviderVersions(ctx context.Context, requests []*ProviderResolveRequest) ([]*ProviderResolveItem, error) {
 	// Validate batch size
-	if len(requests) > s.policyResolveMaxBatchSize {
+	if len(requests) > s.providerResolveMaxBatchSize {
 		return nil, errs.NewValidationError(
-			fmt.Sprintf("too many policies in batch (max %d)", s.policyResolveMaxBatchSize),
+			fmt.Sprintf("too many providers in batch (max %d)", s.providerResolveMaxBatchSize),
 			map[string]any{
-				"maxBatchSize": s.policyResolveMaxBatchSize,
+				"maxBatchSize": s.providerResolveMaxBatchSize,
 				"provided":     len(requests),
 			},
 		)
@@ -221,7 +221,7 @@ func (s *Service) ResolvePolicyVersions(ctx context.Context, requests []*PolicyR
 
 	// Validate each request
 	for _, req := range requests {
-		if err := ValidatePolicyName(req.Name); err != nil {
+		if err := ValidateProviderName(req.Name); err != nil {
 			return nil, err
 		}
 		if err := ValidatePatchVersion(req.Version); err != nil {
@@ -233,7 +233,7 @@ func (s *Service) ResolvePolicyVersions(ctx context.Context, requests []*PolicyR
 	}
 
 	if len(requests) == 0 {
-		return []*PolicyResolveItem{}, nil
+		return []*ProviderResolveItem{}, nil
 	}
 
 	// Group requests by resolution strategy
@@ -254,7 +254,7 @@ func (s *Service) ResolvePolicyVersions(ctx context.Context, requests []*PolicyR
 			parts := strings.Split(req.Version, ".")
 			if len(parts) < constants.MinVersionComponents {
 				return nil, errs.NewValidationError("invalid version format for patch resolution", map[string]any{
-					"policy":   req.Name,
+					"provider": req.Name,
 					"version":  req.Version,
 					"expected": "major.minor.patch",
 				})
@@ -262,15 +262,15 @@ func (s *Service) ResolvePolicyVersions(ctx context.Context, requests []*PolicyR
 			major, err := strconv.Atoi(parts[0])
 			if err != nil {
 				return nil, errs.NewValidationError("invalid major version", map[string]any{
-					"policy":  req.Name,
-					"version": req.Version,
+					"provider": req.Name,
+					"version":  req.Version,
 				})
 			}
 			minor, err := strconv.Atoi(parts[1])
 			if err != nil {
 				return nil, errs.NewValidationError("invalid minor version", map[string]any{
-					"policy":  req.Name,
-					"version": req.Version,
+					"provider": req.Name,
+					"version":  req.Version,
 				})
 			}
 			patchRequests = append(patchRequests, PatchVersionRequest{
@@ -283,7 +283,7 @@ func (s *Service) ResolvePolicyVersions(ctx context.Context, requests []*PolicyR
 			parts := strings.Split(req.Version, ".")
 			if len(parts) < constants.MinVersionComponents {
 				return nil, errs.NewValidationError("invalid version format for minor resolution", map[string]any{
-					"policy":   req.Name,
+					"provider": req.Name,
 					"version":  req.Version,
 					"expected": "major.minor.patch",
 				})
@@ -291,8 +291,8 @@ func (s *Service) ResolvePolicyVersions(ctx context.Context, requests []*PolicyR
 			major, err := strconv.Atoi(parts[0])
 			if err != nil {
 				return nil, errs.NewValidationError("invalid major version", map[string]any{
-					"policy":  req.Name,
-					"version": req.Version,
+					"provider": req.Name,
+					"version":  req.Version,
 				})
 			}
 			minorRequests = append(minorRequests, MinorVersionRequest{
@@ -306,12 +306,12 @@ func (s *Service) ResolvePolicyVersions(ctx context.Context, requests []*PolicyR
 
 	// Define result type for parallel processing
 	type resolveResult struct {
-		resolved []ResolvePolicyVersion
+		resolved []ResolveProviderVersion
 		err      error
 	}
 
 	// Execute resolution queries in parallel for better performance
-	resultsChan := make(chan resolveResult, constants.PolicyResolveChannelBuffer)
+	resultsChan := make(chan resolveResult, constants.ProviderResolveChannelBuffer)
 
 	var wg sync.WaitGroup
 
@@ -320,7 +320,7 @@ func (s *Service) ResolvePolicyVersions(ctx context.Context, requests []*PolicyR
 		wg.Add(1)
 		go func() {
 			defer wg.Done()
-			resolved, err := s.repo.BulkGetPolicyVersionsByExact(ctx, exactRequests)
+			resolved, err := s.repo.BulkGetProviderVersionsByExact(ctx, exactRequests)
 			resultsChan <- resolveResult{resolved: resolved, err: err}
 		}()
 	}
@@ -330,7 +330,7 @@ func (s *Service) ResolvePolicyVersions(ctx context.Context, requests []*PolicyR
 		wg.Add(1)
 		go func() {
 			defer wg.Done()
-			resolved, err := s.repo.BulkGetPolicyVersionsByLatestPatch(ctx, patchRequests)
+			resolved, err := s.repo.BulkGetProviderVersionsByLatestPatch(ctx, patchRequests)
 			resultsChan <- resolveResult{resolved: resolved, err: err}
 		}()
 	}
@@ -340,7 +340,7 @@ func (s *Service) ResolvePolicyVersions(ctx context.Context, requests []*PolicyR
 		wg.Add(1)
 		go func() {
 			defer wg.Done()
-			resolved, err := s.repo.BulkGetPolicyVersionsByLatestMinor(ctx, minorRequests)
+			resolved, err := s.repo.BulkGetProviderVersionsByLatestMinor(ctx, minorRequests)
 			resultsChan <- resolveResult{resolved: resolved, err: err}
 		}()
 	}
@@ -350,7 +350,7 @@ func (s *Service) ResolvePolicyVersions(ctx context.Context, requests []*PolicyR
 		wg.Add(1)
 		go func() {
 			defer wg.Done()
-			resolved, err := s.repo.BulkGetPolicyVersionsByLatestMajor(ctx, majorRequests)
+			resolved, err := s.repo.BulkGetProviderVersionsByLatestMajor(ctx, majorRequests)
 			resultsChan <- resolveResult{resolved: resolved, err: err}
 		}()
 	}
@@ -362,21 +362,21 @@ func (s *Service) ResolvePolicyVersions(ctx context.Context, requests []*PolicyR
 	}()
 
 	// Collect results
-	var allResolved []ResolvePolicyVersion
+	var allResolved []ResolveProviderVersion
 
 	// Collect all results and check for errors
 	for result := range resultsChan {
 		if result.err != nil {
-			return nil, errs.SanitizeDatabaseError("resolving policy versions")
+			return nil, errs.SanitizeDatabaseError("resolving provider versions")
 		}
 		allResolved = append(allResolved, result.resolved...)
 	}
 
 	// Convert to response format
-	response := make([]*PolicyResolveItem, 0, len(allResolved))
+	response := make([]*ProviderResolveItem, 0, len(allResolved))
 	for _, rpv := range allResolved {
-		response = append(response, &PolicyResolveItem{
-			Name:    rpv.PolicyName,
+		response = append(response, &ProviderResolveItem{
+			Name:    rpv.ProviderName,
 			Version: rpv.Version,
 		})
 	}
@@ -385,7 +385,7 @@ func (s *Service) ResolvePolicyVersions(ctx context.Context, requests []*PolicyR
 }
 
 // GenerateAssetURL converts a relative asset path to a complete asset URL
-func (s *Service) GenerateAssetURL(policy *PolicyVersion, relativePath *string) *string {
+func (s *Service) GenerateAssetURL(provider *ProviderVersion, relativePath *string) *string {
 	if relativePath == nil || *relativePath == "" {
 		return nil
 	}
@@ -395,17 +395,17 @@ func (s *Service) GenerateAssetURL(policy *PolicyVersion, relativePath *string) 
 		return relativePath
 	}
 
-	fullURL := s.urlService.GenerateAssetURL(policy.PolicyName, policy.Version, policy.DocVersion, *relativePath)
+	fullURL := s.urlService.GenerateAssetURL(provider.ProviderName, provider.Version, provider.DocVersion, *relativePath)
 	return &fullURL
 }
 
 // New methods for two-table architecture logic
 
-// ReleasePolicyVersion handles POLICY RELEASE flow (definition storage)
-// This creates a patch version entry with the policy definition
-func (s *Service) ReleasePolicyVersion(ctx context.Context, policyName, version, definitionYAML, requestID string) error {
-	s.logger.Info("Processing policy RELEASE (definition storage)",
-		zap.String("policy_name", policyName),
+// ReleaseProviderVersion handles PROVIDER RELEASE flow (definition storage)
+// This creates a patch version entry with the provider definition
+func (s *Service) ReleaseProviderVersion(ctx context.Context, providerName, version, definitionYAML, requestID string) error {
+	s.logger.Info("Processing provider RELEASE (definition storage)",
+		zap.String("provider_name", providerName),
 		zap.String("version", version),
 		zap.String("request_id", requestID),
 		zap.Int("definition_size", len(definitionYAML)))
@@ -413,7 +413,7 @@ func (s *Service) ReleasePolicyVersion(ctx context.Context, policyName, version,
 	// Validate version format (should be x.x.x for release)
 	if err := ValidatePatchVersion(version); err != nil {
 		s.logger.Error("Version format validation failed",
-			zap.String("policy_name", policyName),
+			zap.String("provider_name", providerName),
 			zap.String("version", version),
 			zap.String("request_id", requestID),
 			zap.Error(err))
@@ -421,10 +421,10 @@ func (s *Service) ReleasePolicyVersion(ctx context.Context, policyName, version,
 	}
 
 	// Check if patch version already exists
-	patchExists, err := s.repo.CheckPatchVersionExists(ctx, policyName, version)
+	patchExists, err := s.repo.CheckPatchVersionExists(ctx, providerName, version)
 	if err != nil {
 		s.logger.Error("Failed to check existing patch version",
-			zap.String("policy_name", policyName),
+			zap.String("provider_name", providerName),
 			zap.String("version", version),
 			zap.String("request_id", requestID),
 			zap.Error(err))
@@ -432,45 +432,45 @@ func (s *Service) ReleasePolicyVersion(ctx context.Context, policyName, version,
 	}
 	if patchExists {
 		s.logger.Warn("Patch version already exists",
-			zap.String("policy_name", policyName),
+			zap.String("provider_name", providerName),
 			zap.String("version", version),
 			zap.String("request_id", requestID))
-		return errs.NewConflictError(errs.CodeConflictError, "Policy version already released", map[string]any{
-			"policyName": policyName,
-			"version":    version,
+		return errs.NewConflictError(errs.CodeConflictError, "Provider version already released", map[string]any{
+			"providerName": providerName,
+			"version":      version,
 		})
 	}
 
 	// Create patch version with definition
 	now := time.Now()
-	patchVersionData := &PolicyPatchVersion{
-		PolicyName:     policyName,
+	patchVersionData := &ProviderPatchVersion{
+		ProviderName:   providerName,
 		Version:        version,        // x.x.x format
-		DefinitionYAML: definitionYAML, // Store the policy definition
+		DefinitionYAML: definitionYAML, // Store the provider definition
 		ReleaseDate:    &now,
 	}
 
 	_, err = s.repo.CreatePatchVersion(ctx, patchVersionData)
 	if err != nil {
 		s.logger.Error("Failed to create patch version",
-			zap.String("policy_name", policyName),
+			zap.String("provider_name", providerName),
 			zap.String("version", version),
 			zap.String("request_id", requestID),
 			zap.Error(err))
 		return err
 	}
 
-	s.logger.Info("Policy version released successfully",
-		zap.String("policy_name", policyName),
+	s.logger.Info("Provider version released successfully",
+		zap.String("provider_name", providerName),
 		zap.String("version", version),
 		zap.String("request_id", requestID))
 
 	return nil
 }
 
-// UpsertPolicyMinorVersion upserts a policy minor version
-func (s *Service) UpsertPolicyMinorVersion(ctx context.Context, version *PolicyMinorVersion) (*PolicyMinorVersion, error) {
-	return s.repo.UpsertPolicyMinorVersion(ctx, version)
+// UpsertProviderMinorVersion upserts a provider minor version
+func (s *Service) UpsertProviderMinorVersion(ctx context.Context, version *ProviderMinorVersion) (*ProviderMinorVersion, error) {
+	return s.repo.UpsertProviderMinorVersion(ctx, version)
 }
 
 // BeginTx starts a new database transaction
@@ -478,22 +478,22 @@ func (s *Service) BeginTx(ctx context.Context) (pgx.Tx, error) {
 	return s.repo.BeginTx(ctx)
 }
 
-// UpsertPolicyMinorVersionTx upserts a policy minor version within an existing transaction
-func (s *Service) UpsertPolicyMinorVersionTx(ctx context.Context, tx pgx.Tx, version *PolicyMinorVersion) (*PolicyMinorVersion, error) {
-	return s.repo.UpsertPolicyMinorVersionTx(ctx, tx, version)
+// UpsertProviderMinorVersionTx upserts a provider minor version within an existing transaction
+func (s *Service) UpsertProviderMinorVersionTx(ctx context.Context, tx pgx.Tx, version *ProviderMinorVersion) (*ProviderMinorVersion, error) {
+	return s.repo.UpsertProviderMinorVersionTx(ctx, tx, version)
 }
 
-// DeletePolicyDocsByVersionIDTx removes all documentation for a specific version within an existing transaction
-func (s *Service) DeletePolicyDocsByVersionIDTx(ctx context.Context, tx pgx.Tx, versionID int32) error {
-	return s.repo.DeletePolicyDocsByVersionIDTx(ctx, tx, versionID)
+// DeleteProviderDocsByVersionIDTx removes all documentation for a specific version within an existing transaction
+func (s *Service) DeleteProviderDocsByVersionIDTx(ctx context.Context, tx pgx.Tx, versionID int32) error {
+	return s.repo.DeleteProviderDocsByVersionIDTx(ctx, tx, versionID)
 }
 
-// UpsertPolicyDocTx creates or updates a documentation page within an existing transaction
-func (s *Service) UpsertPolicyDocTx(ctx context.Context, tx pgx.Tx, doc *PolicyDoc) (*PolicyDoc, error) {
-	return s.repo.UpsertPolicyDocTx(ctx, tx, doc)
+// UpsertProviderDocTx creates or updates a documentation page within an existing transaction
+func (s *Service) UpsertProviderDocTx(ctx context.Context, tx pgx.Tx, doc *ProviderDoc) (*ProviderDoc, error) {
+	return s.repo.UpsertProviderDocTx(ctx, tx, doc)
 }
 
-// AcquireAdvisoryLock acquires a transaction-scoped advisory lock to prevent concurrent access to the same policy version
-func (s *Service) AcquireAdvisoryLock(ctx context.Context, tx pgx.Tx, policyName, version string) error {
-	return s.repo.AcquireAdvisoryLock(ctx, tx, policyName, version)
+// AcquireAdvisoryLock acquires a transaction-scoped advisory lock to prevent concurrent access to the same provider version
+func (s *Service) AcquireAdvisoryLock(ctx context.Context, tx pgx.Tx, providerName, version string) error {
+	return s.repo.AcquireAdvisoryLock(ctx, tx, providerName, version)
 }

@@ -19,10 +19,10 @@ const (
 	MaxDocsZipSize  = 20 << 20 // 20MB maximum for documentation ZIP files
 
 	// Multipart Form Limits
-	PolicyCreationMultipartLimit = 100 << 20 // 100MB for policy creation (docs zip)
-	PolicyReleaseMultipartLimit  = 10 << 20  // 10MB for policy release (definition file)
+	ProviderCreationMultipartLimit = 100 << 20 // 100MB for provider creation (docs zip)
+	ProviderReleaseMultipartLimit  = 10 << 20  // 10MB for provider release (definition file)
 
-	// Policy File Limits (consolidating from policy package)
+	// Provider File Limits (consolidating from provider package)
 	MaxDefinitionSize = 1 << 20 // 1MB for YAML files
 
 	// Path and Name Limits

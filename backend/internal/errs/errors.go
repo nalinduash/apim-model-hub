@@ -17,16 +17,16 @@ import (
 type Code string
 
 const (
-	CodePolicyVersionNotFound    Code = "POLICY_VERSION_NOT_FOUND"
-	CodePolicyDefinitionNotFound Code = "POLICY_DEFINITION_NOT_FOUND"
-	CodeDocNotFound              Code = "DOC_NOT_FOUND"
-	CodeDocsIndexNotFound        Code = "DOCS_INDEX_NOT_FOUND"
-	CodeValidationError          Code = "VALIDATION_ERROR"
-	CodeConflictError            Code = "CONFLICT_ERROR"
-	CodeSyncFetchFailed          Code = "SYNC_FETCH_FAILED"
-	CodeInternalServerError      Code = "INTERNAL_SERVER_ERROR"
-	CodeDatabaseError            Code = "DB_ERROR"
-	CodeUploadFailed             Code = "UPLOAD_FAILED"
+	CodeProviderVersionNotFound    Code = "PROVIDER_VERSION_NOT_FOUND"
+	CodeProviderDefinitionNotFound Code = "PROVIDER_DEFINITION_NOT_FOUND"
+	CodeDocNotFound                Code = "DOC_NOT_FOUND"
+	CodeDocsIndexNotFound          Code = "DOCS_INDEX_NOT_FOUND"
+	CodeValidationError            Code = "VALIDATION_ERROR"
+	CodeConflictError              Code = "CONFLICT_ERROR"
+	CodeSyncFetchFailed            Code = "SYNC_FETCH_FAILED"
+	CodeInternalServerError        Code = "INTERNAL_SERVER_ERROR"
+	CodeDatabaseError              Code = "DB_ERROR"
+	CodeUploadFailed               Code = "UPLOAD_FAILED"
 )
 
 // AppError represents a structured application error
@@ -102,26 +102,26 @@ func SanitizeDatabaseError(operation string) *AppError {
 	}
 }
 
-// PolicyVersionNotFound creates a policy version not found error
-func PolicyVersionNotFound(name, version string) *AppError {
+// ProviderVersionNotFound creates a provider version not found error
+func ProviderVersionNotFound(name, version string) *AppError {
 	return NewNotFoundError(
-		CodePolicyVersionNotFound,
-		"Policy version not found",
+		CodeProviderVersionNotFound,
+		"Provider version not found",
 		map[string]any{
-			"policyName": name,
-			"version":    version,
+			"providerName": name,
+			"version":      version,
 		},
 	)
 }
 
-// PolicyDefinitionNotFound creates a policy definition not found error
-func PolicyDefinitionNotFound(name, version string) *AppError {
+// ProviderDefinitionNotFound creates a provider definition not found error
+func ProviderDefinitionNotFound(name, version string) *AppError {
 	return NewNotFoundError(
-		CodePolicyDefinitionNotFound,
-		"Policy definition not found",
+		CodeProviderDefinitionNotFound,
+		"Provider definition not found",
 		map[string]any{
-			"policyName": name,
-			"version":    version,
+			"providerName": name,
+			"version":      version,
 		},
 	)
 }

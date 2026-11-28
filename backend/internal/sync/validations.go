@@ -57,7 +57,7 @@ func ValidateProviderCreationRequest(c *gin.Context) *errs.AppError {
 }
 
 // ValidateProviderReleaseRequest validates the request for provider release
-// Checks Content-Type for multipart/form-data and required definition file
+// Checks Content-Type for multipart/form-data, required definition and gateway template files
 func ValidateProviderReleaseRequest(c *gin.Context) *errs.AppError {
 	contentType := c.GetHeader("Content-Type")
 	if !strings.Contains(contentType, "multipart/form-data") {
@@ -75,6 +75,23 @@ func ValidateProviderReleaseRequest(c *gin.Context) *errs.AppError {
 	// Validate definition file size and extension
 	if validationErr := validation.ValidateUploadedFile(definitionFileHeader, []string{".yaml", ".yml"}, constants.MaxDefinitionSize); validationErr != nil {
 		return validationErr
+	}
+
+	gatewayTemplateFileHeader, err := c.FormFile("gatewayTemplate")
+	if err != nil {
+		return errs.NewValidationError("gateway template file is required", map[string]any{"error": err.Error()})
+	}
+
+	// Validate gateway template file size and extension
+	if validationErr := validation.ValidateUploadedFile(gatewayTemplateFileHeader, []string{".yaml", ".yml"}, constants.MaxDefinitionSize); validationErr != nil {
+		return validationErr
+	}
+
+	// Validate platform template file size and extension (the platform template is optional)
+	if platformTemplateFileHeader, err := c.FormFile("platformTemplate"); err == nil {
+		if validationErr := validation.ValidateUploadedFile(platformTemplateFileHeader, []string{".json"}, constants.MaxDefinitionSize); validationErr != nil {
+			return validationErr
+		}
 	}
 
 	return nil

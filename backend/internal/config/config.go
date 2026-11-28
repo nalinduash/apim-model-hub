@@ -76,7 +76,7 @@ type ProviderConfig struct {
 	HTTPTimeout                 int      // in seconds
 	SyncTimeout                 int      // in seconds
 	MaxConcurrentUploads        int      // max concurrent upload operations
-	AdditionalCategories        []string // additional categories from environment
+	AdditionalHostingTypes      []string // additional hosting types from environment
 }
 
 // Load loads configuration from environment variables
@@ -117,7 +117,7 @@ func Load() (*Config, error) {
 			HTTPTimeout:                 getEnvAsInt("PROVIDER_HTTP_TIMEOUT", constants.DefaultProviderHTTPTimeout),
 			SyncTimeout:                 getEnvAsInt("PROVIDER_SYNC_TIMEOUT", constants.DefaultProviderSyncTimeout),
 			MaxConcurrentUploads:        getEnvAsInt("PROVIDER_MAX_CONCURRENT_UPLOADS", constants.DefaultProviderMaxConcurrentUpload),
-			AdditionalCategories:        parseCommaSeparated(getEnv("ADDITIONAL_PROVIDER_CATEGORIES", "")),
+			AdditionalHostingTypes:      parseCommaSeparated(getEnv("ADDITIONAL_PROVIDER_HOSTING_TYPES", "")),
 		},
 	}
 
@@ -253,10 +253,10 @@ func (c *Config) Validate() *errs.AppError {
 		})
 	}
 
-	// Validate additional categories
-	for _, category := range c.Provider.AdditionalCategories {
-		if strings.TrimSpace(category) == "" {
-			return errs.NewValidationError("additional provider categories cannot be empty or whitespace", nil)
+	// Validate additional hosting types
+	for _, hostingType := range c.Provider.AdditionalHostingTypes {
+		if strings.TrimSpace(hostingType) == "" {
+			return errs.NewValidationError("additional provider hosting types cannot be empty or whitespace", nil)
 		}
 	}
 

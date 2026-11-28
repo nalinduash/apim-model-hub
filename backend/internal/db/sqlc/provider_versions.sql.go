@@ -91,7 +91,9 @@ WITH search_context AS (
 scored AS (
     SELECT
         pmv.id, pmv.provider_name, pmv.minor_version, pmv.is_latest, pmv.display_name,
-        pmv.provider, pmv.description, pmv.categories, (pmv.icon IS NOT NULL)::BOOLEAN AS has_icon,
+        pmv.provider, pmv.description, pmv.hosting, pmv.wire_format, pmv.default_url, pmv.auth, pmv.links,
+        pmv.certification_level, pmv.certification_since, (pmv.icon IS NOT NULL)::BOOLEAN AS has_icon,
+        (SELECT COUNT(*) FROM provider_models pm WHERE pm.provider_minor_version_id = pmv.id)::INT AS model_count,
         pmv.created_at, pmv.updated_at,
         CASE
             WHEN sc.no_search THEN 1.0
@@ -107,12 +109,13 @@ scored AS (
       AND (sc.no_search OR
            pmv.display_name_tsvector @@ sc.query OR
            pmv.description_tsvector @@ sc.query)
-      AND ($2::text[] IS NULL OR pmv.categories ?| $2::text[])
-      AND ($3::text[] IS NULL OR pmv.provider = ANY($3::text[]))
+      AND ($2::text[] IS NULL OR pmv.hosting = ANY($2::text[]))
+      AND ($3::text[] IS NULL OR pmv.wire_format = ANY($3::text[]))
 )
 SELECT
     id, provider_name, minor_version, is_latest, display_name, provider, description,
-    categories, has_icon, created_at, updated_at, total_count
+    hosting, wire_format, default_url, auth, links, certification_level, certification_since,
+    has_icon, model_count, created_at, updated_at, total_count
 FROM scored
 ORDER BY
     search_rank DESC,
@@ -129,18 +132,25 @@ type FilterProvidersByMultipleParams struct {
 }
 
 type FilterProvidersByMultipleRow struct {
-	ID           int32              `json:"id"`
-	ProviderName string             `json:"provider_name"`
-	MinorVersion string             `json:"minor_version"`
-	IsLatest     pgtype.Bool        `json:"is_latest"`
-	DisplayName  string             `json:"display_name"`
-	Provider     string             `json:"provider"`
-	Description  pgtype.Text        `json:"description"`
-	Categories   []byte             `json:"categories"`
-	HasIcon      bool               `json:"has_icon"`
-	CreatedAt    pgtype.Timestamptz `json:"created_at"`
-	UpdatedAt    pgtype.Timestamptz `json:"updated_at"`
-	TotalCount   int64              `json:"total_count"`
+	ID                 int32              `json:"id"`
+	ProviderName       string             `json:"provider_name"`
+	MinorVersion       string             `json:"minor_version"`
+	IsLatest           pgtype.Bool        `json:"is_latest"`
+	DisplayName        string             `json:"display_name"`
+	Provider           string             `json:"provider"`
+	Description        pgtype.Text        `json:"description"`
+	Hosting            string             `json:"hosting"`
+	WireFormat         string             `json:"wire_format"`
+	DefaultUrl         pgtype.Text        `json:"default_url"`
+	Auth               []byte             `json:"auth"`
+	Links              []byte             `json:"links"`
+	CertificationLevel pgtype.Text        `json:"certification_level"`
+	CertificationSince pgtype.Text        `json:"certification_since"`
+	HasIcon            bool               `json:"has_icon"`
+	ModelCount         int32              `json:"model_count"`
+	CreatedAt          pgtype.Timestamptz `json:"created_at"`
+	UpdatedAt          pgtype.Timestamptz `json:"updated_at"`
+	TotalCount         int64              `json:"total_count"`
 }
 
 func (q *Queries) FilterProvidersByMultiple(ctx context.Context, arg FilterProvidersByMultipleParams) ([]FilterProvidersByMultipleRow, error) {
@@ -166,8 +176,15 @@ func (q *Queries) FilterProvidersByMultiple(ctx context.Context, arg FilterProvi
 			&i.DisplayName,
 			&i.Provider,
 			&i.Description,
-			&i.Categories,
+			&i.Hosting,
+			&i.WireFormat,
+			&i.DefaultUrl,
+			&i.Auth,
+			&i.Links,
+			&i.CertificationLevel,
+			&i.CertificationSince,
 			&i.HasIcon,
+			&i.ModelCount,
 			&i.CreatedAt,
 			&i.UpdatedAt,
 			&i.TotalCount,
@@ -182,32 +199,31 @@ func (q *Queries) FilterProvidersByMultiple(ctx context.Context, arg FilterProvi
 	return items, nil
 }
 
-const getDistinctCategories = `-- name: GetDistinctCategories :many
+const getDistinctHostingTypes = `-- name: GetDistinctHostingTypes :many
 
-SELECT DISTINCT jsonb_array_elements_text(categories) as category
+SELECT DISTINCT hosting
 FROM provider_minor_version
-WHERE categories IS NOT NULL 
-  AND jsonb_typeof(categories) = 'array' 
-  AND jsonb_array_length(categories) > 0
-ORDER BY category
+WHERE hosting IS NOT NULL
+  AND hosting != ''
+ORDER BY hosting
 `
 
 // =============================================================================
 // METADATA OPERATIONS (using minor versions only)
 // =============================================================================
-func (q *Queries) GetDistinctCategories(ctx context.Context) ([]string, error) {
-	rows, err := q.db.Query(ctx, getDistinctCategories)
+func (q *Queries) GetDistinctHostingTypes(ctx context.Context) ([]string, error) {
+	rows, err := q.db.Query(ctx, getDistinctHostingTypes)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
 	items := []string{}
 	for rows.Next() {
-		var category string
-		if err := rows.Scan(&category); err != nil {
+		var hosting string
+		if err := rows.Scan(&hosting); err != nil {
 			return nil, err
 		}
-		items = append(items, category)
+		items = append(items, hosting)
 	}
 	if err := rows.Err(); err != nil {
 		return nil, err
@@ -215,27 +231,27 @@ func (q *Queries) GetDistinctCategories(ctx context.Context) ([]string, error) {
 	return items, nil
 }
 
-const getDistinctProviders = `-- name: GetDistinctProviders :many
-SELECT DISTINCT provider
+const getDistinctWireFormats = `-- name: GetDistinctWireFormats :many
+SELECT DISTINCT wire_format
 FROM provider_minor_version
-WHERE provider IS NOT NULL 
-  AND provider != ''
-ORDER BY provider
+WHERE wire_format IS NOT NULL
+  AND wire_format != ''
+ORDER BY wire_format
 `
 
-func (q *Queries) GetDistinctProviders(ctx context.Context) ([]string, error) {
-	rows, err := q.db.Query(ctx, getDistinctProviders)
+func (q *Queries) GetDistinctWireFormats(ctx context.Context) ([]string, error) {
+	rows, err := q.db.Query(ctx, getDistinctWireFormats)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
 	items := []string{}
 	for rows.Next() {
-		var provider string
-		if err := rows.Scan(&provider); err != nil {
+		var wire_format string
+		if err := rows.Scan(&wire_format); err != nil {
 			return nil, err
 		}
-		items = append(items, provider)
+		items = append(items, wire_format)
 	}
 	if err := rows.Err(); err != nil {
 		return nil, err
@@ -258,9 +274,23 @@ type GetLatestPatchVersionForMinorVersionParams struct {
 	MinorVersionString pgtype.Text `json:"minor_version_string"`
 }
 
-func (q *Queries) GetLatestPatchVersionForMinorVersion(ctx context.Context, arg GetLatestPatchVersionForMinorVersionParams) (ProviderPatchVersion, error) {
+type GetLatestPatchVersionForMinorVersionRow struct {
+	ID                 int32              `json:"id"`
+	ProviderName       string             `json:"provider_name"`
+	Version            string             `json:"version"`
+	DefinitionYaml     string             `json:"definition_yaml"`
+	ReleaseDate        pgtype.Date        `json:"release_date"`
+	MajorVersion       pgtype.Int4        `json:"major_version"`
+	MinorVersion       pgtype.Int4        `json:"minor_version"`
+	PatchVersion       pgtype.Int4        `json:"patch_version"`
+	MinorVersionString pgtype.Text        `json:"minor_version_string"`
+	CreatedAt          pgtype.Timestamptz `json:"created_at"`
+	UpdatedAt          pgtype.Timestamptz `json:"updated_at"`
+}
+
+func (q *Queries) GetLatestPatchVersionForMinorVersion(ctx context.Context, arg GetLatestPatchVersionForMinorVersionParams) (GetLatestPatchVersionForMinorVersionRow, error) {
 	row := q.db.QueryRow(ctx, getLatestPatchVersionForMinorVersion, arg.ProviderName, arg.MinorVersionString)
-	var i ProviderPatchVersion
+	var i GetLatestPatchVersionForMinorVersionRow
 	err := row.Scan(
 		&i.ID,
 		&i.ProviderName,
@@ -279,7 +309,9 @@ func (q *Queries) GetLatestPatchVersionForMinorVersion(ctx context.Context, arg 
 
 const getLatestProviderVersion = `-- name: GetLatestProviderVersion :one
 SELECT id, provider_name, minor_version, is_latest, display_name, provider, description,
-       categories, (icon IS NOT NULL)::BOOLEAN AS has_icon,
+       hosting, wire_format, default_url, auth, links, certification_level, certification_since,
+       (icon IS NOT NULL)::BOOLEAN AS has_icon,
+       (SELECT COUNT(*) FROM provider_models pm WHERE pm.provider_minor_version_id = provider_minor_version.id)::INT AS model_count,
        models_checksum, metadata_checksum,
        created_at, updated_at
 FROM provider_minor_version
@@ -287,19 +319,26 @@ WHERE provider_name = $1 AND is_latest = TRUE
 `
 
 type GetLatestProviderVersionRow struct {
-	ID               int32              `json:"id"`
-	ProviderName     string             `json:"provider_name"`
-	MinorVersion     string             `json:"minor_version"`
-	IsLatest         pgtype.Bool        `json:"is_latest"`
-	DisplayName      string             `json:"display_name"`
-	Provider         string             `json:"provider"`
-	Description      pgtype.Text        `json:"description"`
-	Categories       []byte             `json:"categories"`
-	HasIcon          bool               `json:"has_icon"`
-	ModelsChecksum   pgtype.Text        `json:"models_checksum"`
-	MetadataChecksum pgtype.Text        `json:"metadata_checksum"`
-	CreatedAt        pgtype.Timestamptz `json:"created_at"`
-	UpdatedAt        pgtype.Timestamptz `json:"updated_at"`
+	ID                 int32              `json:"id"`
+	ProviderName       string             `json:"provider_name"`
+	MinorVersion       string             `json:"minor_version"`
+	IsLatest           pgtype.Bool        `json:"is_latest"`
+	DisplayName        string             `json:"display_name"`
+	Provider           string             `json:"provider"`
+	Description        pgtype.Text        `json:"description"`
+	Hosting            string             `json:"hosting"`
+	WireFormat         string             `json:"wire_format"`
+	DefaultUrl         pgtype.Text        `json:"default_url"`
+	Auth               []byte             `json:"auth"`
+	Links              []byte             `json:"links"`
+	CertificationLevel pgtype.Text        `json:"certification_level"`
+	CertificationSince pgtype.Text        `json:"certification_since"`
+	HasIcon            bool               `json:"has_icon"`
+	ModelCount         int32              `json:"model_count"`
+	ModelsChecksum     pgtype.Text        `json:"models_checksum"`
+	MetadataChecksum   pgtype.Text        `json:"metadata_checksum"`
+	CreatedAt          pgtype.Timestamptz `json:"created_at"`
+	UpdatedAt          pgtype.Timestamptz `json:"updated_at"`
 }
 
 func (q *Queries) GetLatestProviderVersion(ctx context.Context, providerName string) (GetLatestProviderVersionRow, error) {
@@ -313,8 +352,15 @@ func (q *Queries) GetLatestProviderVersion(ctx context.Context, providerName str
 		&i.DisplayName,
 		&i.Provider,
 		&i.Description,
-		&i.Categories,
+		&i.Hosting,
+		&i.WireFormat,
+		&i.DefaultUrl,
+		&i.Auth,
+		&i.Links,
+		&i.CertificationLevel,
+		&i.CertificationSince,
 		&i.HasIcon,
+		&i.ModelCount,
 		&i.ModelsChecksum,
 		&i.MetadataChecksum,
 		&i.CreatedAt,
@@ -362,6 +408,27 @@ func (q *Queries) GetProviderDefinition(ctx context.Context, arg GetProviderDefi
 	return definition_yaml, err
 }
 
+const getProviderGatewayTemplate = `-- name: GetProviderGatewayTemplate :one
+SELECT ppv.gateway_template_yaml
+FROM provider_patch_version ppv
+WHERE ppv.provider_name = $1
+  AND ppv.minor_version_string = $2
+ORDER BY ppv.patch_version DESC
+LIMIT 1
+`
+
+type GetProviderGatewayTemplateParams struct {
+	ProviderName       string      `json:"provider_name"`
+	MinorVersionString pgtype.Text `json:"minor_version_string"`
+}
+
+func (q *Queries) GetProviderGatewayTemplate(ctx context.Context, arg GetProviderGatewayTemplateParams) (string, error) {
+	row := q.db.QueryRow(ctx, getProviderGatewayTemplate, arg.ProviderName, arg.MinorVersionString)
+	var gateway_template_yaml string
+	err := row.Scan(&gateway_template_yaml)
+	return gateway_template_yaml, err
+}
+
 const getProviderIcon = `-- name: GetProviderIcon :one
 SELECT icon
 FROM provider_minor_version
@@ -380,11 +447,34 @@ func (q *Queries) GetProviderIcon(ctx context.Context, arg GetProviderIconParams
 	return icon, err
 }
 
+const getProviderPlatformTemplate = `-- name: GetProviderPlatformTemplate :one
+SELECT ppv.platform_template
+FROM provider_patch_version ppv
+WHERE ppv.provider_name = $1
+  AND ppv.minor_version_string = $2
+ORDER BY ppv.patch_version DESC
+LIMIT 1
+`
+
+type GetProviderPlatformTemplateParams struct {
+	ProviderName       string      `json:"provider_name"`
+	MinorVersionString pgtype.Text `json:"minor_version_string"`
+}
+
+func (q *Queries) GetProviderPlatformTemplate(ctx context.Context, arg GetProviderPlatformTemplateParams) ([]byte, error) {
+	row := q.db.QueryRow(ctx, getProviderPlatformTemplate, arg.ProviderName, arg.MinorVersionString)
+	var platform_template []byte
+	err := row.Scan(&platform_template)
+	return platform_template, err
+}
+
 const getProviderVersion = `-- name: GetProviderVersion :one
 
 
 SELECT id, provider_name, minor_version, is_latest, display_name, provider, description,
-       categories, (icon IS NOT NULL)::BOOLEAN AS has_icon,
+       hosting, wire_format, default_url, auth, links, certification_level, certification_since,
+       (icon IS NOT NULL)::BOOLEAN AS has_icon,
+       (SELECT COUNT(*) FROM provider_models pm WHERE pm.provider_minor_version_id = provider_minor_version.id)::INT AS model_count,
        models_checksum, metadata_checksum,
        created_at, updated_at
 FROM provider_minor_version
@@ -397,19 +487,26 @@ type GetProviderVersionParams struct {
 }
 
 type GetProviderVersionRow struct {
-	ID               int32              `json:"id"`
-	ProviderName     string             `json:"provider_name"`
-	MinorVersion     string             `json:"minor_version"`
-	IsLatest         pgtype.Bool        `json:"is_latest"`
-	DisplayName      string             `json:"display_name"`
-	Provider         string             `json:"provider"`
-	Description      pgtype.Text        `json:"description"`
-	Categories       []byte             `json:"categories"`
-	HasIcon          bool               `json:"has_icon"`
-	ModelsChecksum   pgtype.Text        `json:"models_checksum"`
-	MetadataChecksum pgtype.Text        `json:"metadata_checksum"`
-	CreatedAt        pgtype.Timestamptz `json:"created_at"`
-	UpdatedAt        pgtype.Timestamptz `json:"updated_at"`
+	ID                 int32              `json:"id"`
+	ProviderName       string             `json:"provider_name"`
+	MinorVersion       string             `json:"minor_version"`
+	IsLatest           pgtype.Bool        `json:"is_latest"`
+	DisplayName        string             `json:"display_name"`
+	Provider           string             `json:"provider"`
+	Description        pgtype.Text        `json:"description"`
+	Hosting            string             `json:"hosting"`
+	WireFormat         string             `json:"wire_format"`
+	DefaultUrl         pgtype.Text        `json:"default_url"`
+	Auth               []byte             `json:"auth"`
+	Links              []byte             `json:"links"`
+	CertificationLevel pgtype.Text        `json:"certification_level"`
+	CertificationSince pgtype.Text        `json:"certification_since"`
+	HasIcon            bool               `json:"has_icon"`
+	ModelCount         int32              `json:"model_count"`
+	ModelsChecksum     pgtype.Text        `json:"models_checksum"`
+	MetadataChecksum   pgtype.Text        `json:"metadata_checksum"`
+	CreatedAt          pgtype.Timestamptz `json:"created_at"`
+	UpdatedAt          pgtype.Timestamptz `json:"updated_at"`
 }
 
 // All ProviderVersion queries - two table architecture
@@ -427,8 +524,15 @@ func (q *Queries) GetProviderVersion(ctx context.Context, arg GetProviderVersion
 		&i.DisplayName,
 		&i.Provider,
 		&i.Description,
-		&i.Categories,
+		&i.Hosting,
+		&i.WireFormat,
+		&i.DefaultUrl,
+		&i.Auth,
+		&i.Links,
+		&i.CertificationLevel,
+		&i.CertificationSince,
 		&i.HasIcon,
+		&i.ModelCount,
 		&i.ModelsChecksum,
 		&i.MetadataChecksum,
 		&i.CreatedAt,
@@ -442,19 +546,23 @@ INSERT INTO provider_patch_version (
     provider_name,
     version,
     definition_yaml,
+    gateway_template_yaml,
+    platform_template,
     release_date
 ) VALUES (
-    $1, $2, $3, $4
+    $1, $2, $3, $4, $5, $6
 )
 RETURNING id, provider_name, version, definition_yaml, release_date, major_version,
          minor_version, patch_version, created_at, updated_at
 `
 
 type InsertProviderPatchVersionParams struct {
-	ProviderName   string      `json:"provider_name"`
-	Version        string      `json:"version"`
-	DefinitionYaml string      `json:"definition_yaml"`
-	ReleaseDate    pgtype.Date `json:"release_date"`
+	ProviderName        string      `json:"provider_name"`
+	Version             string      `json:"version"`
+	DefinitionYaml      string      `json:"definition_yaml"`
+	GatewayTemplateYaml string      `json:"gateway_template_yaml"`
+	PlatformTemplate    []byte      `json:"platform_template"`
+	ReleaseDate         pgtype.Date `json:"release_date"`
 }
 
 type InsertProviderPatchVersionRow struct {
@@ -475,6 +583,8 @@ func (q *Queries) InsertProviderPatchVersion(ctx context.Context, arg InsertProv
 		arg.ProviderName,
 		arg.Version,
 		arg.DefinitionYaml,
+		arg.GatewayTemplateYaml,
+		arg.PlatformTemplate,
 		arg.ReleaseDate,
 	)
 	var i InsertProviderPatchVersionRow
@@ -496,7 +606,9 @@ func (q *Queries) InsertProviderPatchVersion(ctx context.Context, arg InsertProv
 const listProviderVersions = `-- name: ListProviderVersions :many
 
 SELECT id, provider_name, minor_version, is_latest, display_name, provider, description,
-       categories, (icon IS NOT NULL)::BOOLEAN AS has_icon,
+       hosting, wire_format, default_url, auth, links, certification_level, certification_since,
+       (icon IS NOT NULL)::BOOLEAN AS has_icon,
+       (SELECT COUNT(*) FROM provider_models pm WHERE pm.provider_minor_version_id = provider_minor_version.id)::INT AS model_count,
        models_checksum, metadata_checksum,
        created_at, updated_at
 FROM provider_minor_version
@@ -512,19 +624,26 @@ type ListProviderVersionsParams struct {
 }
 
 type ListProviderVersionsRow struct {
-	ID               int32              `json:"id"`
-	ProviderName     string             `json:"provider_name"`
-	MinorVersion     string             `json:"minor_version"`
-	IsLatest         pgtype.Bool        `json:"is_latest"`
-	DisplayName      string             `json:"display_name"`
-	Provider         string             `json:"provider"`
-	Description      pgtype.Text        `json:"description"`
-	Categories       []byte             `json:"categories"`
-	HasIcon          bool               `json:"has_icon"`
-	ModelsChecksum   pgtype.Text        `json:"models_checksum"`
-	MetadataChecksum pgtype.Text        `json:"metadata_checksum"`
-	CreatedAt        pgtype.Timestamptz `json:"created_at"`
-	UpdatedAt        pgtype.Timestamptz `json:"updated_at"`
+	ID                 int32              `json:"id"`
+	ProviderName       string             `json:"provider_name"`
+	MinorVersion       string             `json:"minor_version"`
+	IsLatest           pgtype.Bool        `json:"is_latest"`
+	DisplayName        string             `json:"display_name"`
+	Provider           string             `json:"provider"`
+	Description        pgtype.Text        `json:"description"`
+	Hosting            string             `json:"hosting"`
+	WireFormat         string             `json:"wire_format"`
+	DefaultUrl         pgtype.Text        `json:"default_url"`
+	Auth               []byte             `json:"auth"`
+	Links              []byte             `json:"links"`
+	CertificationLevel pgtype.Text        `json:"certification_level"`
+	CertificationSince pgtype.Text        `json:"certification_since"`
+	HasIcon            bool               `json:"has_icon"`
+	ModelCount         int32              `json:"model_count"`
+	ModelsChecksum     pgtype.Text        `json:"models_checksum"`
+	MetadataChecksum   pgtype.Text        `json:"metadata_checksum"`
+	CreatedAt          pgtype.Timestamptz `json:"created_at"`
+	UpdatedAt          pgtype.Timestamptz `json:"updated_at"`
 }
 
 // =============================================================================
@@ -547,8 +666,15 @@ func (q *Queries) ListProviderVersions(ctx context.Context, arg ListProviderVers
 			&i.DisplayName,
 			&i.Provider,
 			&i.Description,
-			&i.Categories,
+			&i.Hosting,
+			&i.WireFormat,
+			&i.DefaultUrl,
+			&i.Auth,
+			&i.Links,
+			&i.CertificationLevel,
+			&i.CertificationSince,
 			&i.HasIcon,
+			&i.ModelCount,
 			&i.ModelsChecksum,
 			&i.MetadataChecksum,
 			&i.CreatedAt,
@@ -569,20 +695,22 @@ WITH filtered_providers AS (
     SELECT provider_name
     FROM provider_minor_version
     WHERE is_latest = TRUE
-      AND ($1::text[] IS NULL OR categories ?| $1::text[])
-      AND ($2::text[] IS NULL OR provider = ANY($2::text[]))
+      AND ($1::text[] IS NULL OR hosting = ANY($1::text[]))
+      AND ($2::text[] IS NULL OR wire_format = ANY($2::text[]))
 ),
 provider_counts AS (
     SELECT COUNT(*) as total_count FROM filtered_providers
 )
 SELECT pmv.id, pmv.provider_name, pmv.minor_version, pmv.is_latest, pmv.display_name,
-       pmv.provider, pmv.description, pmv.categories, (pmv.icon IS NOT NULL)::BOOLEAN AS has_icon,
+       pmv.provider, pmv.description, pmv.hosting, pmv.wire_format, pmv.default_url, pmv.auth, pmv.links,
+       pmv.certification_level, pmv.certification_since, (pmv.icon IS NOT NULL)::BOOLEAN AS has_icon,
+       (SELECT COUNT(*) FROM provider_models pm WHERE pm.provider_minor_version_id = pmv.id)::INT AS model_count,
        pmv.created_at, pmv.updated_at, pc.total_count
 FROM provider_minor_version pmv
 CROSS JOIN provider_counts pc
 WHERE pmv.is_latest = TRUE
-  AND ($1::text[] IS NULL OR pmv.categories ?| $1::text[])
-  AND ($2::text[] IS NULL OR pmv.provider = ANY($2::text[]))
+  AND ($1::text[] IS NULL OR pmv.hosting = ANY($1::text[]))
+  AND ($2::text[] IS NULL OR pmv.wire_format = ANY($2::text[]))
 ORDER BY display_name ASC
 LIMIT $3 OFFSET $4
 `
@@ -595,18 +723,25 @@ type ListProvidersFilteredWithCountParams struct {
 }
 
 type ListProvidersFilteredWithCountRow struct {
-	ID           int32              `json:"id"`
-	ProviderName string             `json:"provider_name"`
-	MinorVersion string             `json:"minor_version"`
-	IsLatest     pgtype.Bool        `json:"is_latest"`
-	DisplayName  string             `json:"display_name"`
-	Provider     string             `json:"provider"`
-	Description  pgtype.Text        `json:"description"`
-	Categories   []byte             `json:"categories"`
-	HasIcon      bool               `json:"has_icon"`
-	CreatedAt    pgtype.Timestamptz `json:"created_at"`
-	UpdatedAt    pgtype.Timestamptz `json:"updated_at"`
-	TotalCount   int64              `json:"total_count"`
+	ID                 int32              `json:"id"`
+	ProviderName       string             `json:"provider_name"`
+	MinorVersion       string             `json:"minor_version"`
+	IsLatest           pgtype.Bool        `json:"is_latest"`
+	DisplayName        string             `json:"display_name"`
+	Provider           string             `json:"provider"`
+	Description        pgtype.Text        `json:"description"`
+	Hosting            string             `json:"hosting"`
+	WireFormat         string             `json:"wire_format"`
+	DefaultUrl         pgtype.Text        `json:"default_url"`
+	Auth               []byte             `json:"auth"`
+	Links              []byte             `json:"links"`
+	CertificationLevel pgtype.Text        `json:"certification_level"`
+	CertificationSince pgtype.Text        `json:"certification_since"`
+	HasIcon            bool               `json:"has_icon"`
+	ModelCount         int32              `json:"model_count"`
+	CreatedAt          pgtype.Timestamptz `json:"created_at"`
+	UpdatedAt          pgtype.Timestamptz `json:"updated_at"`
+	TotalCount         int64              `json:"total_count"`
 }
 
 func (q *Queries) ListProvidersFilteredWithCount(ctx context.Context, arg ListProvidersFilteredWithCountParams) ([]ListProvidersFilteredWithCountRow, error) {
@@ -631,8 +766,15 @@ func (q *Queries) ListProvidersFilteredWithCount(ctx context.Context, arg ListPr
 			&i.DisplayName,
 			&i.Provider,
 			&i.Description,
-			&i.Categories,
+			&i.Hosting,
+			&i.WireFormat,
+			&i.DefaultUrl,
+			&i.Auth,
+			&i.Links,
+			&i.CertificationLevel,
+			&i.CertificationSince,
 			&i.HasIcon,
+			&i.ModelCount,
 			&i.CreatedAt,
 			&i.UpdatedAt,
 			&i.TotalCount,
@@ -654,7 +796,9 @@ WITH provider_counts AS (
     WHERE is_latest = TRUE
 )
 SELECT pmv.id, pmv.provider_name, pmv.minor_version, pmv.is_latest, pmv.display_name,
-       pmv.provider, pmv.description, pmv.categories, (pmv.icon IS NOT NULL)::BOOLEAN AS has_icon,
+       pmv.provider, pmv.description, pmv.hosting, pmv.wire_format, pmv.default_url, pmv.auth, pmv.links,
+       pmv.certification_level, pmv.certification_since, (pmv.icon IS NOT NULL)::BOOLEAN AS has_icon,
+       (SELECT COUNT(*) FROM provider_models pm WHERE pm.provider_minor_version_id = pmv.id)::INT AS model_count,
        pmv.created_at, pmv.updated_at, pc.total_count
 FROM provider_minor_version pmv
 CROSS JOIN provider_counts pc
@@ -669,18 +813,25 @@ type ListProvidersSimpleWithCountParams struct {
 }
 
 type ListProvidersSimpleWithCountRow struct {
-	ID           int32              `json:"id"`
-	ProviderName string             `json:"provider_name"`
-	MinorVersion string             `json:"minor_version"`
-	IsLatest     pgtype.Bool        `json:"is_latest"`
-	DisplayName  string             `json:"display_name"`
-	Provider     string             `json:"provider"`
-	Description  pgtype.Text        `json:"description"`
-	Categories   []byte             `json:"categories"`
-	HasIcon      bool               `json:"has_icon"`
-	CreatedAt    pgtype.Timestamptz `json:"created_at"`
-	UpdatedAt    pgtype.Timestamptz `json:"updated_at"`
-	TotalCount   int64              `json:"total_count"`
+	ID                 int32              `json:"id"`
+	ProviderName       string             `json:"provider_name"`
+	MinorVersion       string             `json:"minor_version"`
+	IsLatest           pgtype.Bool        `json:"is_latest"`
+	DisplayName        string             `json:"display_name"`
+	Provider           string             `json:"provider"`
+	Description        pgtype.Text        `json:"description"`
+	Hosting            string             `json:"hosting"`
+	WireFormat         string             `json:"wire_format"`
+	DefaultUrl         pgtype.Text        `json:"default_url"`
+	Auth               []byte             `json:"auth"`
+	Links              []byte             `json:"links"`
+	CertificationLevel pgtype.Text        `json:"certification_level"`
+	CertificationSince pgtype.Text        `json:"certification_since"`
+	HasIcon            bool               `json:"has_icon"`
+	ModelCount         int32              `json:"model_count"`
+	CreatedAt          pgtype.Timestamptz `json:"created_at"`
+	UpdatedAt          pgtype.Timestamptz `json:"updated_at"`
+	TotalCount         int64              `json:"total_count"`
 }
 
 func (q *Queries) ListProvidersSimpleWithCount(ctx context.Context, arg ListProvidersSimpleWithCountParams) ([]ListProvidersSimpleWithCountRow, error) {
@@ -700,8 +851,15 @@ func (q *Queries) ListProvidersSimpleWithCount(ctx context.Context, arg ListProv
 			&i.DisplayName,
 			&i.Provider,
 			&i.Description,
-			&i.Categories,
+			&i.Hosting,
+			&i.WireFormat,
+			&i.DefaultUrl,
+			&i.Auth,
+			&i.Links,
+			&i.CertificationLevel,
+			&i.CertificationSince,
 			&i.HasIcon,
+			&i.ModelCount,
 			&i.CreatedAt,
 			&i.UpdatedAt,
 			&i.TotalCount,
@@ -909,12 +1067,18 @@ INSERT INTO provider_minor_version (
     display_name,
     provider,
     description,
-    categories,
+    hosting,
+    wire_format,
+    default_url,
+    auth,
+    links,
+    certification_level,
+    certification_since,
     icon,
     models_checksum,
     metadata_checksum
 ) VALUES (
-    $1, $2, $3, $4, $5, $6, $7, $8, $9, $10
+    $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16
 )
 ON CONFLICT (provider_name, minor_version)
 DO UPDATE SET
@@ -923,44 +1087,63 @@ DO UPDATE SET
     display_name = CASE WHEN EXCLUDED.display_name IS NOT NULL THEN EXCLUDED.display_name ELSE provider_minor_version.display_name END,
     provider = CASE WHEN EXCLUDED.provider IS NOT NULL THEN EXCLUDED.provider ELSE provider_minor_version.provider END,
     description = CASE WHEN EXCLUDED.description IS NOT NULL THEN EXCLUDED.description ELSE provider_minor_version.description END,
-    categories = CASE WHEN EXCLUDED.categories IS NOT NULL THEN EXCLUDED.categories ELSE provider_minor_version.categories END,
+    hosting = CASE WHEN EXCLUDED.hosting IS NOT NULL THEN EXCLUDED.hosting ELSE provider_minor_version.hosting END,
+    wire_format = CASE WHEN EXCLUDED.wire_format IS NOT NULL THEN EXCLUDED.wire_format ELSE provider_minor_version.wire_format END,
+    default_url = EXCLUDED.default_url,
+    auth = EXCLUDED.auth,
+    links = EXCLUDED.links,
+    certification_level = EXCLUDED.certification_level,
+    certification_since = EXCLUDED.certification_since,
     icon = CASE WHEN EXCLUDED.icon IS NOT NULL THEN EXCLUDED.icon ELSE provider_minor_version.icon END,
     models_checksum = CASE WHEN EXCLUDED.models_checksum IS NOT NULL THEN EXCLUDED.models_checksum ELSE provider_minor_version.models_checksum END,
     metadata_checksum = CASE WHEN EXCLUDED.metadata_checksum IS NOT NULL THEN EXCLUDED.metadata_checksum ELSE provider_minor_version.metadata_checksum END,
     updated_at = NOW()
 RETURNING id, provider_name, minor_version, is_latest, display_name, provider, description,
-         categories, (icon IS NOT NULL)::BOOLEAN AS has_icon,
+         hosting, wire_format, default_url, auth, links, certification_level, certification_since,
+         (icon IS NOT NULL)::BOOLEAN AS has_icon,
          models_checksum, metadata_checksum,
          created_at, updated_at
 `
 
 type UpsertProviderMinorVersionParams struct {
-	ProviderName     string      `json:"provider_name"`
-	MinorVersion     string      `json:"minor_version"`
-	IsLatest         pgtype.Bool `json:"is_latest"`
-	DisplayName      string      `json:"display_name"`
-	Provider         string      `json:"provider"`
-	Description      pgtype.Text `json:"description"`
-	Categories       []byte      `json:"categories"`
-	Icon             []byte      `json:"icon"`
-	ModelsChecksum   pgtype.Text `json:"models_checksum"`
-	MetadataChecksum pgtype.Text `json:"metadata_checksum"`
+	ProviderName       string      `json:"provider_name"`
+	MinorVersion       string      `json:"minor_version"`
+	IsLatest           pgtype.Bool `json:"is_latest"`
+	DisplayName        string      `json:"display_name"`
+	Provider           string      `json:"provider"`
+	Description        pgtype.Text `json:"description"`
+	Hosting            string      `json:"hosting"`
+	WireFormat         string      `json:"wire_format"`
+	DefaultUrl         pgtype.Text `json:"default_url"`
+	Auth               []byte      `json:"auth"`
+	Links              []byte      `json:"links"`
+	CertificationLevel pgtype.Text `json:"certification_level"`
+	CertificationSince pgtype.Text `json:"certification_since"`
+	Icon               []byte      `json:"icon"`
+	ModelsChecksum     pgtype.Text `json:"models_checksum"`
+	MetadataChecksum   pgtype.Text `json:"metadata_checksum"`
 }
 
 type UpsertProviderMinorVersionRow struct {
-	ID               int32              `json:"id"`
-	ProviderName     string             `json:"provider_name"`
-	MinorVersion     string             `json:"minor_version"`
-	IsLatest         pgtype.Bool        `json:"is_latest"`
-	DisplayName      string             `json:"display_name"`
-	Provider         string             `json:"provider"`
-	Description      pgtype.Text        `json:"description"`
-	Categories       []byte             `json:"categories"`
-	HasIcon          bool               `json:"has_icon"`
-	ModelsChecksum   pgtype.Text        `json:"models_checksum"`
-	MetadataChecksum pgtype.Text        `json:"metadata_checksum"`
-	CreatedAt        pgtype.Timestamptz `json:"created_at"`
-	UpdatedAt        pgtype.Timestamptz `json:"updated_at"`
+	ID                 int32              `json:"id"`
+	ProviderName       string             `json:"provider_name"`
+	MinorVersion       string             `json:"minor_version"`
+	IsLatest           pgtype.Bool        `json:"is_latest"`
+	DisplayName        string             `json:"display_name"`
+	Provider           string             `json:"provider"`
+	Description        pgtype.Text        `json:"description"`
+	Hosting            string             `json:"hosting"`
+	WireFormat         string             `json:"wire_format"`
+	DefaultUrl         pgtype.Text        `json:"default_url"`
+	Auth               []byte             `json:"auth"`
+	Links              []byte             `json:"links"`
+	CertificationLevel pgtype.Text        `json:"certification_level"`
+	CertificationSince pgtype.Text        `json:"certification_since"`
+	HasIcon            bool               `json:"has_icon"`
+	ModelsChecksum     pgtype.Text        `json:"models_checksum"`
+	MetadataChecksum   pgtype.Text        `json:"metadata_checksum"`
+	CreatedAt          pgtype.Timestamptz `json:"created_at"`
+	UpdatedAt          pgtype.Timestamptz `json:"updated_at"`
 }
 
 func (q *Queries) UpsertProviderMinorVersion(ctx context.Context, arg UpsertProviderMinorVersionParams) (UpsertProviderMinorVersionRow, error) {
@@ -971,7 +1154,13 @@ func (q *Queries) UpsertProviderMinorVersion(ctx context.Context, arg UpsertProv
 		arg.DisplayName,
 		arg.Provider,
 		arg.Description,
-		arg.Categories,
+		arg.Hosting,
+		arg.WireFormat,
+		arg.DefaultUrl,
+		arg.Auth,
+		arg.Links,
+		arg.CertificationLevel,
+		arg.CertificationSince,
 		arg.Icon,
 		arg.ModelsChecksum,
 		arg.MetadataChecksum,
@@ -985,7 +1174,13 @@ func (q *Queries) UpsertProviderMinorVersion(ctx context.Context, arg UpsertProv
 		&i.DisplayName,
 		&i.Provider,
 		&i.Description,
-		&i.Categories,
+		&i.Hosting,
+		&i.WireFormat,
+		&i.DefaultUrl,
+		&i.Auth,
+		&i.Links,
+		&i.CertificationLevel,
+		&i.CertificationSince,
 		&i.HasIcon,
 		&i.ModelsChecksum,
 		&i.MetadataChecksum,

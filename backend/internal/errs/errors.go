@@ -20,6 +20,7 @@ const (
 	CodeProviderVersionNotFound    Code = "PROVIDER_VERSION_NOT_FOUND"
 	CodeProviderDefinitionNotFound Code = "PROVIDER_DEFINITION_NOT_FOUND"
 	CodeProviderIconNotFound       Code = "PROVIDER_ICON_NOT_FOUND"
+	CodeProviderTemplateNotFound   Code = "PROVIDER_TEMPLATE_NOT_FOUND"
 	CodeValidationError            Code = "VALIDATION_ERROR"
 	CodeConflictError              Code = "CONFLICT_ERROR"
 	CodeSyncFetchFailed            Code = "SYNC_FETCH_FAILED"
@@ -118,6 +119,18 @@ func ProviderDefinitionNotFound(name, version string) *AppError {
 	return NewNotFoundError(
 		CodeProviderDefinitionNotFound,
 		"Provider definition not found",
+		map[string]any{
+			"providerName": name,
+			"version":      version,
+		},
+	)
+}
+
+// ProviderTemplateNotFound creates a provider template not found error
+func ProviderTemplateNotFound(name, version string) *AppError {
+	return NewNotFoundError(
+		CodeProviderTemplateNotFound,
+		"Provider template not found",
 		map[string]any{
 			"providerName": name,
 			"version":      version,

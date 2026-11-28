@@ -49,8 +49,18 @@ CREATE TABLE IF NOT EXISTS provider_minor_version (
     display_name VARCHAR(100) NOT NULL,
     provider VARCHAR(100) NOT NULL,
     description TEXT,
-    categories JSONB,
+    hosting VARCHAR(100) NOT NULL,
+    wire_format VARCHAR(100) NOT NULL,
     icon BYTEA,
+
+    -- Connection Details (auth and links are passed through as published)
+    default_url VARCHAR(1000),
+    auth JSONB,
+    links JSONB,
+
+    -- Certification
+    certification_level VARCHAR(20),
+    certification_since VARCHAR(40),
 
     -- Models and Metadata Checksums
     models_checksum VARCHAR(64),
@@ -81,6 +91,10 @@ CREATE TABLE IF NOT EXISTS provider_patch_version (
     
     -- Provider Definition (moved from minor version)
     definition_yaml TEXT NOT NULL,
+
+    -- Templates generated from the definition
+    gateway_template_yaml TEXT NOT NULL,
+    platform_template JSONB,
     
     -- Patch-specific Metadata
     release_date DATE,
@@ -188,11 +202,11 @@ CREATE INDEX IF NOT EXISTS idx_provider_minor_version_created_at
     ON provider_minor_version (created_at DESC);
 
 -- Search and filtering indexes (scoped to latest versions for performance)
-CREATE INDEX IF NOT EXISTS idx_provider_minor_version_categories_gin
-    ON provider_minor_version USING gin (categories) WHERE is_latest = TRUE;
+CREATE INDEX IF NOT EXISTS idx_provider_minor_version_hosting
+    ON provider_minor_version (hosting) WHERE is_latest = TRUE;
 
-CREATE INDEX IF NOT EXISTS idx_provider_minor_version_provider 
-    ON provider_minor_version (provider) WHERE is_latest = TRUE;
+CREATE INDEX IF NOT EXISTS idx_provider_minor_version_wire_format
+    ON provider_minor_version (wire_format) WHERE is_latest = TRUE;
 
 -- Full-text search indexes
 CREATE INDEX IF NOT EXISTS idx_provider_minor_version_display_name_search

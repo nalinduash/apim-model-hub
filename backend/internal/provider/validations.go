@@ -187,27 +187,45 @@ func ValidateModelStatus(status string) *errs.AppError {
 	}
 }
 
-// ValidateCategories validates categories against allowed list
-// Categories CAN be empty
-func ValidateCategories(categories, allowedCategories []string) *errs.AppError {
-	if len(categories) == 0 {
+// ValidateHosting validates hosting type
+func ValidateHosting(hosting string) *errs.AppError {
+	return validateNonEmptyMaxLen(
+		hosting,
+		"hosting",
+		constants.MaxHostingLength,
+	)
+}
+
+// ValidateWireFormat validates wire format
+func ValidateWireFormat(wireFormat string) *errs.AppError {
+	return validateNonEmptyMaxLen(
+		wireFormat,
+		"wire format",
+		constants.MaxWireFormatLength,
+	)
+}
+
+// ValidateHostingTypes validates hosting types against allowed list
+// Hosting types CAN be empty
+func ValidateHostingTypes(hostingTypes, allowedHostingTypes []string) *errs.AppError {
+	if len(hostingTypes) == 0 {
 		return nil
 	}
 
-	allowed := make(map[string]struct{}, len(allowedCategories))
-	for _, a := range allowedCategories {
+	allowed := make(map[string]struct{}, len(allowedHostingTypes))
+	for _, a := range allowedHostingTypes {
 		allowed[strings.ToLower(strings.TrimSpace(a))] = struct{}{}
 	}
 
-	for i, c := range categories {
-		c = strings.ToLower(strings.TrimSpace(c))
-		if _, ok := allowed[c]; !ok {
+	for i, h := range hostingTypes {
+		h = strings.ToLower(strings.TrimSpace(h))
+		if _, ok := allowed[h]; !ok {
 			return errs.NewValidationError(
-				fmt.Sprintf("category '%s' is not allowed", c),
+				fmt.Sprintf("hosting type '%s' is not allowed", h),
 				map[string]any{
 					"index":    i,
-					"provided": c,
-					"allowed":  allowedCategories,
+					"provided": h,
+					"allowed":  allowedHostingTypes,
 				},
 			)
 		}

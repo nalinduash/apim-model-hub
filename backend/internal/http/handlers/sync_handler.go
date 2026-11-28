@@ -217,7 +217,7 @@ func (h *SyncHandler) readFileContent(fileHeader *multipart.FileHeader) (string,
 }
 
 // ReleaseProviderVersion handles POST /providers/{name}/versions/{version}/release
-// This endpoint notifies the backend when a provider module is released with its definition
+// This endpoint notifies the backend when a provider module is released with its definition and templates
 func (h *SyncHandler) ReleaseProviderVersion(c *gin.Context) {
 	providerName := c.Param("name")
 	version := c.Param("version") // This should be patch version (x.x.x) for release
@@ -313,8 +313,63 @@ func (h *SyncHandler) ReleaseProviderVersion(c *gin.Context) {
 		zap.String("version", version),
 		zap.String("request_id", requestID))
 
+	// Parse gateway template file
+	gatewayTemplateFileHeader, err := c.FormFile("gatewayTemplate")
+	if err != nil {
+		_ = c.Error(errs.NewValidationError("gateway template file is required", map[string]any{
+			"error": err.Error(),
+		}))
+		return
+	}
+
+	gatewayTemplateContent, readErr := h.readFileContent(gatewayTemplateFileHeader)
+	if readErr != nil {
+		_ = c.Error(readErr)
+		return
+	}
+
+	// Validate YAML syntax
+	var gatewayTemplateData interface{}
+	if err := yaml.Unmarshal([]byte(gatewayTemplateContent), &gatewayTemplateData); err != nil {
+		h.logger.Error("Invalid YAML syntax in gateway template file",
+			zap.String("provider_name", providerName),
+			zap.String("version", version),
+			zap.String("request_id", requestID),
+			zap.String("filename", gatewayTemplateFileHeader.Filename),
+			zap.Error(err))
+		_ = c.Error(errs.NewValidationError("invalid YAML syntax in gateway template file", map[string]any{
+			"filename": gatewayTemplateFileHeader.Filename,
+			"error":    err.Error(),
+		}))
+		return
+	}
+
+	// Parse platform template file (optional)
+	var platformTemplate json.RawMessage
+	if platformTemplateFileHeader, err := c.FormFile("platformTemplate"); err == nil {
+		platformTemplateContent, readErr := h.readFileContent(platformTemplateFileHeader)
+		if readErr != nil {
+			_ = c.Error(readErr)
+			return
+		}
+
+		// Validate JSON syntax
+		if !json.Valid([]byte(platformTemplateContent)) {
+			h.logger.Error("Invalid JSON syntax in platform template file",
+				zap.String("provider_name", providerName),
+				zap.String("version", version),
+				zap.String("request_id", requestID),
+				zap.String("filename", platformTemplateFileHeader.Filename))
+			_ = c.Error(errs.NewValidationError("invalid JSON syntax in platform template file", map[string]any{
+				"filename": platformTemplateFileHeader.Filename,
+			}))
+			return
+		}
+		platformTemplate = json.RawMessage(platformTemplateContent)
+	}
+
 	// Delegate to service layer for provider release processing
-	err = h.syncService.ReleaseProviderVersion(c.Request.Context(), providerName, version, definitionContent, requestID)
+	err = h.syncService.ReleaseProviderVersion(c.Request.Context(), providerName, version, definitionContent, gatewayTemplateContent, platformTemplate, requestID)
 	if err != nil {
 		h.logger.Error("Provider release failed",
 			zap.String("provider_name", providerName),

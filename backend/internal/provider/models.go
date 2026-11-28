@@ -10,7 +10,6 @@
 package provider
 
 import (
-	"database/sql/driver"
 	"encoding/json"
 	"time"
 )
@@ -26,9 +25,17 @@ type ProviderMinorVersion struct {
 	DisplayName string
 	Provider    string
 	Description *string
-	Categories  StringArray
+	Hosting     string
+	WireFormat  string
 	Icon        []byte
 	HasIcon     bool
+
+	// Connection details and certification (auth and links are passed through as published)
+	DefaultURL         *string
+	Auth               json.RawMessage
+	Links              json.RawMessage
+	CertificationLevel *string
+	CertificationSince *string
 
 	// Models and metadata checksums
 	ModelsChecksum   *string
@@ -45,6 +52,10 @@ type ProviderPatchVersion struct {
 	Version      string
 
 	DefinitionYAML string
+
+	// Templates generated from the definition
+	GatewayTemplateYAML string
+	PlatformTemplate    json.RawMessage
 
 	ReleaseDate *time.Time
 
@@ -68,8 +79,17 @@ type ProviderVersion struct {
 	DisplayName string
 	Provider    string
 	Description *string
-	Categories  StringArray
+	Hosting     string
+	WireFormat  string
 	HasIcon     bool
+	ModelCount  int
+
+	// Connection details and certification (auth and links are passed through as published)
+	DefaultURL         *string
+	Auth               json.RawMessage
+	Links              json.RawMessage
+	CertificationLevel *string
+	CertificationSince *string
 
 	// Models and metadata checksums
 	ModelsChecksum   *string
@@ -97,40 +117,13 @@ type ProviderModel struct {
 	UpdatedAt              time.Time
 }
 
-// StringArray is a custom type for JSONB string arrays
-type StringArray []string
-
-// Scan implements the sql.Scanner interface
-func (s *StringArray) Scan(value interface{}) error {
-	if value == nil {
-		*s = []string{}
-		return nil
-	}
-
-	bytes, ok := value.([]byte)
-	if !ok {
-		*s = []string{}
-		return nil
-	}
-
-	return json.Unmarshal(bytes, s)
-}
-
-// Value implements the driver.Valuer interface
-func (s StringArray) Value() (driver.Value, error) {
-	if len(s) == 0 {
-		return json.Marshal([]string{})
-	}
-	return json.Marshal(s)
-}
-
 // ProviderFilters holds filter criteria for listing providers
 type ProviderFilters struct {
-	Search     string
-	Categories []string
-	Providers  []string
-	Offset     int
-	Limit      int
+	Search       string
+	HostingTypes []string
+	WireFormats  []string
+	Offset       int
+	Limit        int
 }
 
 // PaginationInfo holds pagination metadata
@@ -191,8 +184,9 @@ type MinorVersionRequest struct {
 
 // ProviderMetadata represents the metadata.json structure
 type ProviderMetadata struct {
-	DisplayName string   `json:"displayName"`
-	Provider    string   `json:"provider"`
-	Description string   `json:"description"`
-	Categories  []string `json:"categories"`
+	DisplayName string `json:"displayName"`
+	Provider    string `json:"provider"`
+	Description string `json:"description"`
+	Hosting     string `json:"hosting"`
+	WireFormat  string `json:"wireFormat"`
 }

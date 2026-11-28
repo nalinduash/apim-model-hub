@@ -16,8 +16,14 @@ type ProviderMinorVersion struct {
 	DisplayName         string             `json:"display_name"`
 	Provider            string             `json:"provider"`
 	Description         pgtype.Text        `json:"description"`
-	Categories          []byte             `json:"categories"`
+	Hosting             string             `json:"hosting"`
+	WireFormat          string             `json:"wire_format"`
 	Icon                []byte             `json:"icon"`
+	DefaultUrl          pgtype.Text        `json:"default_url"`
+	Auth                []byte             `json:"auth"`
+	Links               []byte             `json:"links"`
+	CertificationLevel  pgtype.Text        `json:"certification_level"`
+	CertificationSince  pgtype.Text        `json:"certification_since"`
 	ModelsChecksum      pgtype.Text        `json:"models_checksum"`
 	MetadataChecksum    pgtype.Text        `json:"metadata_checksum"`
 	DisplayNameTsvector interface{}        `json:"display_name_tsvector"`
@@ -41,15 +47,17 @@ type ProviderModel struct {
 }
 
 type ProviderPatchVersion struct {
-	ID                 int32              `json:"id"`
-	ProviderName       string             `json:"provider_name"`
-	Version            string             `json:"version"`
-	DefinitionYaml     string             `json:"definition_yaml"`
-	ReleaseDate        pgtype.Date        `json:"release_date"`
-	MajorVersion       pgtype.Int4        `json:"major_version"`
-	MinorVersion       pgtype.Int4        `json:"minor_version"`
-	PatchVersion       pgtype.Int4        `json:"patch_version"`
-	MinorVersionString pgtype.Text        `json:"minor_version_string"`
-	CreatedAt          pgtype.Timestamptz `json:"created_at"`
-	UpdatedAt          pgtype.Timestamptz `json:"updated_at"`
+	ID                  int32              `json:"id"`
+	ProviderName        string             `json:"provider_name"`
+	Version             string             `json:"version"`
+	DefinitionYaml      string             `json:"definition_yaml"`
+	GatewayTemplateYaml string             `json:"gateway_template_yaml"`
+	PlatformTemplate    []byte             `json:"platform_template"`
+	ReleaseDate         pgtype.Date        `json:"release_date"`
+	MajorVersion        pgtype.Int4        `json:"major_version"`
+	MinorVersion        pgtype.Int4        `json:"minor_version"`
+	PatchVersion        pgtype.Int4        `json:"patch_version"`
+	MinorVersionString  pgtype.Text        `json:"minor_version_string"`
+	CreatedAt           pgtype.Timestamptz `json:"created_at"`
+	UpdatedAt           pgtype.Timestamptz `json:"updated_at"`
 }

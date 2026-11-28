@@ -46,11 +46,11 @@ func (h *ProviderHandler) ListProviders(c *gin.Context) {
 		zap.String("path", c.Request.URL.Path))
 
 	filters := provider.ProviderFilters{
-		Search:     c.Query("search"),
-		Categories: parseCommaSeparatedValues(c, "category", "categories"),
-		Providers:  parseCommaSeparatedValues(c, "provider", "providers"),
-		Offset:     getIntQuery(c, "offset", 0),
-		Limit:      getIntQuery(c, "limit", constants.DefaultPageSize),
+		Search:       c.Query("search"),
+		HostingTypes: parseCommaSeparatedValues(c, "hosting", "hostingTypes"),
+		WireFormats:  parseCommaSeparatedValues(c, "wireFormat", "wireFormats"),
+		Offset:       getIntQuery(c, "offset", 0),
+		Limit:        getIntQuery(c, "limit", constants.DefaultPageSize),
 	}
 
 	providers, pagination, err := h.service.ListProviders(c.Request.Context(), filters)
@@ -208,6 +208,64 @@ func (h *ProviderHandler) GetProviderDefinition(c *gin.Context) {
 	c.Data(constants.HTTPStatusOK, "text/yaml", definition)
 }
 
+// GetProviderGatewayTemplate handles GET /providers/{name}/versions/{version}/templates/gateway
+func (h *ProviderHandler) GetProviderGatewayTemplate(c *gin.Context) {
+	name := c.Param("name")
+	version := c.Param("version")
+
+	h.logger.Info("Get provider gateway template request received",
+		zap.String("method", c.Request.Method),
+		zap.String("path", c.Request.URL.Path),
+		zap.String("provider_name", name),
+		zap.String("version", version))
+
+	gatewayTemplate, err := h.service.GetProviderGatewayTemplate(c.Request.Context(), name, version)
+	if err != nil {
+		h.logger.Error("Failed to get provider gateway template",
+			zap.String("provider_name", name),
+			zap.String("version", version),
+			zap.Error(err))
+		_ = c.Error(err)
+		return
+	}
+
+	h.logger.Info("Get provider gateway template completed successfully",
+		zap.String("provider_name", name),
+		zap.String("version", version))
+
+	// Return raw YAML without envelope
+	c.Data(constants.HTTPStatusOK, "text/yaml", gatewayTemplate)
+}
+
+// GetProviderPlatformTemplate handles GET /providers/{name}/versions/{version}/templates/platform
+func (h *ProviderHandler) GetProviderPlatformTemplate(c *gin.Context) {
+	name := c.Param("name")
+	version := c.Param("version")
+
+	h.logger.Info("Get provider platform template request received",
+		zap.String("method", c.Request.Method),
+		zap.String("path", c.Request.URL.Path),
+		zap.String("provider_name", name),
+		zap.String("version", version))
+
+	platformTemplate, err := h.service.GetProviderPlatformTemplate(c.Request.Context(), name, version)
+	if err != nil {
+		h.logger.Error("Failed to get provider platform template",
+			zap.String("provider_name", name),
+			zap.String("version", version),
+			zap.Error(err))
+		_ = c.Error(err)
+		return
+	}
+
+	h.logger.Info("Get provider platform template completed successfully",
+		zap.String("provider_name", name),
+		zap.String("version", version))
+
+	// Return raw JSON without envelope
+	c.Data(constants.HTTPStatusOK, "application/json", platformTemplate)
+}
+
 // GetProviderIcon handles GET /providers/{name}/versions/{version}/icon
 // Returns the icon image published with the provider version
 func (h *ProviderHandler) GetProviderIcon(c *gin.Context) {
@@ -243,44 +301,44 @@ func (h *ProviderHandler) GetProviderIcon(c *gin.Context) {
 	c.Data(constants.HTTPStatusOK, contentType, icon)
 }
 
-// GetCategories handles GET /providers/categories
-func (h *ProviderHandler) GetCategories(c *gin.Context) {
-	h.logger.Info("Get categories request received",
+// GetHostingTypes handles GET /providers/hosting-types
+func (h *ProviderHandler) GetHostingTypes(c *gin.Context) {
+	h.logger.Info("Get hosting types request received",
 		zap.String("method", c.Request.Method),
 		zap.String("path", c.Request.URL.Path))
 
-	categories, err := h.service.GetDistinctCategories(c.Request.Context())
+	hostingTypes, err := h.service.GetDistinctHostingTypes(c.Request.Context())
 	if err != nil {
-		h.logger.Error("Failed to get categories",
+		h.logger.Error("Failed to get hosting types",
 			zap.Error(err))
 		_ = c.Error(err)
 		return
 	}
 
-	h.logger.Info("Get categories completed successfully",
-		zap.Int("count", len(categories)))
+	h.logger.Info("Get hosting types completed successfully",
+		zap.Int("count", len(hostingTypes)))
 
-	middleware.SendSuccess(c, categories)
+	middleware.SendSuccess(c, hostingTypes)
 }
 
-// GetProviders handles GET /providers/providers
-func (h *ProviderHandler) GetProviders(c *gin.Context) {
-	h.logger.Info("Get providers request received",
+// GetWireFormats handles GET /providers/wire-formats
+func (h *ProviderHandler) GetWireFormats(c *gin.Context) {
+	h.logger.Info("Get wire formats request received",
 		zap.String("method", c.Request.Method),
 		zap.String("path", c.Request.URL.Path))
 
-	providers, err := h.service.GetDistinctProviders(c.Request.Context())
+	wireFormats, err := h.service.GetDistinctWireFormats(c.Request.Context())
 	if err != nil {
-		h.logger.Error("Failed to get providers",
+		h.logger.Error("Failed to get wire formats",
 			zap.Error(err))
 		_ = c.Error(err)
 		return
 	}
 
-	h.logger.Info("Get providers completed successfully",
-		zap.Int("count", len(providers)))
+	h.logger.Info("Get wire formats completed successfully",
+		zap.Int("count", len(wireFormats)))
 
-	middleware.SendSuccess(c, providers)
+	middleware.SendSuccess(c, wireFormats)
 }
 
 // ResolveProviders handles POST /providers/resolve
@@ -367,15 +425,34 @@ func (h *ProviderHandler) toProviderDTO(v *provider.ProviderVersion) dto.Provide
 		iconURL = fmt.Sprintf("providers/%s/versions/%s/icon", v.ProviderName, v.Version)
 	}
 
+	defaultURL := ""
+	if v.DefaultURL != nil {
+		defaultURL = *v.DefaultURL
+	}
+
+	var certification *dto.CertificationDTO
+	if v.CertificationLevel != nil && *v.CertificationLevel != "" {
+		certification = &dto.CertificationDTO{Level: *v.CertificationLevel}
+		if v.CertificationSince != nil {
+			certification.Since = *v.CertificationSince
+		}
+	}
+
 	return dto.ProviderDTO{
-		Name:        v.ProviderName,
-		Version:     v.Version,
-		DisplayName: v.DisplayName,
-		Description: desc,
-		Provider:    v.Provider,
-		Categories:  v.Categories,
-		IconURL:     iconURL,
-		IsLatest:    v.IsLatest,
+		Name:          v.ProviderName,
+		Version:       v.Version,
+		DisplayName:   v.DisplayName,
+		Description:   desc,
+		Provider:      v.Provider,
+		Hosting:       v.Hosting,
+		WireFormat:    v.WireFormat,
+		DefaultURL:    defaultURL,
+		Auth:          v.Auth,
+		Links:         v.Links,
+		Certification: certification,
+		ModelCount:    v.ModelCount,
+		IconURL:       iconURL,
+		IsLatest:      v.IsLatest,
 	}
 }
 

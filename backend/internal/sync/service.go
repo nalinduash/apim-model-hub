@@ -54,7 +54,7 @@ func (s *Service) CreateProvider(ctx context.Context, req *ProviderCreationReque
 		zap.String("provider", req.Metadata.Provider),
 		zap.Int64("models_size", req.ModelsFile.Size))
 
-	// Validate request (excluding categories, validated below)
+	// Validate request (excluding hosting type, validated below)
 	if err := req.Validate(); err != nil {
 		s.logger.Error("Request validation failed",
 			zap.String("provider_name", req.ProviderName),
@@ -202,10 +202,10 @@ func (s *Service) updateMetadataOnly(ctx context.Context, req *ProviderCreationR
 		zap.String("version", req.Version),
 		zap.String("request_id", req.RequestID))
 
-	// Validate categories against allowed list
-	allowedCategories, _ := s.providerService.GetDistinctCategories(ctx)
-	if err := provider.ValidateCategories(req.Metadata.Categories, allowedCategories); err != nil {
-		s.logger.Error("Category validation failed",
+	// Validate hosting type against allowed list
+	allowedHostingTypes, _ := s.providerService.GetDistinctHostingTypes(ctx)
+	if err := provider.ValidateHostingTypes([]string{req.Metadata.Hosting}, allowedHostingTypes); err != nil {
+		s.logger.Error("Hosting type validation failed",
 			zap.String("provider_name", req.ProviderName),
 			zap.String("version", req.Version),
 			zap.String("request_id", req.RequestID),
@@ -215,15 +215,21 @@ func (s *Service) updateMetadataOnly(ctx context.Context, req *ProviderCreationR
 
 	// Update the provider version with new metadata, explicitly preserving models fields
 	updateData := &provider.ProviderMinorVersion{
-		ID:               existingVersion.ID,
-		ProviderName:     req.ProviderName,
-		Version:          req.Version,
-		DisplayName:      req.Metadata.DisplayName,
-		Provider:         req.Metadata.Provider,
-		Description:      &req.Metadata.Description,
-		Categories:       req.Metadata.Categories,
-		Icon:             getUploadedIcon(req),
-		MetadataChecksum: &metadataChecksum,
+		ID:                 existingVersion.ID,
+		ProviderName:       req.ProviderName,
+		Version:            req.Version,
+		DisplayName:        req.Metadata.DisplayName,
+		Provider:           req.Metadata.Provider,
+		Description:        &req.Metadata.Description,
+		Hosting:            req.Metadata.Hosting,
+		WireFormat:         req.Metadata.WireFormat,
+		DefaultURL:         toOptionalString(req.Metadata.DefaultURL),
+		Auth:               toOptionalJSON(req.Metadata.Auth),
+		Links:              toOptionalJSON(req.Metadata.Links),
+		CertificationLevel: toOptionalString(req.Metadata.Certification.Level),
+		CertificationSince: toOptionalString(req.Metadata.Certification.Since),
+		Icon:               getUploadedIcon(req),
+		MetadataChecksum:   &metadataChecksum,
 		// Explicitly preserve existing models-related values
 		ModelsChecksum: existingVersion.ModelsChecksum, // Preserve existing ModelsChecksum
 	}
@@ -256,10 +262,10 @@ func (s *Service) createFullUpdate(ctx context.Context, req *ProviderCreationReq
 		zap.String("version", req.Version),
 		zap.String("request_id", req.RequestID))
 
-	// Step 3: Validate categories against allowed list
-	allowedCategories, _ := s.providerService.GetDistinctCategories(ctx)
-	if err := provider.ValidateCategories(req.Metadata.Categories, allowedCategories); err != nil {
-		s.logger.Error("Category validation failed",
+	// Step 3: Validate hosting type against allowed list
+	allowedHostingTypes, _ := s.providerService.GetDistinctHostingTypes(ctx)
+	if err := provider.ValidateHostingTypes([]string{req.Metadata.Hosting}, allowedHostingTypes); err != nil {
+		s.logger.Error("Hosting type validation failed",
 			zap.String("provider_name", req.ProviderName),
 			zap.String("version", req.Version),
 			zap.String("request_id", req.RequestID),
@@ -267,7 +273,7 @@ func (s *Service) createFullUpdate(ctx context.Context, req *ProviderCreationReq
 		return nil, err
 	}
 
-	s.logger.Info("Categories validated successfully",
+	s.logger.Info("Hosting type validated successfully",
 		zap.String("provider_name", req.ProviderName),
 		zap.String("version", req.Version),
 		zap.String("request_id", req.RequestID))
@@ -358,6 +364,14 @@ func toOptionalString(value string) *string {
 	return &value
 }
 
+// toOptionalJSON returns nil for an absent or null JSON document
+func toOptionalJSON(value json.RawMessage) json.RawMessage {
+	if len(value) == 0 || string(value) == "null" {
+		return nil
+	}
+	return value
+}
+
 // getUploadedIcon returns the uploaded icon, or nil to keep the stored one
 func getUploadedIcon(req *ProviderCreationRequest) []byte {
 	if req.IconFile == nil {
@@ -394,15 +408,21 @@ func (s *Service) publishWithTransaction(ctx context.Context, req *ProviderCreat
 
 	// Create the provider minor version object
 	providerMinorVersion := &provider.ProviderMinorVersion{
-		ProviderName:     req.ProviderName,
-		Version:          req.Version,
-		DisplayName:      req.Metadata.DisplayName,
-		Provider:         req.Metadata.Provider,
-		Description:      &req.Metadata.Description,
-		Categories:       req.Metadata.Categories,
-		Icon:             getUploadedIcon(req),
-		ModelsChecksum:   &modelsChecksum,
-		MetadataChecksum: &metadataChecksum,
+		ProviderName:       req.ProviderName,
+		Version:            req.Version,
+		DisplayName:        req.Metadata.DisplayName,
+		Provider:           req.Metadata.Provider,
+		Description:        &req.Metadata.Description,
+		Hosting:            req.Metadata.Hosting,
+		WireFormat:         req.Metadata.WireFormat,
+		DefaultURL:         toOptionalString(req.Metadata.DefaultURL),
+		Auth:               toOptionalJSON(req.Metadata.Auth),
+		Links:              toOptionalJSON(req.Metadata.Links),
+		CertificationLevel: toOptionalString(req.Metadata.Certification.Level),
+		CertificationSince: toOptionalString(req.Metadata.Certification.Since),
+		Icon:               getUploadedIcon(req),
+		ModelsChecksum:     &modelsChecksum,
+		MetadataChecksum:   &metadataChecksum,
 	}
 
 	// Upsert the provider minor version within transaction
@@ -463,8 +483,8 @@ func (s *Service) publishWithTransaction(ctx context.Context, req *ProviderCreat
 }
 
 // ReleaseProviderVersion handles provider release notifications
-// This method stores the provider definition when a provider module is released
-func (s *Service) ReleaseProviderVersion(ctx context.Context, providerName, version, definitionYAML, requestID string) error {
+// This method stores the provider definition and its templates when a provider module is released
+func (s *Service) ReleaseProviderVersion(ctx context.Context, providerName, version, definitionYAML, gatewayTemplateYAML string, platformTemplate json.RawMessage, requestID string) error {
 	s.logger.Info("Processing provider release",
 		zap.String("provider_name", providerName),
 		zap.String("version", version),
@@ -472,7 +492,7 @@ func (s *Service) ReleaseProviderVersion(ctx context.Context, providerName, vers
 		zap.Int("definition_size", len(definitionYAML)))
 
 	// Delegate to provider service for release processing
-	err := s.providerService.ReleaseProviderVersion(ctx, providerName, version, definitionYAML, requestID)
+	err := s.providerService.ReleaseProviderVersion(ctx, providerName, version, definitionYAML, gatewayTemplateYAML, platformTemplate, requestID)
 	if err != nil {
 		s.logger.Error("Provider release processing failed",
 			zap.String("provider_name", providerName),

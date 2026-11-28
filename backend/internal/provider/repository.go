@@ -20,11 +20,13 @@ type Repository interface {
 	ListProviders(ctx context.Context, filters ProviderFilters) ([]*ProviderVersion, int, error)
 
 	// Metadata operations
-	GetDistinctCategories(ctx context.Context) ([]string, error)
-	GetDistinctProviders(ctx context.Context) ([]string, error)
+	GetDistinctHostingTypes(ctx context.Context) ([]string, error)
+	GetDistinctWireFormats(ctx context.Context) ([]string, error)
 
 	GetProviderVersion(ctx context.Context, name string, version string) (*ProviderVersion, error)
 	GetProviderDefinition(ctx context.Context, name string, version string) (string, error)
+	GetProviderGatewayTemplate(ctx context.Context, name string, version string) (string, error)
+	GetProviderPlatformTemplate(ctx context.Context, name string, version string) ([]byte, error)
 	GetProviderIcon(ctx context.Context, name string, version string) ([]byte, error)
 	ListProviderVersions(ctx context.Context, name string, offset, limit int) ([]*ProviderVersion, error)
 	CountProviderVersions(ctx context.Context, name string) (int, error)

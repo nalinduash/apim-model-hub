@@ -52,12 +52,12 @@ func (s *Service) ListProviders(ctx context.Context, filters ProviderFilters) ([
 	if err := ValidateSearch(filters.Search); err != nil {
 		return nil, nil, err
 	}
-	allowedCategories := s.getAllowedCategories()
-	if err := ValidateCategories(filters.Categories, allowedCategories); err != nil {
+	allowedHostingTypes := s.getAllowedHostingTypes()
+	if err := ValidateHostingTypes(filters.HostingTypes, allowedHostingTypes); err != nil {
 		return nil, nil, err
 	}
-	for _, provider := range filters.Providers {
-		if err := ValidateProvider(provider); err != nil {
+	for _, wireFormat := range filters.WireFormats {
+		if err := ValidateWireFormat(wireFormat); err != nil {
 			return nil, nil, err
 		}
 	}
@@ -139,6 +139,26 @@ func (s *Service) GetProviderDefinition(ctx context.Context, name, version strin
 	return []byte(definitionYAML), nil
 }
 
+// GetProviderGatewayTemplate retrieves the raw gateway template YAML
+func (s *Service) GetProviderGatewayTemplate(ctx context.Context, name, version string) ([]byte, error) {
+	gatewayTemplateYAML, err := s.repo.GetProviderGatewayTemplate(ctx, name, version)
+	if err != nil {
+		return nil, errs.ProviderTemplateNotFound(name, version)
+	}
+
+	return []byte(gatewayTemplateYAML), nil
+}
+
+// GetProviderPlatformTemplate retrieves the raw platform template JSON
+func (s *Service) GetProviderPlatformTemplate(ctx context.Context, name, version string) (json.RawMessage, error) {
+	platformTemplate, err := s.repo.GetProviderPlatformTemplate(ctx, name, version)
+	if err != nil {
+		return nil, errs.ProviderTemplateNotFound(name, version)
+	}
+
+	return platformTemplate, nil
+}
+
 // GetProviderIcon retrieves the icon of a provider version
 func (s *Service) GetProviderIcon(ctx context.Context, name, version string) ([]byte, error) {
 	// Optimized: fetch only icon column (not entire row)
@@ -150,47 +170,47 @@ func (s *Service) GetProviderIcon(ctx context.Context, name, version string) ([]
 	return icon, nil
 }
 
-// getAllowedCategories returns the combined list of allowed categories
-func (s *Service) getAllowedCategories() []string {
-	categorySet := make(map[string]bool)
+// getAllowedHostingTypes returns the combined list of allowed hosting types
+func (s *Service) getAllowedHostingTypes() []string {
+	hostingTypeSet := make(map[string]bool)
 
-	// Add default categories
-	for _, cat := range constants.DefaultProviderCategories {
-		categorySet[cat] = true
+	// Add default hosting types
+	for _, hostingType := range constants.DefaultProviderHostingTypes {
+		hostingTypeSet[hostingType] = true
 	}
 
-	// Add additional categories from environment
-	for _, cat := range s.cfg.Provider.AdditionalCategories {
-		if cat != "" {
-			categorySet[cat] = true
+	// Add additional hosting types from environment
+	for _, hostingType := range s.cfg.Provider.AdditionalHostingTypes {
+		if hostingType != "" {
+			hostingTypeSet[hostingType] = true
 		}
 	}
 
 	// Convert to sorted slice
-	categories := make([]string, 0, len(categorySet))
-	for cat := range categorySet {
-		categories = append(categories, cat)
+	hostingTypes := make([]string, 0, len(hostingTypeSet))
+	for hostingType := range hostingTypeSet {
+		hostingTypes = append(hostingTypes, hostingType)
 	}
 
 	// Sort for consistent ordering
-	sort.Strings(categories)
+	sort.Strings(hostingTypes)
 
-	return categories
+	return hostingTypes
 }
 
-// GetDistinctCategories retrieves all unique categories from providers
-func (s *Service) GetDistinctCategories(ctx context.Context) ([]string, error) {
-	return s.getAllowedCategories(), nil
+// GetDistinctHostingTypes retrieves all allowed hosting types of providers
+func (s *Service) GetDistinctHostingTypes(ctx context.Context) ([]string, error) {
+	return s.getAllowedHostingTypes(), nil
 }
 
-// GetDistinctProviders retrieves all unique providers from providers
-func (s *Service) GetDistinctProviders(ctx context.Context) ([]string, error) {
-	providers, err := s.repo.GetDistinctProviders(ctx)
+// GetDistinctWireFormats retrieves all unique wire formats from providers
+func (s *Service) GetDistinctWireFormats(ctx context.Context) ([]string, error) {
+	wireFormats, err := s.repo.GetDistinctWireFormats(ctx)
 	if err != nil {
-		return nil, errs.NewDatabaseError("Failed to get distinct providers", map[string]any{"error": err.Error()})
+		return nil, errs.NewDatabaseError("Failed to get distinct wire formats", map[string]any{"error": err.Error()})
 	}
 
-	return providers, nil
+	return wireFormats, nil
 }
 
 // ResolveProviderVersions resolves provider versions based on the provided requests
@@ -375,7 +395,7 @@ func (s *Service) ResolveProviderVersions(ctx context.Context, requests []*Provi
 
 // ReleaseProviderVersion handles PROVIDER RELEASE flow (definition storage)
 // This creates a patch version entry with the provider definition
-func (s *Service) ReleaseProviderVersion(ctx context.Context, providerName, version, definitionYAML, requestID string) error {
+func (s *Service) ReleaseProviderVersion(ctx context.Context, providerName, version, definitionYAML, gatewayTemplateYAML string, platformTemplate json.RawMessage, requestID string) error {
 	s.logger.Info("Processing provider RELEASE (definition storage)",
 		zap.String("provider_name", providerName),
 		zap.String("version", version),
@@ -416,10 +436,12 @@ func (s *Service) ReleaseProviderVersion(ctx context.Context, providerName, vers
 	// Create patch version with definition
 	now := time.Now()
 	patchVersionData := &ProviderPatchVersion{
-		ProviderName:   providerName,
-		Version:        version,        // x.x.x format
-		DefinitionYAML: definitionYAML, // Store the provider definition
-		ReleaseDate:    &now,
+		ProviderName:        providerName,
+		Version:             version,             // x.x.x format
+		DefinitionYAML:      definitionYAML,      // Store the provider definition
+		GatewayTemplateYAML: gatewayTemplateYAML, // Store the templates generated from it
+		PlatformTemplate:    platformTemplate,
+		ReleaseDate:         &now,
 	}
 
 	_, err = s.repo.CreatePatchVersion(ctx, patchVersionData)

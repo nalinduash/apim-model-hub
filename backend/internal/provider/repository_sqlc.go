@@ -81,29 +81,8 @@ func pgtypeTextToPtr(text pgtype.Text) *string {
 	return nil
 }
 
-func parseStringArray(data []byte, fieldName string) ([]string, error) {
-	if len(data) == 0 {
-		return nil, nil
-	}
-	var values []string
-	if err := json.Unmarshal(data, &values); err != nil {
-		return nil, errs.NewDatabaseError(fmt.Sprintf("failed to unmarshal %s", fieldName), map[string]any{"error": err.Error()})
-	}
-	return values, nil
-}
-
-func parseStringArraySafe(data []byte, fieldName string) []string {
-	values, _ := parseStringArray(data, fieldName)
-	return values
-}
-
 // Conversion functions for row types that exclude tsvector fields
 func rowToProviderVersion(row sqlc.GetProviderVersionRow) (*ProviderVersion, error) {
-	categories, err := parseStringArray(row.Categories, "categories")
-	if err != nil {
-		return nil, err
-	}
-
 	description := pgtypeTextToPtr(row.Description)
 	modelsChecksum := pgtypeTextToPtr(row.ModelsChecksum)
 	metadataChecksum := pgtypeTextToPtr(row.MetadataChecksum)
@@ -118,8 +97,17 @@ func rowToProviderVersion(row sqlc.GetProviderVersionRow) (*ProviderVersion, err
 		DisplayName: row.DisplayName,
 		Provider:    row.Provider,
 		Description: description,
-		Categories:  categories,
+		Hosting:     row.Hosting,
+		WireFormat:  row.WireFormat,
 		HasIcon:     row.HasIcon,
+		ModelCount:  int(row.ModelCount),
+
+		// Connection details and certification
+		DefaultURL:         pgtypeTextToPtr(row.DefaultUrl),
+		Auth:               row.Auth,
+		Links:              row.Links,
+		CertificationLevel: pgtypeTextToPtr(row.CertificationLevel),
+		CertificationSince: pgtypeTextToPtr(row.CertificationSince),
 
 		// Models and metadata checksums
 		ModelsChecksum:   modelsChecksum,
@@ -131,11 +119,6 @@ func rowToProviderVersion(row sqlc.GetProviderVersionRow) (*ProviderVersion, err
 }
 
 func latestRowToProviderVersion(row sqlc.GetLatestProviderVersionRow) (*ProviderVersion, error) {
-	categories, err := parseStringArray(row.Categories, "categories")
-	if err != nil {
-		return nil, err
-	}
-
 	description := pgtypeTextToPtr(row.Description)
 	modelsChecksum := pgtypeTextToPtr(row.ModelsChecksum)
 	metadataChecksum := pgtypeTextToPtr(row.MetadataChecksum)
@@ -150,8 +133,17 @@ func latestRowToProviderVersion(row sqlc.GetLatestProviderVersionRow) (*Provider
 		DisplayName: row.DisplayName,
 		Provider:    row.Provider,
 		Description: description,
-		Categories:  categories,
+		Hosting:     row.Hosting,
+		WireFormat:  row.WireFormat,
 		HasIcon:     row.HasIcon,
+		ModelCount:  int(row.ModelCount),
+
+		// Connection details and certification
+		DefaultURL:         pgtypeTextToPtr(row.DefaultUrl),
+		Auth:               row.Auth,
+		Links:              row.Links,
+		CertificationLevel: pgtypeTextToPtr(row.CertificationLevel),
+		CertificationSince: pgtypeTextToPtr(row.CertificationSince),
 
 		// Models and metadata checksums
 		ModelsChecksum:   modelsChecksum,
@@ -163,11 +155,6 @@ func latestRowToProviderVersion(row sqlc.GetLatestProviderVersionRow) (*Provider
 }
 
 func listRowToProviderVersion(row sqlc.ListProviderVersionsRow) (*ProviderVersion, error) {
-	categories, err := parseStringArray(row.Categories, "categories")
-	if err != nil {
-		return nil, err
-	}
-
 	description := pgtypeTextToPtr(row.Description)
 	modelsChecksum := pgtypeTextToPtr(row.ModelsChecksum)
 	metadataChecksum := pgtypeTextToPtr(row.MetadataChecksum)
@@ -182,8 +169,17 @@ func listRowToProviderVersion(row sqlc.ListProviderVersionsRow) (*ProviderVersio
 		DisplayName: row.DisplayName,
 		Provider:    row.Provider,
 		Description: description,
-		Categories:  categories,
+		Hosting:     row.Hosting,
+		WireFormat:  row.WireFormat,
 		HasIcon:     row.HasIcon,
+		ModelCount:  int(row.ModelCount),
+
+		// Connection details and certification
+		DefaultURL:         pgtypeTextToPtr(row.DefaultUrl),
+		Auth:               row.Auth,
+		Links:              row.Links,
+		CertificationLevel: pgtypeTextToPtr(row.CertificationLevel),
+		CertificationSince: pgtypeTextToPtr(row.CertificationSince),
 
 		// Models and metadata checksums
 		ModelsChecksum:   modelsChecksum,
@@ -224,11 +220,6 @@ func sqlcToResolveProviderVersionFromPatch(row sqlc.ResolveProvidersPatchRow) (R
 
 // filterRowToProviderVersion converts FilterProvidersByMultipleRow to ProviderVersion
 func filterRowToProviderVersion(row sqlc.FilterProvidersByMultipleRow) (*ProviderVersion, error) {
-	categories, err := parseStringArray(row.Categories, "categories")
-	if err != nil {
-		return nil, err
-	}
-
 	description := pgtypeTextToPtr(row.Description)
 
 	return &ProviderVersion{
@@ -241,8 +232,17 @@ func filterRowToProviderVersion(row sqlc.FilterProvidersByMultipleRow) (*Provide
 		DisplayName: row.DisplayName,
 		Provider:    row.Provider,
 		Description: description,
-		Categories:  categories,
+		Hosting:     row.Hosting,
+		WireFormat:  row.WireFormat,
 		HasIcon:     row.HasIcon,
+		ModelCount:  int(row.ModelCount),
+
+		// Connection details and certification
+		DefaultURL:         pgtypeTextToPtr(row.DefaultUrl),
+		Auth:               row.Auth,
+		Links:              row.Links,
+		CertificationLevel: pgtypeTextToPtr(row.CertificationLevel),
+		CertificationSince: pgtypeTextToPtr(row.CertificationSince),
 
 		CreatedAt: row.CreatedAt.Time,
 		UpdatedAt: row.UpdatedAt.Time,
@@ -259,7 +259,7 @@ func (r *SQLCRepository) ListProviders(ctx context.Context, filters ProviderFilt
 	var providers []*ProviderVersion
 	var total int
 
-	if filters.Search == "" && len(filters.Categories) == 0 && len(filters.Providers) == 0 {
+	if filters.Search == "" && len(filters.HostingTypes) == 0 && len(filters.WireFormats) == 0 {
 		// Simple pagination only - use optimized combined query
 		sqlcProviders, err := q.ListProvidersSimpleWithCount(ctx, sqlc.ListProvidersSimpleWithCountParams{
 			Limit:  limit,
@@ -271,17 +271,24 @@ func (r *SQLCRepository) ListProviders(ctx context.Context, filters ProviderFilt
 		providers = make([]*ProviderVersion, 0, len(sqlcProviders))
 		for _, sp := range sqlcProviders {
 			p, err := filterRowToProviderVersion(sqlc.FilterProvidersByMultipleRow{
-				ID:           sp.ID,
-				ProviderName: sp.ProviderName,
-				MinorVersion: sp.MinorVersion,
-				IsLatest:     sp.IsLatest,
-				DisplayName:  sp.DisplayName,
-				Provider:     sp.Provider,
-				Description:  sp.Description,
-				Categories:   sp.Categories,
-				HasIcon:      sp.HasIcon,
-				CreatedAt:    sp.CreatedAt,
-				UpdatedAt:    sp.UpdatedAt,
+				ID:                 sp.ID,
+				ProviderName:       sp.ProviderName,
+				MinorVersion:       sp.MinorVersion,
+				IsLatest:           sp.IsLatest,
+				DisplayName:        sp.DisplayName,
+				Provider:           sp.Provider,
+				Description:        sp.Description,
+				Hosting:            sp.Hosting,
+				WireFormat:         sp.WireFormat,
+				DefaultUrl:         sp.DefaultUrl,
+				Auth:               sp.Auth,
+				Links:              sp.Links,
+				CertificationLevel: sp.CertificationLevel,
+				CertificationSince: sp.CertificationSince,
+				HasIcon:            sp.HasIcon,
+				ModelCount:         sp.ModelCount,
+				CreatedAt:          sp.CreatedAt,
+				UpdatedAt:          sp.UpdatedAt,
 			})
 			if err != nil {
 				return nil, 0, err
@@ -292,10 +299,10 @@ func (r *SQLCRepository) ListProviders(ctx context.Context, filters ProviderFilt
 			total = int(sqlcProviders[0].TotalCount)
 		}
 	} else if filters.Search == "" {
-		// Filtered by categories/providers only - use optimized combined query
+		// Filtered by hosting types/wire formats only - use optimized combined query
 		sqlcProviders, err := q.ListProvidersFilteredWithCount(ctx, sqlc.ListProvidersFilteredWithCountParams{
-			Column1: filters.Categories,
-			Column2: filters.Providers,
+			Column1: filters.HostingTypes,
+			Column2: filters.WireFormats,
 			Limit:   limit,
 			Offset:  offset,
 		})
@@ -305,17 +312,24 @@ func (r *SQLCRepository) ListProviders(ctx context.Context, filters ProviderFilt
 		providers = make([]*ProviderVersion, 0, len(sqlcProviders))
 		for _, sp := range sqlcProviders {
 			p, err := filterRowToProviderVersion(sqlc.FilterProvidersByMultipleRow{
-				ID:           sp.ID,
-				ProviderName: sp.ProviderName,
-				MinorVersion: sp.MinorVersion,
-				IsLatest:     sp.IsLatest,
-				DisplayName:  sp.DisplayName,
-				Provider:     sp.Provider,
-				Description:  sp.Description,
-				Categories:   sp.Categories,
-				HasIcon:      sp.HasIcon,
-				CreatedAt:    sp.CreatedAt,
-				UpdatedAt:    sp.UpdatedAt,
+				ID:                 sp.ID,
+				ProviderName:       sp.ProviderName,
+				MinorVersion:       sp.MinorVersion,
+				IsLatest:           sp.IsLatest,
+				DisplayName:        sp.DisplayName,
+				Provider:           sp.Provider,
+				Description:        sp.Description,
+				Hosting:            sp.Hosting,
+				WireFormat:         sp.WireFormat,
+				DefaultUrl:         sp.DefaultUrl,
+				Auth:               sp.Auth,
+				Links:              sp.Links,
+				CertificationLevel: sp.CertificationLevel,
+				CertificationSince: sp.CertificationSince,
+				HasIcon:            sp.HasIcon,
+				ModelCount:         sp.ModelCount,
+				CreatedAt:          sp.CreatedAt,
+				UpdatedAt:          sp.UpdatedAt,
 			})
 			if err != nil {
 				return nil, 0, err
@@ -330,8 +344,8 @@ func (r *SQLCRepository) ListProviders(ctx context.Context, filters ProviderFilt
 		search := preprocessSearch(filters.Search)
 		sqlcProviders, err := q.FilterProvidersByMultiple(ctx, sqlc.FilterProvidersByMultipleParams{
 			ToTsquery: search,
-			Column2:   filters.Categories,
-			Column3:   filters.Providers,
+			Column2:   filters.HostingTypes,
+			Column3:   filters.WireFormats,
 			Limit:     limit,
 			Offset:    offset,
 		})
@@ -356,24 +370,24 @@ func (r *SQLCRepository) ListProviders(ctx context.Context, filters ProviderFilt
 
 // Metadata operations
 
-func (r *SQLCRepository) GetDistinctCategories(ctx context.Context) ([]string, error) {
+func (r *SQLCRepository) GetDistinctHostingTypes(ctx context.Context) ([]string, error) {
 	q := r.queries
-	categories, err := q.GetDistinctCategories(ctx)
+	hostingTypes, err := q.GetDistinctHostingTypes(ctx)
 	if err != nil {
-		return nil, errs.NewDatabaseError("failed to get distinct categories", map[string]any{"error": err.Error()})
+		return nil, errs.NewDatabaseError("failed to get distinct hosting types", map[string]any{"error": err.Error()})
 	}
 
-	return categories, nil
+	return hostingTypes, nil
 }
 
-func (r *SQLCRepository) GetDistinctProviders(ctx context.Context) ([]string, error) {
+func (r *SQLCRepository) GetDistinctWireFormats(ctx context.Context) ([]string, error) {
 	q := r.queries
-	providers, err := q.GetDistinctProviders(ctx)
+	wireFormats, err := q.GetDistinctWireFormats(ctx)
 	if err != nil {
-		return nil, errs.NewDatabaseError("failed to get distinct providers", map[string]any{"error": err.Error()})
+		return nil, errs.NewDatabaseError("failed to get distinct wire formats", map[string]any{"error": err.Error()})
 	}
 
-	return providers, nil
+	return wireFormats, nil
 }
 
 // ProviderVersion operations
@@ -410,6 +424,42 @@ func (r *SQLCRepository) GetProviderDefinition(ctx context.Context, name string,
 		return "", errs.NewDatabaseError("failed to get provider definition", map[string]any{"error": err.Error()})
 	}
 	return definitionYAML, nil
+}
+
+func (r *SQLCRepository) GetProviderGatewayTemplate(ctx context.Context, name string, version string) (string, error) {
+	q := r.queries
+	gatewayTemplateYAML, err := q.GetProviderGatewayTemplate(ctx, sqlc.GetProviderGatewayTemplateParams{
+		ProviderName:       name,
+		MinorVersionString: pgtype.Text{String: version, Valid: true},
+	})
+	if err != nil {
+		if err == pgx.ErrNoRows {
+			return "", errs.NewNotFoundError(errs.CodeProviderVersionNotFound, "Provider version not found", map[string]any{"providerName": name, "version": version})
+		}
+		return "", errs.NewDatabaseError("failed to get provider gateway template", map[string]any{"error": err.Error()})
+	}
+	return gatewayTemplateYAML, nil
+}
+
+func (r *SQLCRepository) GetProviderPlatformTemplate(ctx context.Context, name string, version string) ([]byte, error) {
+	q := r.queries
+	platformTemplate, err := q.GetProviderPlatformTemplate(ctx, sqlc.GetProviderPlatformTemplateParams{
+		ProviderName:       name,
+		MinorVersionString: pgtype.Text{String: version, Valid: true},
+	})
+	if err != nil {
+		if err == pgx.ErrNoRows {
+			return nil, errs.NewNotFoundError(errs.CodeProviderVersionNotFound, "Provider version not found", map[string]any{"providerName": name, "version": version})
+		}
+		return nil, errs.NewDatabaseError("failed to get provider platform template", map[string]any{"error": err.Error()})
+	}
+
+	// Check if platform_template is null or empty
+	if len(platformTemplate) == 0 {
+		return nil, errs.NewNotFoundError(errs.CodeProviderTemplateNotFound, "Provider template not found", map[string]any{"providerName": name, "version": version})
+	}
+
+	return platformTemplate, nil
 }
 
 // GetProviderIcon retrieves only the icon for a provider version (optimized query)
@@ -571,10 +621,12 @@ func (r *SQLCRepository) CreatePatchVersion(ctx context.Context, patchVersion *P
 
 	// Create the patch version
 	row, err := r.queries.InsertProviderPatchVersion(ctx, sqlc.InsertProviderPatchVersionParams{
-		ProviderName:   patchVersion.ProviderName,
-		Version:        patchVersion.Version,
-		DefinitionYaml: patchVersion.DefinitionYAML,
-		ReleaseDate:    releaseDate,
+		ProviderName:        patchVersion.ProviderName,
+		Version:             patchVersion.Version,
+		DefinitionYaml:      patchVersion.DefinitionYAML,
+		GatewayTemplateYaml: patchVersion.GatewayTemplateYAML,
+		PlatformTemplate:    patchVersion.PlatformTemplate,
+		ReleaseDate:         releaseDate,
 	})
 	if err != nil {
 		return nil, errs.NewDatabaseError("failed to create patch version", map[string]any{"error": err.Error()})
@@ -608,11 +660,6 @@ func (r *SQLCRepository) CreatePatchVersion(ctx context.Context, patchVersion *P
 
 // upsertRowToProviderMinorVersion converts UpsertProviderMinorVersionRow to ProviderMinorVersion
 func upsertRowToProviderMinorVersion(row sqlc.UpsertProviderMinorVersionRow) (*ProviderMinorVersion, error) {
-	categories, err := parseStringArray(row.Categories, "categories")
-	if err != nil {
-		return nil, err
-	}
-
 	description := pgtypeTextToPtr(row.Description)
 	modelsChecksum := pgtypeTextToPtr(row.ModelsChecksum)
 	metadataChecksum := pgtypeTextToPtr(row.MetadataChecksum)
@@ -627,8 +674,16 @@ func upsertRowToProviderMinorVersion(row sqlc.UpsertProviderMinorVersionRow) (*P
 		DisplayName: row.DisplayName,
 		Provider:    row.Provider,
 		Description: description,
-		Categories:  categories,
+		Hosting:     row.Hosting,
+		WireFormat:  row.WireFormat,
 		HasIcon:     row.HasIcon,
+
+		// Connection details and certification
+		DefaultURL:         pgtypeTextToPtr(row.DefaultUrl),
+		Auth:               row.Auth,
+		Links:              row.Links,
+		CertificationLevel: pgtypeTextToPtr(row.CertificationLevel),
+		CertificationSince: pgtypeTextToPtr(row.CertificationSince),
 
 		// Models and metadata checksums
 		ModelsChecksum:   modelsChecksum,
@@ -913,8 +968,6 @@ func (r *SQLCRepository) BeginTx(ctx context.Context) (pgx.Tx, error) {
 func (r *SQLCRepository) UpsertProviderMinorVersionTx(ctx context.Context, tx pgx.Tx, version *ProviderMinorVersion) (*ProviderMinorVersion, error) {
 	q := sqlc.New(tx)
 
-	categoriesJSON, _ := json.Marshal(version.Categories)
-
 	// Determine if this version should be latest by comparing with current latest
 	isLatest, err := r.determineIsLatestInTransaction(ctx, q, version.ProviderName, version.Version)
 	if err != nil {
@@ -932,16 +985,22 @@ func (r *SQLCRepository) UpsertProviderMinorVersionTx(ctx context.Context, tx pg
 	// Set the correct is_latest flag for upsert
 	version.IsLatest = isLatest
 	spv, err := q.UpsertProviderMinorVersion(ctx, sqlc.UpsertProviderMinorVersionParams{
-		ProviderName:     version.ProviderName,
-		MinorVersion:     version.Version,
-		IsLatest:         pgtype.Bool{Bool: version.IsLatest, Valid: true},
-		DisplayName:      version.DisplayName,
-		Provider:         version.Provider,
-		Description:      ptrToPgtypeText(version.Description),
-		Categories:       categoriesJSON,
-		Icon:             version.Icon,
-		ModelsChecksum:   ptrToPgtypeText(version.ModelsChecksum),
-		MetadataChecksum: ptrToPgtypeText(version.MetadataChecksum),
+		ProviderName:       version.ProviderName,
+		MinorVersion:       version.Version,
+		IsLatest:           pgtype.Bool{Bool: version.IsLatest, Valid: true},
+		DisplayName:        version.DisplayName,
+		Provider:           version.Provider,
+		Description:        ptrToPgtypeText(version.Description),
+		Hosting:            version.Hosting,
+		WireFormat:         version.WireFormat,
+		DefaultUrl:         ptrToPgtypeText(version.DefaultURL),
+		Auth:               version.Auth,
+		Links:              version.Links,
+		CertificationLevel: ptrToPgtypeText(version.CertificationLevel),
+		CertificationSince: ptrToPgtypeText(version.CertificationSince),
+		Icon:               version.Icon,
+		ModelsChecksum:     ptrToPgtypeText(version.ModelsChecksum),
+		MetadataChecksum:   ptrToPgtypeText(version.MetadataChecksum),
 	})
 
 	if err != nil {

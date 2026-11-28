@@ -10,6 +10,9 @@
 package sync
 
 import (
+	"encoding/json"
+
+	"github.com/wso2/modelhub/internal/constants"
 	"github.com/wso2/modelhub/internal/errs"
 	"github.com/wso2/modelhub/internal/provider"
 )
@@ -35,11 +38,22 @@ type ProviderCreationRequest struct {
 
 // ProviderMetadataRequest represents metadata for provider creation
 type ProviderMetadataRequest struct {
-	Name        string   `json:"name"`
-	DisplayName string   `json:"displayName"`
-	Provider    string   `json:"provider"`
-	Description string   `json:"description"`
-	Categories  []string `json:"categories"`
+	Name          string               `json:"name"`
+	DisplayName   string               `json:"displayName"`
+	Provider      string               `json:"provider"`
+	Description   string               `json:"description"`
+	Hosting       string               `json:"hosting"`
+	WireFormat    string               `json:"wireFormat"`
+	DefaultURL    string               `json:"defaultUrl"`
+	Auth          json.RawMessage      `json:"auth"`  // Passed through as published
+	Links         json.RawMessage      `json:"links"` // Passed through as published
+	Certification CertificationRequest `json:"certification"`
+}
+
+// CertificationRequest represents the certification level a provider version holds
+type CertificationRequest struct {
+	Level string `json:"level"`
+	Since string `json:"since"`
 }
 
 // ProviderModelRequest represents one model in models.json
@@ -89,6 +103,17 @@ func (r *ProviderCreationRequest) Validate() *errs.AppError {
 	}
 	if err := provider.ValidateDescription(r.Metadata.Description); err != nil {
 		return err
+	}
+	if err := provider.ValidateHosting(r.Metadata.Hosting); err != nil {
+		return err
+	}
+	if err := provider.ValidateWireFormat(r.Metadata.WireFormat); err != nil {
+		return err
+	}
+	if len(r.Metadata.DefaultURL) > constants.MaxDefaultURLLength {
+		return errs.NewValidationError("default URL too long", map[string]any{
+			"maxLength": constants.MaxDefaultURLLength,
+		})
 	}
 
 	// Validate models file

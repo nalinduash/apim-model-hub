@@ -30,6 +30,9 @@ const (
 	MaxDescriptionLength  = 1500 // Maximum description length
 	MaxProviderLength     = 100  // Maximum provider name length
 	MaxModelNameLength    = 255  // Maximum model name length
+	MaxHostingLength      = 100  // Maximum hosting type length
+	MaxWireFormatLength   = 100  // Maximum wire format length
+	MaxDefaultURLLength   = 1000 // Maximum default URL length
 
 	// Version Component Limits
 	MinVersionComponents   = 1 // Minimum version components (major only)
@@ -70,14 +73,9 @@ const (
 )
 
 var (
-	// Default Provider Categories
-	DefaultProviderCategories = []string{
-		"Security",
-		"Analytics & Monitoring",
-		"Transformation",
-		"Logging",
-		"AI",
-		"MCP",
-		"Guardrails",
+	// Default Provider Hosting Types
+	DefaultProviderHostingTypes = []string{
+		"hosted",
+		"self-hosted",
 	}
 )

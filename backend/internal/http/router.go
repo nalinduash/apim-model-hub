@@ -55,14 +55,16 @@ func SetupRouter(
 	apiV1.POST("/providers/resolve", providerHandler.ResolveProviders)
 
 	// Metadata routes (must come before parameterized routes)
-	apiV1.GET("/providers/categories", providerHandler.GetCategories)
-	apiV1.GET("/providers/providers", providerHandler.GetProviders)
+	apiV1.GET("/providers/hosting-types", providerHandler.GetHostingTypes)
+	apiV1.GET("/providers/wire-formats", providerHandler.GetWireFormats)
 
 	// Parameterized provider routes
 	apiV1.GET("/providers/:name", validationMW.ValidateProviderName(), providerHandler.GetProviderSummary)
 	apiV1.GET("/providers/:name/versions", validationMW.ValidateProviderName(), validationMW.ValidatePagination(), providerHandler.ListProviderVersions)
 	apiV1.GET("/providers/:name/versions/:version", validationMW.ValidateProviderName(), validationMW.ValidateMinorVersion(), providerHandler.GetProviderVersionDetail)
 	apiV1.GET("/providers/:name/versions/:version/definition", validationMW.ValidateProviderName(), validationMW.ValidateMinorVersion(), providerHandler.GetProviderDefinition)
+	apiV1.GET("/providers/:name/versions/:version/templates/gateway", validationMW.ValidateProviderName(), validationMW.ValidateMinorVersion(), providerHandler.GetProviderGatewayTemplate)
+	apiV1.GET("/providers/:name/versions/:version/templates/platform", validationMW.ValidateProviderName(), validationMW.ValidateMinorVersion(), providerHandler.GetProviderPlatformTemplate)
 	apiV1.GET("/providers/:name/versions/:version/icon", validationMW.ValidateProviderName(), validationMW.ValidateMinorVersion(), providerHandler.GetProviderIcon)
 
 	// Internal routes under /api/v1/internal
@@ -72,7 +74,7 @@ func SetupRouter(
 	// Provider PUBLISH endpoint - creates/updates provider metadata (minor version only)
 	internal.POST("/providers/:name/versions/:version", validationMW.ValidateProviderName(), validationMW.ValidateMinorVersion(), syncHandler.CreateProviderVersion)
 
-	// Provider RELEASE endpoint - notifies provider module release with definition (patch version)
+	// Provider RELEASE endpoint - notifies provider module release with definition and templates (patch version)
 	internal.POST("/providers/:name/versions/:version/release", validationMW.ValidateProviderName(), validationMW.ValidatePatchVersion(), syncHandler.ReleaseProviderVersion)
 
 	return router

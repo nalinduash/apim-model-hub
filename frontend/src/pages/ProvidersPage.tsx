@@ -16,394 +16,47 @@
  * under the License.
  */
 
-import { useMemo, useCallback, useEffect } from 'react';
-import { Box, Container, Typography, Button, Grid } from '@wso2/oxygen-ui';
-import { Chip } from '@/components/common/Chip';
-import { X } from '@wso2/oxygen-ui-icons-react';
-import { useQueryParams } from '@/hooks/state/useQueryParams';
-import { useAsyncData } from '@/hooks/data/useAsyncData';
-import { useResponsive } from '@/hooks/ui/useResponsive';
-import { useAppData } from '@/contexts/AppDataContext';
-import { apiClient } from '@/lib/apiClient';
-import { filterStateToParams } from '@/lib/utils';
-import { SearchInput } from '@/components/common/SearchInput';
-import { ProviderList } from '@/components/providers/ProviderList';
-import { FilterPanel } from '@/components/providers/FilterPanel';
+import { Box, Container, Typography } from '@wso2/oxygen-ui';
+import { ROUTES } from '@/lib/constants';
+import { Breadcrumb } from '@/components/nav/Breadcrumb';
+import { HeroBackground } from '@/components/common/HeroBackground';
+import { ProviderCatalogSection } from '@/components/common/ProviderCatalogSection';
 
 export function ProvidersPage() {
-  const { theme } = useResponsive();
-  const { filters, updateFilters, resetFilters } = useQueryParams();
-
-  // Context data
-  const { hostingTypes, wireFormats, ensureLoaded } = useAppData();
-
-  // Effects
-  useEffect(() => {
-    ensureLoaded();
-  }, [ensureLoaded]);
-
-  // Data fetching
-  const {
-    data: providersResponse,
-    loading: providersLoading,
-    error: providersError,
-  } = useAsyncData(
-    () => {
-      const params = filterStateToParams(filters);
-      return apiClient.listProviders(params);
-    },
-    [filters],
-    { immediate: true }
-  );
-
-  // Derived state
-  const providers = providersResponse?.data ?? [];
-  const pagination = providersResponse?.pagination;
-
-  const filterOptions = useMemo(
-    () => ({
-      hostingTypes,
-      wireFormats,
-    }),
-    [hostingTypes, wireFormats]
-  );
-
-  const activeFiltersCount = useMemo(
-    () => filters.hostingTypes.length + filters.wireFormats.length,
-    [filters.hostingTypes.length, filters.wireFormats.length]
-  );
-
-  // Event handlers
-  const handleOffsetChange = useCallback(
-    (offset: number) => {
-      updateFilters({ offset });
-    },
-    [updateFilters]
-  );
-
-  const handleLimitChange = useCallback(
-    (limit: number) => {
-      updateFilters({ limit, offset: 0 }); // Reset to first page when changing limit
-    },
-    [updateFilters]
-  );
-
-  const handleSearchChange = useCallback(
-    (search: string) => {
-      updateFilters({ search, offset: 0 }); // Reset to first page when searching
-    },
-    [updateFilters]
-  );
-
-  const handleFilterChange = useCallback(
-    (newFilters: Partial<typeof filters>) => {
-      updateFilters(newFilters);
-    },
-    [updateFilters]
-  );
-
   return (
-    <Box
-      sx={{
-        minHeight: '100vh',
-        bgcolor: 'background.default',
-        display: 'flex',
-        flexDirection: 'column',
-      }}
-    >
-      {/* Modern Header Section */}
-      <Box
+    <>
+      <HeroBackground variant="page" />
+      <Container
+        maxWidth={false}
         sx={{
-          background: `linear-gradient(135deg, ${theme.palette.primary.main} 0%, ${theme.palette.primary.light} 50%, ${theme.palette.secondary.main} 100%)`,
-          color: 'white',
-          py: { xs: 4, sm: 6, md: 8 },
-          px: 0,
+          maxWidth: '1600px',
+          mx: 'auto',
+          px: { xs: 2, sm: 3, md: 4 },
+          pt: 4,
+          position: 'relative',
+          zIndex: 1,
         }}
       >
-        <Container
-          maxWidth={false}
-          sx={{ maxWidth: '1600px', mx: 'auto', px: { xs: 2, sm: 3, md: 4 } }}
-        >
-          <Grid container spacing={4} alignItems="center">
-            <Grid size={{ xs: 12, lg: 8 }}>
-              <Typography
-                variant="h2"
-                component="h1"
-                sx={{
-                  fontWeight: 800,
-                  mb: 2,
-                  fontSize: { xs: '2rem', sm: '2.5rem', md: '3.5rem' },
-                  color: 'white',
-                  textShadow: '0 2px 4px rgba(0,0,0,0.1)',
-                }}
-              >
-                Provider Catalog
-              </Typography>
+        <Breadcrumb
+          items={[
+            { label: 'Model Hub', path: ROUTES.HOME },
+            { label: 'Providers', path: ROUTES.PROVIDERS, current: true },
+          ]}
+        />
 
-              <Typography
-                variant="h6"
-                sx={{
-                  fontSize: { xs: '1.1rem', sm: '1.25rem' },
-                  color: 'rgba(255,255,255,0.9)',
-                  fontWeight: 400,
-                  maxWidth: '600px',
-                }}
-              >
-                Discover and explore the LLM providers for your WSO2 platform
-              </Typography>
-            </Grid>
-            <Grid size={{ xs: 12, lg: 4 }}>
-              <Box sx={{ mt: { xs: 3, lg: 0 } }}>
-                <Box
-                  sx={{
-                    '& .MuiOutlinedInput-root': {
-                      bgcolor: 'rgba(255,255,255,0.15)',
-                      backdropFilter: 'blur(10px)',
-                      borderRadius: 2,
-                      '& fieldset': {
-                        borderColor: 'rgba(255,255,255,0.3)',
-                      },
-                      '&:hover fieldset': {
-                        borderColor: 'rgba(255,255,255,0.5)',
-                      },
-                      '&.Mui-focused fieldset': {
-                        borderColor: 'rgba(255,255,255,0.8)',
-                      },
-                      '& input': {
-                        color: 'white',
-                        '&::placeholder': {
-                          color: 'rgba(255,255,255,0.7)',
-                        },
-                      },
-                    },
-                    '& .MuiInputAdornment-root svg': {
-                      color: 'rgba(255,255,255,0.7)',
-                    },
-                  }}
-                >
-                  <SearchInput
-                    value={filters.search}
-                    onChange={handleSearchChange}
-                    placeholder="Search providers by name or description..."
-                    size="medium"
-                  />
-                </Box>
-              </Box>
-            </Grid>
-          </Grid>
-        </Container>
+        <Box sx={{ mt: 3 }}>
+          <Typography variant="h2" component="h1" fontWeight={700} mb={1}>
+            Providers
+          </Typography>
+          <Typography color="text.secondary">
+            The LLM providers the AI Gateway supports, with their connection
+            details and templates.
+          </Typography>
+        </Box>
+      </Container>
+      <Box sx={{ position: 'relative', zIndex: 1 }}>
+        <ProviderCatalogSection showSearchBar />
       </Box>
-
-      {/* Main Content Area */}
-      <Box sx={{ flex: 1, py: 4 }}>
-        {/* Results Header */}
-        {(filters.search || activeFiltersCount > 0) && (
-          <Container
-            maxWidth={false}
-            sx={{
-              maxWidth: '1600px',
-              mx: 'auto',
-              px: { xs: 2, sm: 3, md: 4 },
-              mb: 4,
-            }}
-          >
-            <Box
-              sx={{
-                display: 'flex',
-                justifyContent: 'space-between',
-                alignItems: 'flex-start',
-                py: 3,
-                px: 4,
-                borderRadius: 2,
-                bgcolor: 'background.paper',
-                boxShadow: theme.shadows[2],
-                border: `1px solid ${theme.palette.primary.main}25`,
-              }}
-            >
-              <Box sx={{ flex: 1 }}>
-                <Typography
-                  variant="h6"
-                  sx={{
-                    fontWeight: 600,
-                    mb: 1,
-                    color: theme.palette.primary.main,
-                  }}
-                >
-                  {`${providers.length} providers found`}
-                </Typography>
-
-                {/* Active Filters */}
-                {(filters.search || activeFiltersCount > 0) && (
-                  <Box
-                    sx={{
-                      display: 'flex',
-                      alignItems: 'center',
-                      gap: 1,
-                      flexWrap: 'wrap',
-                    }}
-                  >
-                    <Typography
-                      variant="body2"
-                      color="text.secondary"
-                      sx={{ mr: 1 }}
-                    >
-                      Active filters:
-                    </Typography>
-
-                    {(() => {
-                      const allFilters = [
-                        ...(filters.search
-                          ? [
-                              {
-                                type: 'search',
-                                value: filters.search,
-                                color: 'default' as const,
-                              },
-                            ]
-                          : []),
-                        ...filters.hostingTypes.map(hosting => ({
-                          type: 'hosting',
-                          value: hosting,
-                          color: 'warning' as const,
-                        })),
-                        ...filters.wireFormats.map(wireFormat => ({
-                          type: 'wireFormat',
-                          value: wireFormat,
-                          color: 'info' as const,
-                        })),
-                      ];
-
-                      const visibleFilters = allFilters.slice(0, 4);
-                      const hiddenCount = allFilters.length - 4;
-
-                      return (
-                        <>
-                          {visibleFilters.map(filter => (
-                            <Chip
-                              key={`${filter.type}-${filter.value}`}
-                              label={filter.value}
-                              color={filter.color}
-                              size="small"
-                              onDelete={() => {
-                                if (filter.type === 'search') {
-                                  updateFilters({ search: '' });
-                                } else if (filter.type === 'hosting') {
-                                  updateFilters({
-                                    hostingTypes: filters.hostingTypes.filter(
-                                      h => h !== filter.value
-                                    ),
-                                  });
-                                } else if (filter.type === 'wireFormat') {
-                                  updateFilters({
-                                    wireFormats: filters.wireFormats.filter(
-                                      w => w !== filter.value
-                                    ),
-                                  });
-                                }
-                              }}
-                              sx={{
-                                '& .MuiChip-deleteIcon': {
-                                  color: 'inherit',
-                                  opacity: 0.7,
-                                  '&:hover': {
-                                    opacity: 1,
-                                  },
-                                },
-                              }}
-                            />
-                          ))}
-                          {hiddenCount > 0 && (
-                            <Chip
-                              label={`+${hiddenCount} more`}
-                              size="small"
-                              variant="outlined"
-                              sx={{
-                                borderColor: theme.palette.primary.main,
-                                color: theme.palette.primary.main,
-                              }}
-                            />
-                          )}
-                        </>
-                      );
-                    })()}
-                  </Box>
-                )}
-              </Box>
-
-              {/* Clear All Button */}
-              {(filters.search || activeFiltersCount > 0) && (
-                <Button
-                  variant="outlined"
-                  size="small"
-                  startIcon={<X />}
-                  onClick={resetFilters}
-                  sx={{
-                    ml: 2,
-                    borderColor: theme.palette.primary.main,
-                    color: theme.palette.primary.main,
-                    '&:hover': {
-                      borderColor: theme.palette.primary.dark,
-                      bgcolor: `${theme.palette.primary.main}08`,
-                    },
-                  }}
-                >
-                  Clear All
-                </Button>
-              )}
-            </Box>
-          </Container>
-        )}
-
-        {/* Main Content Grid - Full Width */}
-        <Container
-          maxWidth={false}
-          sx={{ maxWidth: '1600px', mx: 'auto', px: { xs: 2, sm: 3, md: 4 } }}
-        >
-          <Grid
-            container
-            spacing={{ xs: 3, md: 4 }}
-            columns={{ xs: 1, lg: 12 }}
-            sx={{ minHeight: '60vh' }}
-          >
-            {/* Left-aligned Filter Sidebar */}
-            <Grid size={{ xs: 1, lg: 3 }}>
-              <Box
-                sx={{
-                  position: { lg: 'sticky' },
-                  top: '2rem',
-                  maxHeight: { lg: 'calc(100vh - 200px)' },
-                  overflowY: { lg: 'auto' },
-                  bgcolor: 'background.paper',
-                  borderRadius: 3,
-                  boxShadow: theme.shadows[3],
-                  border: `1px solid ${theme.palette.primary.main}12`,
-                }}
-              >
-                <FilterPanel
-                  filters={filters}
-                  availableHostingTypes={filterOptions.hostingTypes}
-                  availableWireFormats={filterOptions.wireFormats}
-                  onChange={handleFilterChange}
-                  isLoading={providersLoading}
-                />
-              </Box>
-            </Grid>
-
-            {/* Provider List - Wider Cards */}
-            <Grid size={{ xs: 1, lg: 9 }}>
-              <ProviderList
-                providers={providers}
-                isLoading={providersLoading}
-                error={providersError}
-                pagination={pagination}
-                onOffsetChange={handleOffsetChange}
-                onLimitChange={handleLimitChange}
-                onClearFilters={resetFilters}
-              />
-            </Grid>
-          </Grid>
-        </Container>
-      </Box>
-    </Box>
+    </>
   );
 }

@@ -31,7 +31,7 @@ import { Link as RouterLink } from 'react-router-dom';
 import { ROUTES } from '@/lib/constants';
 import { PolicyFlowHero } from '@/components/common/PolicyFlowHero';
 import { ContributeIllustration } from '@/components/common/ContributeIllustration';
-import { ProviderCatalogSection } from '@/components/common/ProviderCatalogSection';
+import { ModelCatalogSection } from '@/components/models/ModelCatalogSection';
 
 export function HomePage() {
   const theme = useTheme();
@@ -90,7 +90,7 @@ export function HomePage() {
                     color: 'common.white',
                   }}
                 >
-                  Explore LLM providers and models
+                  Explore LLM models and providers
                 </Typography>
                 <Typography
                   variant={isMobile ? 'body1' : 'h6'}
@@ -104,9 +104,9 @@ export function HomePage() {
                     fontSize: { xs: '1rem', md: '1.25rem' },
                   }}
                 >
-                  Discover the LLM providers the AI Gateway supports,
-                  with their connection details, templates, and the
-                  prices and limits of their models.
+                  Compare the prices and limits of the models the AI
+                  Gateway supports, and discover the providers that serve
+                  them, with their connection details and templates.
                 </Typography>
                 <Stack
                   direction="row"
@@ -115,12 +115,12 @@ export function HomePage() {
                 >
                   <Button
                     component={RouterLink}
-                    to={ROUTES.MODELS}
+                    to={ROUTES.PROVIDERS}
                     size="large"
                     variant="outlined"
                     color="inherit"
                   >
-                    Browse Models
+                    Browse Providers
                   </Button>
                   <Button
                     component={RouterLink}
@@ -143,7 +143,7 @@ export function HomePage() {
       </Box>
 
       <Box sx={{ bgcolor: 'background.default' }}>
-        <ProviderCatalogSection showSearchBar />
+        <ModelCatalogSection />
       </Box>
       {/* Contribute Banner */}
       <Box

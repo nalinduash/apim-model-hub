@@ -134,7 +134,7 @@ function ModelDetailContent({
         <Breadcrumb
           items={[
             { label: 'Model Hub', path: ROUTES.HOME },
-            { label: 'Models', path: ROUTES.MODELS },
+            { label: 'Models', path: ROUTES.HOME },
             {
               label: name,
               path: routes.modelDetail(providerName, name),

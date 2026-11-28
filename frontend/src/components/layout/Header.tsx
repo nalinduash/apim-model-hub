@@ -33,8 +33,8 @@ import ChoreoLabsLogoNavy from '@/images/Logo/ChoreoLabs-Navy.svg';
 import { useTheme as useColorMode } from '@/contexts/ThemeContext';
 
 const navigationItems: { label: string; path: string }[] = [
-  { label: 'Providers', path: ROUTES.HOME },
-  { label: 'Models', path: ROUTES.MODELS },
+  { label: 'Models', path: ROUTES.HOME },
+  { label: 'Providers', path: ROUTES.PROVIDERS },
   { label: 'Compare', path: ROUTES.COMPARE },
 ];
 

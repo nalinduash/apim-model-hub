@@ -23,7 +23,7 @@ import { ThemeProvider } from '@/contexts/ThemeContext';
 import { apiClient } from '@/lib/apiClient';
 import { ROUTES } from '@/lib/constants';
 import { Model, Provider } from '@/lib/types';
-import { ModelsPage } from './ModelsPage';
+import { HomePage } from './HomePage';
 import { ModelDetailPage } from './ModelDetailPage';
 import { ComparePage } from './ComparePage';
 
@@ -72,7 +72,7 @@ function renderAt(path: string) {
     <ThemeProvider>
       <MemoryRouter initialEntries={[path]}>
         <Routes>
-          <Route path={ROUTES.MODELS} element={<ModelsPage />} />
+          <Route path={ROUTES.HOME} element={<HomePage />} />
           <Route path={ROUTES.MODEL_DETAIL} element={<ModelDetailPage />} />
           <Route path={ROUTES.COMPARE} element={<ComparePage />} />
         </Routes>
@@ -81,14 +81,14 @@ function renderAt(path: string) {
   );
 }
 
-describe('ModelsPage', () => {
+describe('HomePage', () => {
   it('lists the models with their prices per million tokens', async () => {
     vi.spyOn(apiClient, 'listProviders').mockResolvedValue(page([openai]));
     const listModels = vi
       .spyOn(apiClient, 'listModels')
       .mockResolvedValue(page([gpt4o, dallE]));
 
-    renderAt('/models?provider=openai&sort=inputCost&order=desc');
+    renderAt('/?provider=openai&sort=inputCost&order=desc');
 
     expect(await screen.findByText('gpt-4o')).toBeInTheDocument();
     expect(screen.getByText('1024-x-1024/dall-e-2')).toBeInTheDocument();

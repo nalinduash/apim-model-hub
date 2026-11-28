@@ -17,25 +17,15 @@
  */
 
 import { useCallback } from 'react';
-import {
-  Box,
-  Container,
-  MenuItem,
-  Select,
-  Stack,
-  Typography,
-} from '@wso2/oxygen-ui';
+import { Box, Container, MenuItem, Select, Stack } from '@wso2/oxygen-ui';
 import { useSearchParams } from 'react-router-dom';
 import { apiClient } from '@/lib/apiClient';
 import {
   MODEL_STATUSES,
   MODEL_STATUS_LABELS,
   PAGINATION_DEFAULTS,
-  ROUTES,
 } from '@/lib/constants';
 import { ModelSort, SortOrder } from '@/lib/types';
-import { Breadcrumb } from '@/components/nav/Breadcrumb';
-import { HeroBackground } from '@/components/common/HeroBackground';
 import { SearchInput } from '@/components/common/SearchInput';
 import { ModelList } from '@/components/models/ModelList';
 import { useAsyncData } from '@/hooks/data/useAsyncData';
@@ -47,7 +37,7 @@ const MODEL_SORTS: ModelSort[] = [
   'contextWindow',
 ];
 
-export function ModelsPage() {
+export function ModelCatalogSection() {
   const [searchParams, setSearchParams] = useSearchParams();
 
   // The filters live in the URL, so a filtered list can be shared
@@ -112,35 +102,11 @@ export function ModelsPage() {
   );
 
   return (
-    <>
-      <HeroBackground variant="page" />
+    <Box sx={{ flex: 1, py: 4 }}>
       <Container
         maxWidth={false}
-        sx={{
-          maxWidth: '1600px',
-          mx: 'auto',
-          px: { xs: 2, sm: 3, md: 4 },
-          py: 4,
-          position: 'relative',
-          zIndex: 1,
-        }}
+        sx={{ maxWidth: '1600px', mx: 'auto', px: { xs: 2, sm: 3, md: 4 } }}
       >
-        <Breadcrumb
-          items={[
-            { label: 'Model Hub', path: ROUTES.HOME },
-            { label: 'Models', path: ROUTES.MODELS, current: true },
-          ]}
-        />
-
-        <Box sx={{ mt: 3, mb: 3 }}>
-          <Typography variant="h2" component="h1" fontWeight={700} mb={1}>
-            Models
-          </Typography>
-          <Typography color="text.secondary">
-            Prices and limits for the models of every provider in the Hub.
-          </Typography>
-        </Box>
-
         <Stack
           direction={{ xs: 'column', md: 'row' }}
           spacing={2}
@@ -165,12 +131,13 @@ export function ModelsPage() {
           >
             <MenuItem value="">Any provider</MenuItem>
             {/* Keeps the filter from the URL valid while the providers load */}
-            {provider && !providers.some(p => p.name === provider) && (
-              <MenuItem value={provider}>{provider}</MenuItem>
-            )}
-            {providers.map(p => (
-              <MenuItem key={p.name} value={p.name}>
-                {p.displayName}
+            {provider &&
+              !providers.some(option => option.name === provider) && (
+                <MenuItem value={provider}>{provider}</MenuItem>
+              )}
+            {providers.map(option => (
+              <MenuItem key={option.name} value={option.name}>
+                {option.displayName}
               </MenuItem>
             ))}
           </Select>
@@ -210,6 +177,6 @@ export function ModelsPage() {
           onClearFilters={() => setSearchParams({}, { replace: true })}
         />
       </Container>
-    </>
+    </Box>
   );
 }

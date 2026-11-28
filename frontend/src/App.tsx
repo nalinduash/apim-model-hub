@@ -29,7 +29,7 @@ import { ErrorBoundary } from '@/components/common/ErrorBoundary';
 import { AppLayout } from '@/components/layout/AppLayout';
 import { HomePage } from '@/pages/HomePage';
 import { ProviderDetailPage } from '@/pages/ProviderDetailPage';
-import { ModelsPage } from '@/pages/ModelsPage';
+import { ProvidersPage } from '@/pages/ProvidersPage';
 import { ModelDetailPage } from '@/pages/ModelDetailPage';
 import { ComparePage } from '@/pages/ComparePage';
 import { CustomProviderGuidePage } from '@/pages/ProviderDevelopmentGuidePage';
@@ -48,15 +48,15 @@ export function App() {
             <AppLayout>
               <Routes>
                 <Route path={ROUTES.HOME} element={<HomePage />} />
-                <Route
-                  path={ROUTES.PROVIDERS}
-                  element={<Navigate to={ROUTES.HOME} replace />}
-                />
+                <Route path={ROUTES.PROVIDERS} element={<ProvidersPage />} />
                 <Route
                   path={ROUTES.PROVIDER_DETAIL}
                   element={<ProviderDetailPage />}
                 />
-                <Route path={ROUTES.MODELS} element={<ModelsPage />} />
+                <Route
+                  path={ROUTES.MODELS}
+                  element={<Navigate to={ROUTES.HOME} replace />}
+                />
                 <Route
                   path={ROUTES.MODEL_DETAIL}
                   element={<ModelDetailPage />}

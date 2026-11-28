@@ -94,7 +94,6 @@ src/
 │   ├── HomePage.tsx
 │   ├── ProvidersPage.tsx
 │   ├── ProviderDetailPage.tsx
-│   ├── ModelsPage.tsx
 │   ├── ModelDetailPage.tsx
 │   ├── ComparePage.tsx
 │   └── ProviderDevelopmentGuidePage.tsx

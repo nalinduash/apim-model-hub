@@ -18,13 +18,16 @@
 
 import { Avatar, AvatarProps } from '@wso2/oxygen-ui';
 
-interface PolicyAvatarProps extends Omit<AvatarProps, 'children' | 'variant'> {
-  /** Policy display name; its first letter is shown when there is no image. */
+interface ProviderAvatarProps extends Omit<
+  AvatarProps,
+  'children' | 'variant'
+> {
+  /** Provider display name; its first letter is shown when there is no image. */
   name: string;
 }
 
-/** Rounded Oxygen UI Avatar showing a policy's initial. Uses the theme's default avatar colours. */
-export function PolicyAvatar({ name, ...props }: PolicyAvatarProps) {
+/** Rounded Oxygen UI Avatar showing a provider's initial. Uses the theme's default avatar colours. */
+export function ProviderAvatar({ name, ...props }: ProviderAvatarProps) {
   return (
     <Avatar variant="rounded" {...props}>
       {name.charAt(0).toUpperCase()}

@@ -19,63 +19,59 @@
 import { useMemo } from 'react';
 import { Box, Skeleton, Stack, Typography } from '@wso2/oxygen-ui';
 import { Chip } from '@/components/common/Chip';
-import { PolicyAvatar } from '@/components/common/PolicyAvatar';
+import { ProviderAvatar } from '@/components/common/ProviderAvatar';
 import { ChevronRight, Link2 } from '@wso2/oxygen-ui-icons-react';
 import { SectionTitle } from '@/components/common/SectionTitle';
 import { Link as RouterLink } from 'react-router-dom';
 import { apiClient } from '@/lib/apiClient';
-import { Policy } from '@/lib/types';
+import { Provider } from '@/lib/types';
 import { routes } from '@/lib/utils';
 import { useAsyncData } from '@/hooks/data/useAsyncData';
 
 const MAX_RELATED = 4;
 
-interface RelatedPoliciesProps {
-  policy: Policy;
+interface RelatedProvidersProps {
+  provider: Provider;
 }
 
-/** Suggests other policies that share categories with the current one (ranked by overlap). */
-export function RelatedPolicies({ policy }: RelatedPoliciesProps) {
-  const categoriesKey = policy.categories.join(',');
+/** Suggests other providers that share the wire format of the current one. */
+export function RelatedProviders({ provider }: RelatedProvidersProps) {
+  const wireFormat = provider.wireFormat;
 
   const { data, loading } = useAsyncData(
-    () => apiClient.listPolicies({ categories: categoriesKey, limit: 50 }),
-    [policy.name, categoriesKey],
+    () => apiClient.listProviders({ wireFormats: wireFormat, limit: 50 }),
+    [provider.name, wireFormat],
     {
-      immediate: policy.categories.length > 0,
-      cacheKey: `related-${policy.name}-${categoriesKey}`,
+      immediate: !!wireFormat,
+      cacheKey: `related-${provider.name}-${wireFormat}`,
     }
   );
 
   const related = useMemo(() => {
-    const mine = new Set(policy.categories);
     return (data?.data ?? [])
-      .filter(p => p.name !== policy.name)
-      .map(p => ({ policy: p, shared: p.categories.filter(c => mine.has(c)) }))
-      .filter(r => r.shared.length > 0)
-      .sort(
-        (a, b) =>
-          b.shared.length - a.shared.length ||
-          a.policy.displayName.localeCompare(b.policy.displayName)
+      .filter(p => p.name !== provider.name)
+      .map(p => ({ provider: p, shared: [p.wireFormat] }))
+      .sort((a, b) =>
+        a.provider.displayName.localeCompare(b.provider.displayName)
       )
       .slice(0, MAX_RELATED);
-  }, [data, policy]);
+  }, [data, provider]);
 
   if (!loading && related.length === 0) return null;
 
   return (
     <Box>
-      <SectionTitle icon={<Link2 size={16} />}>Related policies</SectionTitle>
+      <SectionTitle icon={<Link2 size={16} />}>Related providers</SectionTitle>
       <Stack spacing={1}>
         {loading &&
           Array.from({ length: 3 }).map((_, i) => (
             <Skeleton key={i} variant="rounded" height={56} />
           ))}
-        {related.map(({ policy: p, shared }) => (
+        {related.map(({ provider: p, shared }) => (
           <Box
             key={p.name}
             component={RouterLink}
-            to={routes.policyDetail(p.name)}
+            to={routes.providerDetail(p.name)}
             sx={{
               display: 'flex',
               alignItems: 'center',
@@ -91,8 +87,9 @@ export function RelatedPolicies({ policy }: RelatedPoliciesProps) {
               },
             }}
           >
-            <PolicyAvatar
+            <ProviderAvatar
               name={p.displayName}
+              src={apiClient.getIconUrl(p)}
               sx={{ width: 36, height: 36, flexShrink: 0 }}
             />
             <Box sx={{ minWidth: 0, flex: 1 }}>

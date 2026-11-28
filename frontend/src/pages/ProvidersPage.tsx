@@ -27,15 +27,15 @@ import { useAppData } from '@/contexts/AppDataContext';
 import { apiClient } from '@/lib/apiClient';
 import { filterStateToParams } from '@/lib/utils';
 import { SearchInput } from '@/components/common/SearchInput';
-import { PolicyList } from '@/components/policies/PolicyList';
-import { FilterPanel } from '@/components/policies/FilterPanel';
+import { ProviderList } from '@/components/providers/ProviderList';
+import { FilterPanel } from '@/components/providers/FilterPanel';
 
-export function PoliciesPage() {
+export function ProvidersPage() {
   const { theme } = useResponsive();
   const { filters, updateFilters, resetFilters } = useQueryParams();
 
   // Context data
-  const { categories, providers, ensureLoaded } = useAppData();
+  const { hostingTypes, wireFormats, ensureLoaded } = useAppData();
 
   // Effects
   useEffect(() => {
@@ -44,33 +44,33 @@ export function PoliciesPage() {
 
   // Data fetching
   const {
-    data: policiesResponse,
-    loading: policiesLoading,
-    error: policiesError,
+    data: providersResponse,
+    loading: providersLoading,
+    error: providersError,
   } = useAsyncData(
     () => {
       const params = filterStateToParams(filters);
-      return apiClient.listPolicies(params);
+      return apiClient.listProviders(params);
     },
     [filters],
     { immediate: true }
   );
 
   // Derived state
-  const policies = policiesResponse?.data ?? [];
-  const pagination = policiesResponse?.pagination;
+  const providers = providersResponse?.data ?? [];
+  const pagination = providersResponse?.pagination;
 
   const filterOptions = useMemo(
     () => ({
-      categories,
-      providers,
+      hostingTypes,
+      wireFormats,
     }),
-    [categories, providers]
+    [hostingTypes, wireFormats]
   );
 
   const activeFiltersCount = useMemo(
-    () => filters.categories.length + filters.providers.length,
-    [filters.categories.length, filters.providers.length]
+    () => filters.hostingTypes.length + filters.wireFormats.length,
+    [filters.hostingTypes.length, filters.wireFormats.length]
   );
 
   // Event handlers
@@ -137,7 +137,7 @@ export function PoliciesPage() {
                   textShadow: '0 2px 4px rgba(0,0,0,0.1)',
                 }}
               >
-                Policy Catalog
+                Provider Catalog
               </Typography>
 
               <Typography
@@ -149,8 +149,7 @@ export function PoliciesPage() {
                   maxWidth: '600px',
                 }}
               >
-                Discover and explore API management policies for your WSO2
-                platform
+                Discover and explore the LLM providers for your WSO2 platform
               </Typography>
             </Grid>
             <Grid size={{ xs: 12, lg: 4 }}>
@@ -185,7 +184,7 @@ export function PoliciesPage() {
                   <SearchInput
                     value={filters.search}
                     onChange={handleSearchChange}
-                    placeholder="Search policies by name, description, or category..."
+                    placeholder="Search providers by name or description..."
                     size="medium"
                   />
                 </Box>
@@ -230,7 +229,7 @@ export function PoliciesPage() {
                     color: theme.palette.primary.main,
                   }}
                 >
-                  {`${policies.length} policies found`}
+                  {`${providers.length} providers found`}
                 </Typography>
 
                 {/* Active Filters */}
@@ -262,14 +261,14 @@ export function PoliciesPage() {
                               },
                             ]
                           : []),
-                        ...filters.categories.map(cat => ({
-                          type: 'category',
-                          value: cat,
+                        ...filters.hostingTypes.map(hosting => ({
+                          type: 'hosting',
+                          value: hosting,
                           color: 'warning' as const,
                         })),
-                        ...filters.providers.map(provider => ({
-                          type: 'provider',
-                          value: provider,
+                        ...filters.wireFormats.map(wireFormat => ({
+                          type: 'wireFormat',
+                          value: wireFormat,
                           color: 'info' as const,
                         })),
                       ];
@@ -288,16 +287,16 @@ export function PoliciesPage() {
                               onDelete={() => {
                                 if (filter.type === 'search') {
                                   updateFilters({ search: '' });
-                                } else if (filter.type === 'category') {
+                                } else if (filter.type === 'hosting') {
                                   updateFilters({
-                                    categories: filters.categories.filter(
-                                      c => c !== filter.value
+                                    hostingTypes: filters.hostingTypes.filter(
+                                      h => h !== filter.value
                                     ),
                                   });
-                                } else if (filter.type === 'provider') {
+                                } else if (filter.type === 'wireFormat') {
                                   updateFilters({
-                                    providers: filters.providers.filter(
-                                      p => p !== filter.value
+                                    wireFormats: filters.wireFormats.filter(
+                                      w => w !== filter.value
                                     ),
                                   });
                                 }
@@ -382,22 +381,20 @@ export function PoliciesPage() {
               >
                 <FilterPanel
                   filters={filters}
-                  availableCategories={filterOptions.categories.filter(
-                    (cat): cat is string => cat !== undefined
-                  )}
-                  availableProviders={filterOptions.providers}
+                  availableHostingTypes={filterOptions.hostingTypes}
+                  availableWireFormats={filterOptions.wireFormats}
                   onChange={handleFilterChange}
-                  isLoading={policiesLoading}
+                  isLoading={providersLoading}
                 />
               </Box>
             </Grid>
 
-            {/* Policy List - Wider Cards */}
+            {/* Provider List - Wider Cards */}
             <Grid size={{ xs: 1, lg: 9 }}>
-              <PolicyList
-                policies={policies}
-                isLoading={policiesLoading}
-                error={policiesError}
+              <ProviderList
+                providers={providers}
+                isLoading={providersLoading}
+                error={providersError}
                 pagination={pagination}
                 onOffsetChange={handleOffsetChange}
                 onLimitChange={handleLimitChange}

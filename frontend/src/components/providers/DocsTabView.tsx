@@ -40,11 +40,11 @@ const removeFrontMatter = (content: string): string => {
 };
 
 interface DocsTabViewProps {
-  policyName: string;
+  providerName: string;
   version: string;
 }
 
-export function DocsTabView({ policyName, version }: DocsTabViewProps) {
+export function DocsTabView({ providerName, version }: DocsTabViewProps) {
   const [selectedPage, setSelectedPage] = useState<string | null>(null);
 
   // Data fetching
@@ -53,9 +53,9 @@ export function DocsTabView({ policyName, version }: DocsTabViewProps) {
     loading: docsIndexLoading,
     error: docsIndexError,
   } = useAsyncData(
-    () => apiClient.getDocsIndex(policyName, version),
-    [policyName, version],
-    { immediate: true, cacheKey: `docs-index-${policyName}-${version}` }
+    () => apiClient.getDocsIndex(providerName, version),
+    [providerName, version],
+    { immediate: true, cacheKey: `docs-index-${providerName}-${version}` }
   );
 
   // Show the entry page until the user picks another one
@@ -157,7 +157,7 @@ export function DocsTabView({ policyName, version }: DocsTabViewProps) {
       )}
 
       <Paper
-        id="policy-docs"
+        id="provider-docs"
         variant="outlined"
         sx={{
           minHeight: 400,

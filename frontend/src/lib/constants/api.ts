@@ -18,14 +18,13 @@
 
 // API configuration
 export const API_CONFIG = {
-  BASE_URL:
-    'https://db720294-98fd-40f4-85a1-cc6a3b65bc9a-prod.e1-us-east-azure.choreoapis.dev/api-platform/policy-hub-api/policy-hub-public/v1.0',
+  BASE_URL: 'http://localhost:8080/api/v1',
 } as const;
 
 // Route constants
 export const ROUTES = {
   HOME: '/',
-  POLICIES: '/policies',
-  POLICY_DETAIL: '/policies/:name',
+  PROVIDERS: '/providers',
+  PROVIDER_DETAIL: '/providers/:name',
   POLICY_GUIDE: '/policy-development-guide',
 } as const;

@@ -26,7 +26,7 @@ import {
 } from '@wso2/oxygen-ui';
 import { Link as RouterLink } from 'react-router-dom';
 import { ChevronRight, ChevronDown } from '@wso2/oxygen-ui-icons-react';
-import { Policy } from '@/lib/types';
+import { Provider } from '@/lib/types';
 import { isLatestVersion } from '@/lib/utils';
 
 export interface BreadcrumbItem {
@@ -34,7 +34,7 @@ export interface BreadcrumbItem {
   path?: string;
   current?: boolean;
   isVersionSelector?: boolean;
-  versions?: Policy[];
+  versions?: Provider[];
   currentVersion?: string;
   latestVersion?: string;
   onVersionChange?: (version: string) => void;

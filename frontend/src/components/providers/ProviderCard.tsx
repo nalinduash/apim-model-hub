@@ -25,23 +25,27 @@ import {
   Box,
 } from '@wso2/oxygen-ui';
 import { Chip } from '@/components/common/Chip';
-import { PolicyAvatar } from '@/components/common/PolicyAvatar';
+import { ProviderAvatar } from '@/components/common/ProviderAvatar';
 import { CategoryChips } from './CategoryChips';
 import { useNavigate } from 'react-router-dom';
-import { Policy, ViewMode } from '@/lib/types';
+import { apiClient } from '@/lib/apiClient';
+import { Provider, ViewMode } from '@/lib/types';
 import { routes } from '@/lib/utils';
 
-interface PolicyCardProps {
-  policy: Policy;
+interface ProviderCardProps {
+  provider: Provider;
   viewMode?: ViewMode;
 }
 
-export function PolicyCard({ policy, viewMode = 'grid' }: PolicyCardProps) {
+export function ProviderCard({
+  provider,
+  viewMode = 'grid',
+}: ProviderCardProps) {
   const navigate = useNavigate();
 
   const handleClick = useCallback(() => {
-    navigate(routes.policyDetail(policy.name));
-  }, [navigate, policy.name]);
+    navigate(routes.providerDetail(provider.name));
+  }, [navigate, provider.name]);
 
   const isGridView = viewMode === 'grid';
 
@@ -87,8 +91,9 @@ export function PolicyCard({ policy, viewMode = 'grid' }: PolicyCardProps) {
               height: '72px',
             }}
           >
-            <PolicyAvatar
-              name={policy.displayName}
+            <ProviderAvatar
+              name={provider.displayName}
+              src={apiClient.getIconUrl(provider)}
               sx={{
                 flexShrink: 0,
                 width: {
@@ -114,8 +119,8 @@ export function PolicyCard({ policy, viewMode = 'grid' }: PolicyCardProps) {
               <Typography
                 variant={isGridView ? 'h6' : 'subtitle1'}
                 component="h3"
-                title={policy.displayName}
-                className="policy-title"
+                title={provider.displayName}
+                className="provider-title"
                 sx={{
                   fontWeight: 600,
                   lineHeight: 1.3,
@@ -126,7 +131,7 @@ export function PolicyCard({ policy, viewMode = 'grid' }: PolicyCardProps) {
                   overflow: 'hidden',
                 }}
               >
-                {policy.displayName}
+                {provider.displayName}
               </Typography>
               <Box
                 sx={{
@@ -141,7 +146,7 @@ export function PolicyCard({ policy, viewMode = 'grid' }: PolicyCardProps) {
                   className="provider-chip"
                   size="small"
                   variant="outlined"
-                  label={policy.provider}
+                  label={provider.provider}
                 />
                 <Typography
                   sx={{
@@ -150,17 +155,27 @@ export function PolicyCard({ policy, viewMode = 'grid' }: PolicyCardProps) {
                     fontWeight: 600,
                   }}
                 >
-                  {policy.version}
+                  {provider.version}
+                </Typography>
+                <Typography
+                  sx={{
+                    fontSize: '0.7rem',
+                    color: 'text.secondary',
+                    fontWeight: 600,
+                    whiteSpace: 'nowrap',
+                  }}
+                >
+                  {`${provider.modelCount} models`}
                 </Typography>
               </Box>
             </Box>
           </Box>
           {/* Description Section */}
-          {policy.description && (
+          {provider.description && (
             <Box sx={{ mb: { xs: 2, sm: 2.5 }, flex: 1, mt: 1 }}>
               <Typography
                 variant="body2"
-                title={policy.description}
+                title={provider.description}
                 sx={{
                   color: 'text.secondary',
                   lineHeight: { xs: 1.4, sm: 1.5 },
@@ -172,16 +187,16 @@ export function PolicyCard({ policy, viewMode = 'grid' }: PolicyCardProps) {
                   fontWeight: 400,
                 }}
               >
-                {policy.description}
+                {provider.description}
               </Typography>
             </Box>
           )}
 
-          {/* Categories Section */}
+          {/* Hosting and Wire Format Section */}
           <Box sx={{ mt: 'auto' }}>
-            {policy.categories && policy.categories.length > 0 && (
-              <CategoryChips categories={policy.categories} />
-            )}
+            <CategoryChips
+              categories={[provider.hosting, provider.wireFormat]}
+            />
           </Box>
         </CardContent>
       </CardActionArea>

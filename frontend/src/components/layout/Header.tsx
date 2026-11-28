@@ -146,7 +146,7 @@ export function Header() {
                 target.style.display = 'none';
                 const parent = target.parentElement;
                 if (parent) {
-                  parent.innerHTML = `<span style="color: inherit; font-size: 1.2rem; font-weight: 700;">Policy Hub</span>`;
+                  parent.innerHTML = `<span style="color: inherit; font-size: 1.2rem; font-weight: 700;">Model Hub</span>`;
                 }
               }}
             />

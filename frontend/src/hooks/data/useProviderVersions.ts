@@ -20,32 +20,34 @@ import { useMemo } from 'react';
 import { useAsyncData } from './useAsyncData';
 import { useAppData } from '@/contexts/AppDataContext';
 import { apiClient } from '@/lib/apiClient';
-import { Policy, PaginatedResponse } from '@/lib/types';
+import { Provider, PaginatedResponse } from '@/lib/types';
 import { PAGINATION_DEFAULTS } from '@/lib/constants';
 
-interface UsePolicyVersionsReturn {
-  versions: Policy[];
+interface UseProviderVersionsReturn {
+  versions: Provider[];
   latestVersion: string | undefined;
   versionsLoading: boolean;
   versionsError: Error | null;
 }
 
 /**
- * Hook for fetching and managing policy versions with caching
- * Used by PolicyDetailPage
+ * Hook for fetching and managing provider versions with caching
+ * Used by ProviderDetailPage
  */
-export function usePolicyVersions(policyName: string): UsePolicyVersionsReturn {
+export function useProviderVersions(
+  providerName: string
+): UseProviderVersionsReturn {
   const { getVersionsCache, setVersionsCache } = useAppData();
 
-  // Fetch policy versions with caching
+  // Fetch provider versions with caching
   const {
     data: versionsResponse,
     loading: versionsLoading,
     error: versionsError,
-  } = useAsyncData<PaginatedResponse<Policy[]>>(
+  } = useAsyncData<PaginatedResponse<Provider[]>>(
     async () => {
       // Check cache first
-      const cached = getVersionsCache(policyName);
+      const cached = getVersionsCache(providerName);
       if (cached) {
         return {
           count: cached.length,
@@ -56,19 +58,19 @@ export function usePolicyVersions(policyName: string): UsePolicyVersionsReturn {
       }
 
       // Fetch from API
-      const response = await apiClient.listPolicyVersions(policyName, {
+      const response = await apiClient.listProviderVersions(providerName, {
         limit: PAGINATION_DEFAULTS.MAX_LIMIT,
       });
 
       // Cache the versions
       if (response.data) {
-        setVersionsCache(policyName, response.data);
+        setVersionsCache(providerName, response.data);
       }
 
       return response;
     },
-    [policyName, getVersionsCache, setVersionsCache],
-    { immediate: true, cacheKey: `versions-${policyName}` }
+    [providerName, getVersionsCache, setVersionsCache],
+    { immediate: true, cacheKey: `versions-${providerName}` }
   );
 
   // Derive versions array
@@ -80,7 +82,8 @@ export function usePolicyVersions(policyName: string): UsePolicyVersionsReturn {
   // Find latest version
   const latestVersion = useMemo(
     () =>
-      versions.find((v: Policy) => v.isLatest)?.version || versions[0]?.version,
+      versions.find((providerVersion: Provider) => providerVersion.isLatest)
+        ?.version || versions[0]?.version,
     [versions]
   );
 

@@ -11,5 +11,5 @@
 // so a value added here only takes effect locally unless those copies are
 // updated too. Keep this to runtime settings that genuinely vary per environment.
 window.config = {
-  apiUrl: 'https://db720294-98fd-40f4-85a1-cc6a3b65bc9a-prod.e1-us-east-azure.choreoapis.dev/api-platform/policy-hub-api/policy-hub-public/v1.0',
+  apiUrl: 'http://localhost:8080/api/v1',
 };

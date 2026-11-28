@@ -49,22 +49,38 @@ export interface PaginationMeta {
   total: number;
 }
 
-// Unified Policy type - matches API spec Policy schema
-export interface Policy {
+// Unified Provider type - matches API spec Provider schema
+export interface Provider {
   name: string;
   version: string;
   displayName: string;
   description?: string;
   provider: string;
-  categories: string[];
-  logoUrl?: string;
-  bannerUrl?: string;
+  hosting: string;
+  wireFormat: string;
+  defaultUrl?: string;
+  auth?: ProviderAuth;
+  links?: Record<string, string>;
+  certification?: Certification;
+  modelCount: number;
+  iconUrl?: string; // Relative to the API's base URL
   isLatest: boolean;
+}
+
+export interface ProviderAuth {
+  type?: string;
+  header?: string;
+  valuePrefix?: string;
+}
+
+export interface Certification {
+  level: string;
+  since?: string;
 }
 
 // Documentation types
 export interface DocsIndexData {
-  policy: string;
+  provider: string;
   version: string;
   entry: string;
   navigation: DocsPage[];
@@ -84,30 +100,30 @@ export interface HealthData {
   timestamp: string;
 }
 
-// Resolve policies
-export interface PolicyRequestItem {
+// Resolve providers
+export interface ProviderRequestItem {
   name: string;
   version: string;
   versionResolution: 'exact' | 'patch' | 'minor';
 }
 
-export interface PolicyResolveItem {
-  policy_name: string;
+export interface ProviderResolveItem {
+  provider_name: string;
   version: string;
 }
 
 // API request parameters
-export interface PoliciesListParams {
+export interface ProvidersListParams {
   search?: string;
-  category?: string;
-  categories?: string;
-  provider?: string;
-  providers?: string;
+  hosting?: string;
+  hostingTypes?: string;
+  wireFormat?: string;
+  wireFormats?: string;
   offset?: number;
   limit?: number;
 }
 
-export interface PolicyVersionsParams {
+export interface ProviderVersionsParams {
   offset?: number;
   limit?: number;
 }
@@ -115,26 +131,26 @@ export interface PolicyVersionsParams {
 // UI state types
 export interface FilterState {
   search: string;
-  categories: string[];
-  providers: string[];
+  hostingTypes: string[];
+  wireFormats: string[];
   offset: number;
   limit: number;
 }
 
 export type ViewMode = 'grid' | 'list';
 
-export interface PolicyCardProps {
-  policy: Policy;
+export interface ProviderCardProps {
+  provider: Provider;
   viewMode?: ViewMode;
 }
 
-export interface PolicyHeaderProps {
-  summary: Policy;
-  versionDetail?: Policy;
+export interface ProviderHeaderProps {
+  summary: Provider;
+  versionDetail?: Provider;
 }
 
 export interface DocsTabViewProps {
-  policyName: string;
+  providerName: string;
   version: string;
 }
 

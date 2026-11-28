@@ -28,7 +28,7 @@ import { AppDataProvider } from './contexts/AppDataContext';
 import { ErrorBoundary } from '@/components/common/ErrorBoundary';
 import { AppLayout } from '@/components/layout/AppLayout';
 import { HomePage } from '@/pages/HomePage';
-import { PolicyDetailPage } from '@/pages/PolicyDetailPage';
+import { ProviderDetailPage } from '@/pages/ProviderDetailPage';
 import { CustomPolicyGuidePage } from '@/pages/PolicyDevelopmentGuidePage';
 
 export function App() {
@@ -46,12 +46,12 @@ export function App() {
               <Routes>
                 <Route path={ROUTES.HOME} element={<HomePage />} />
                 <Route
-                  path={ROUTES.POLICIES}
+                  path={ROUTES.PROVIDERS}
                   element={<Navigate to={ROUTES.HOME} replace />}
                 />
                 <Route
-                  path={ROUTES.POLICY_DETAIL}
-                  element={<PolicyDetailPage />}
+                  path={ROUTES.PROVIDER_DETAIL}
+                  element={<ProviderDetailPage />}
                 />
                 <Route
                   path={ROUTES.POLICY_GUIDE}

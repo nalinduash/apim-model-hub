@@ -16,25 +16,25 @@
  * under the License.
  */
 
-import { FilterState, PoliciesListParams } from './types';
+import { FilterState, ProvidersListParams } from './types';
 import { PAGINATION_DEFAULTS } from './constants';
 
 /**
  * Converts filter state to API query parameters
  */
-export function filterStateToParams(filters: FilterState): PoliciesListParams {
-  const params: PoliciesListParams = {};
+export function filterStateToParams(filters: FilterState): ProvidersListParams {
+  const params: ProvidersListParams = {};
 
   if (filters.search.trim()) {
     params.search = filters.search.trim();
   }
 
-  if (filters.categories.length > 0) {
-    params.categories = filters.categories.join(',');
+  if (filters.hostingTypes.length > 0) {
+    params.hostingTypes = filters.hostingTypes.join(',');
   }
 
-  if (filters.providers.length > 0) {
-    params.providers = filters.providers.join(',');
+  if (filters.wireFormats.length > 0) {
+    params.wireFormats = filters.wireFormats.join(',');
   }
 
   // Convert offset/limit to API parameters
@@ -68,8 +68,8 @@ export function paramsToFilterState(
 
   return {
     search: searchParams.get('search') || '',
-    categories: parseArrayParam(searchParams.get('categories')),
-    providers: parseArrayParam(searchParams.get('providers')),
+    hostingTypes: parseArrayParam(searchParams.get('hostingTypes')),
+    wireFormats: parseArrayParam(searchParams.get('wireFormats')),
     offset: Math.max(0, offset),
     limit: Math.max(1, Math.min(limit, PAGINATION_DEFAULTS.MAX_LIMIT)),
   };
@@ -89,12 +89,12 @@ export function updateUrlParams(
     params.set('search', filters.search.trim());
   }
 
-  if (filters.categories.length > 0) {
-    params.set('categories', filters.categories.join(','));
+  if (filters.hostingTypes.length > 0) {
+    params.set('hostingTypes', filters.hostingTypes.join(','));
   }
 
-  if (filters.providers.length > 0) {
-    params.set('providers', filters.providers.join(','));
+  if (filters.wireFormats.length > 0) {
+    params.set('wireFormats', filters.wireFormats.join(','));
   }
 
   // Use offset/limit directly in URLs
@@ -186,30 +186,30 @@ export function generateRoute(
 
 // Route generators
 export const routes = {
-  policyDetail: (policyName: string) =>
-    generateRoute('/policies/:name', { name: policyName }),
+  providerDetail: (providerName: string) =>
+    generateRoute('/providers/:name', { name: providerName }),
 };
 
 /**
- * Policy docs are authored with repo-relative links of the canonical shape
- * `../../../<policy>/v<major>.<minor>/docs/<file>.md`, which is what resolves
+ * Provider docs are authored with repo-relative links of the canonical shape
+ * `../../../<provider>/v<major>.<minor>/docs/<file>.md`, which is what resolves
  * when the docs are browsed in Git. On the hub the markdown is served from blob
- * storage, where each policy version is uploaded as an isolated `docs/` folder,
- * so sibling policies are not reachable by any relative path. Such links are
- * therefore mapped to the hub's own policy route instead of being resolved
+ * storage, where each provider version is uploaded as an isolated `docs/` folder,
+ * so sibling providers are not reachable by any relative path. Such links are
+ * therefore mapped to the hub's own provider route instead of being resolved
  * against the storage base URL.
  */
-const POLICY_DOC_LINK =
+const PROVIDER_DOC_LINK =
   /^(?:\.\.\/)+([^/]+)\/v(\d+(?:\.\d+)+)\/docs\/[^/]+\.md$/;
 
-export function toPolicyRoute(url: string): string | null {
+export function toProviderRoute(url: string): string | null {
   const [path, hash] = url.split('#');
-  const match = POLICY_DOC_LINK.exec(path);
+  const match = PROVIDER_DOC_LINK.exec(path);
   if (!match) return null;
-  const [, policy, version] = match;
-  const route = `/policies/${encodeURIComponent(policy)}?version=${encodeURIComponent(version)}`;
+  const [, provider, version] = match;
+  const route = `/providers/${encodeURIComponent(provider)}?version=${encodeURIComponent(version)}`;
   return hash ? `${route}#${hash}` : route;
 }
 
 export const isInternalRoute = (href?: string): href is string =>
-  typeof href === 'string' && href.startsWith('/policies/');
+  typeof href === 'string' && href.startsWith('/providers/');

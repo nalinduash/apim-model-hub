@@ -26,22 +26,22 @@ import {
   ReactNode,
 } from 'react';
 import { apiClient } from '@/lib/apiClient';
-import { Policy } from '@/lib/types';
+import { Provider } from '@/lib/types';
 import { TIMING } from '@/lib/constants';
 
 interface AppDataState {
-  categories: string[];
-  providers: string[];
-  totalPolicies: number;
+  hostingTypes: string[];
+  wireFormats: string[];
+  totalProviders: number;
   loading: boolean;
   error: string | null;
   initialized: boolean;
 }
 
-// Cache for policy versions to avoid redundant API calls
-interface PolicyVersionCache {
-  [policyName: string]: {
-    versions: Policy[];
+// Cache for provider versions to avoid redundant API calls
+interface ProviderVersionCache {
+  [providerName: string]: {
+    versions: Provider[];
     timestamp: number;
   };
 }
@@ -49,8 +49,8 @@ interface PolicyVersionCache {
 interface AppDataContextValue extends AppDataState {
   refresh: () => Promise<void>;
   ensureLoaded: () => Promise<void>;
-  getVersionsCache: (policyName: string) => Policy[] | null;
-  setVersionsCache: (policyName: string, versions: Policy[]) => void;
+  getVersionsCache: (providerName: string) => Provider[] | null;
+  setVersionsCache: (providerName: string, versions: Provider[]) => void;
 }
 
 const AppDataContext = createContext<AppDataContextValue | undefined>(
@@ -74,15 +74,15 @@ interface AppDataProviderProps {
 
 export function AppDataProvider({ children }: AppDataProviderProps) {
   const [state, setState] = useState<AppDataState>({
-    categories: [],
-    providers: [],
-    totalPolicies: 0,
+    hostingTypes: [],
+    wireFormats: [],
+    totalProviders: 0,
     loading: false,
     error: null,
     initialized: false,
   });
 
-  const [versionCache, setVersionCache] = useState<PolicyVersionCache>({});
+  const [versionCache, setVersionCache] = useState<ProviderVersionCache>({});
 
   // Track ongoing load request to prevent duplicates
   const loadingPromiseRef = useRef<Promise<void> | null>(null);
@@ -102,16 +102,17 @@ export function AppDataProvider({ children }: AppDataProviderProps) {
 
       try {
         // Load all shared data in parallel
-        const [categoriesRes, providersRes, policiesRes] = await Promise.all([
-          apiClient.getCategories(),
-          apiClient.getProviders(),
-          apiClient.listPolicies({ limit: 1 }), // Minimal data to get total count
-        ]);
+        const [hostingTypesRes, wireFormatsRes, providersRes] =
+          await Promise.all([
+            apiClient.getHostingTypes(),
+            apiClient.getWireFormats(),
+            apiClient.listProviders({ limit: 1 }), // Minimal data to get total count
+          ]);
 
         setState({
-          categories: categoriesRes.data ?? [],
-          providers: providersRes.data ?? [],
-          totalPolicies: policiesRes.pagination.total,
+          hostingTypes: hostingTypesRes.data ?? [],
+          wireFormats: wireFormatsRes.data ?? [],
+          totalProviders: providersRes.pagination.total,
           loading: false,
           error: null,
           initialized: true,
@@ -147,8 +148,8 @@ export function AppDataProvider({ children }: AppDataProviderProps) {
 
   // Version cache management - no useCallback needed for simple setState wrappers
   const getVersionsCache = useCallback(
-    (policyName: string): Policy[] | null => {
-      const cached = versionCache[policyName];
+    (providerName: string): Provider[] | null => {
+      const cached = versionCache[providerName];
       if (!cached) return null;
 
       // Check if cache is still valid
@@ -163,10 +164,10 @@ export function AppDataProvider({ children }: AppDataProviderProps) {
   );
 
   const setVersionsCacheInternal = useCallback(
-    (policyName: string, versions: Policy[]) => {
+    (providerName: string, versions: Provider[]) => {
       setVersionCache(prev => ({
         ...prev,
-        [policyName]: {
+        [providerName]: {
           versions,
           timestamp: Date.now(),
         },

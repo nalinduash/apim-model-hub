@@ -19,13 +19,13 @@
 import {
   BaseResponse,
   PaginatedResponse,
-  Policy,
+  Provider,
   DocsIndexData,
-  PoliciesListParams,
-  PolicyVersionsParams,
+  ProvidersListParams,
+  ProviderVersionsParams,
   ApiError,
-  PolicyRequestItem,
-  PolicyResolveItem,
+  ProviderRequestItem,
+  ProviderResolveItem,
   HealthData,
 } from './types';
 import { API_CONFIG, TIMING } from './constants';
@@ -33,9 +33,9 @@ import { MESSAGES } from './constants/messages';
 // Helper utilities can be added here if needed
 
 /**
- * Central API client for Policy Hub backend
+ * Central API client for Model Hub backend
  */
-class PolicyHubApiClient {
+class ModelHubApiClient {
   private baseUrl: string;
   private timeout: number;
 
@@ -131,92 +131,92 @@ class PolicyHubApiClient {
   }
 
   /**
-   * List all policies with filtering and pagination
+   * List all providers with filtering and pagination
    */
-  async listPolicies(
-    params: PoliciesListParams = {}
-  ): Promise<PaginatedResponse<Policy[]>> {
+  async listProviders(
+    params: ProvidersListParams = {}
+  ): Promise<PaginatedResponse<Provider[]>> {
     const queryString = this.buildQueryString(params);
-    return this.fetchWithError(`/policies${queryString}`);
+    return this.fetchWithError(`/providers${queryString}`);
   }
 
   /**
-   * Retrieve multiple policies with strategy-based version selection
+   * Retrieve multiple providers with strategy-based version selection
    */
-  async resolvePolicies(
-    requests: PolicyRequestItem[]
-  ): Promise<BaseResponse<PolicyResolveItem[]>> {
-    return this.fetchWithError('/policies/resolve', {
+  async resolveProviders(
+    requests: ProviderRequestItem[]
+  ): Promise<BaseResponse<ProviderResolveItem[]>> {
+    return this.fetchWithError('/providers/resolve', {
       method: 'POST',
       body: JSON.stringify(requests),
     });
   }
 
   /**
-   * Get all available categories
+   * Get all available hosting types
    */
-  async getCategories(): Promise<BaseResponse<string[]>> {
-    return this.fetchWithError('/policies/categories');
+  async getHostingTypes(): Promise<BaseResponse<string[]>> {
+    return this.fetchWithError('/providers/hosting-types');
   }
 
   /**
-   * Get all available providers
+   * Get all available wire formats
    */
-  async getProviders(): Promise<BaseResponse<string[]>> {
-    return this.fetchWithError('/policies/providers');
+  async getWireFormats(): Promise<BaseResponse<string[]>> {
+    return this.fetchWithError('/providers/wire-formats');
   }
 
   /**
-   * Get policy summary with latest version
+   * Get provider summary with latest version
    */
-  async getPolicySummary(name: string): Promise<BaseResponse<Policy>> {
+  async getProviderSummary(name: string): Promise<BaseResponse<Provider>> {
     const encodedName = encodeURIComponent(name);
-    return this.fetchWithError(`/policies/${encodedName}`);
+    return this.fetchWithError(`/providers/${encodedName}`);
   }
 
   /**
-   * List policy versions
+   * List provider versions
    */
-  async listPolicyVersions(
+  async listProviderVersions(
     name: string,
-    params: PolicyVersionsParams = {}
-  ): Promise<PaginatedResponse<Policy[]>> {
+    params: ProviderVersionsParams = {}
+  ): Promise<PaginatedResponse<Provider[]>> {
     const encodedName = encodeURIComponent(name);
     const queryString = this.buildQueryString(params);
     return this.fetchWithError(
-      `/policies/${encodedName}/versions${queryString}`
+      `/providers/${encodedName}/versions${queryString}`
     );
   }
 
   /**
-   * Get latest policy version
+   * Get latest provider version
    */
-  async getLatestVersion(name: string): Promise<BaseResponse<Policy>> {
+  async getLatestVersion(name: string): Promise<BaseResponse<Provider>> {
     const encodedName = encodeURIComponent(name);
-    return this.fetchWithError(`/policies/${encodedName}/versions/latest`);
+    return this.fetchWithError(`/providers/${encodedName}/versions/latest`);
   }
 
   /**
-   * Get policy version metadata
+   * Get provider version metadata
    */
-  async getPolicyVersionDetail(
+  async getProviderVersionDetail(
     name: string,
     version: string
-  ): Promise<BaseResponse<Policy>> {
+  ): Promise<BaseResponse<Provider>> {
     const encodedName = encodeURIComponent(name);
     const encodedVersion = encodeURIComponent(version);
     return this.fetchWithError(
-      `/policies/${encodedName}/versions/${encodedVersion}`
+      `/providers/${encodedName}/versions/${encodedVersion}`
     );
   }
 
   /**
-   * Get raw policy definition YAML
+   * Get raw provider definition YAML
    */
-  async getPolicyDefinition(name: string, version: string): Promise<string> {
+  async getProviderDefinition(name: string, version: string): Promise<string> {
     const encodedName = encodeURIComponent(name);
     const encodedVersion = encodeURIComponent(version);
-    const url = `${this.baseUrl}/policies/${encodedName}/versions/${encodedVersion}/definition`;
+    const url = `${this.baseUrl}/providers/${encodedName}/versions/${encodedVersion}/definition`;
 
     const controller = new AbortController();
     const timeoutId = setTimeout(() => controller.abort(), this.timeout);
@@ -259,7 +259,7 @@ class PolicyHubApiClient {
   }
 
   /**
-   * Get documentation index for a policy version
+   * Get documentation index for a provider version
    */
   async getDocsIndex(
     name: string,
@@ -268,18 +268,25 @@ class PolicyHubApiClient {
     const encodedName = encodeURIComponent(name);
     const encodedVersion = encodeURIComponent(version);
     return this.fetchWithError(
-      `/policies/${encodedName}/versions/${encodedVersion}/docs`
+      `/providers/${encodedName}/versions/${encodedVersion}/docs`
     );
   }
 
   /**
-   * Get asset URL for policy-specific assets
+   * Get asset URL for provider-specific assets
    */
-  getAssetUrl(policy: string, version: string, file: string): string {
-    const encodedPolicy = encodeURIComponent(policy);
+  getAssetUrl(provider: string, version: string, file: string): string {
+    const encodedProvider = encodeURIComponent(provider);
     const encodedVersion = encodeURIComponent(version);
     const encodedFile = encodeURIComponent(file);
-    return `${this.baseUrl}/assets/${encodedPolicy}/${encodedVersion}/${encodedFile}`;
+    return `${this.baseUrl}/assets/${encodedProvider}/${encodedVersion}/${encodedFile}`;
+  }
+
+  /**
+   * Get the icon URL of a provider version (the API returns it relative to its base URL)
+   */
+  getIconUrl(provider: Provider): string | undefined {
+    return provider.iconUrl ? `${this.baseUrl}/${provider.iconUrl}` : undefined;
   }
 
   /**
@@ -291,18 +298,18 @@ class PolicyHubApiClient {
   }
 
   /**
-   * Prefetch multiple policies for better performance
+   * Prefetch multiple providers for better performance
    */
-  async prefetchPolicies(names: string[]): Promise<void> {
+  async prefetchProviders(names: string[]): Promise<void> {
     const promises = names.map(
-      name => this.getPolicySummary(name).catch(() => null) // Ignore errors for prefetch
+      name => this.getProviderSummary(name).catch(() => null) // Ignore errors for prefetch
     );
     await Promise.all(promises);
   }
 }
 
 // Export singleton instance
-export const apiClient = new PolicyHubApiClient();
+export const apiClient = new ModelHubApiClient();
 
 // Export class for testing or custom instances
-export { PolicyHubApiClient };
+export { ModelHubApiClient };

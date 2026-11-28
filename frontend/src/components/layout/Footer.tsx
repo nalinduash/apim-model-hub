@@ -44,11 +44,11 @@ export function Footer() {
           <Grid container spacing={4} columns={{ xs: 1, sm: 2, md: 3 }}>
             <Grid size={1}>
               <Typography variant="h6" gutterBottom sx={{ fontWeight: 600 }}>
-                Policy Hub
+                Model Hub
               </Typography>
               <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>
-                Discover and explore Choreo API Management policies for
-                security, traffic control, and more.
+                Discover and explore the LLM providers and models the AI Gateway
+                supports, with their prices and limits.
               </Typography>
             </Grid>
 

@@ -33,7 +33,7 @@ interface SearchInputProps {
 export function SearchInput({
   value,
   onChange,
-  placeholder = 'Search policies...',
+  placeholder = 'Search providers...',
   debounceMs = 300,
   fullWidth = true,
 }: SearchInputProps) {

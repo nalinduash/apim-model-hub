@@ -18,7 +18,7 @@
 
 // Loading and error messages
 export const MESSAGES = {
-  POLICY_NOT_FOUND: 'Policy not found',
+  PROVIDER_NOT_FOUND: 'Provider not found',
   VERSION_NOT_FOUND: 'Version not found',
   DOCS_NOT_AVAILABLE: 'Documentation not available',
   ERROR_LOADING_DOCS: 'Error loading documentation',

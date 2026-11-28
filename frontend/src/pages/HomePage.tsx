@@ -31,7 +31,7 @@ import { Link as RouterLink } from 'react-router-dom';
 import { ROUTES } from '@/lib/constants';
 import { PolicyFlowHero } from '@/components/common/PolicyFlowHero';
 import { ContributeIllustration } from '@/components/common/ContributeIllustration';
-import { PolicyCatalogSection } from '@/components/common/PolicyCatalogSection';
+import { ProviderCatalogSection } from '@/components/common/ProviderCatalogSection';
 
 export function HomePage() {
   const theme = useTheme();
@@ -76,7 +76,7 @@ export function HomePage() {
                     color: 'rgba(200,210,235,0.8)',
                   }}
                 >
-                  Policy Hub
+                  Model Hub
                 </Typography>
                 <Typography
                   variant="h2"
@@ -90,7 +90,7 @@ export function HomePage() {
                     color: 'common.white',
                   }}
                 >
-                  Explore policies for APIs, AI, and MCP
+                  Explore LLM providers and models
                 </Typography>
                 <Typography
                   variant={isMobile ? 'body1' : 'h6'}
@@ -104,10 +104,9 @@ export function HomePage() {
                     fontSize: { xs: '1rem', md: '1.25rem' },
                   }}
                 >
-                  Discover ready-to-use gateway policies, including
-                  AI guardrails and MCP controls, to secure APIs 
-                  and AI services, optimize LLM traffic, 
-                  and govern AI agents.
+                  Discover the LLM providers the AI Gateway supports,
+                  with their connection details, templates, and the
+                  prices and limits of their models.
                 </Typography>
                 <Stack
                   direction="row"
@@ -134,7 +133,7 @@ export function HomePage() {
       </Box>
 
       <Box sx={{ bgcolor: 'background.default' }}>
-        <PolicyCatalogSection showSearchBar />
+        <ProviderCatalogSection showSearchBar />
       </Box>
       {/* Contribute Banner */}
       <Box

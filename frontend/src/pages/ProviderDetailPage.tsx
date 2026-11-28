@@ -27,28 +27,28 @@ import {
   CardContent,
 } from '@wso2/oxygen-ui';
 import { useParams, useSearchParams } from 'react-router-dom';
-import { usePolicyVersions } from '@/hooks/data/usePolicyVersions';
-import { usePolicyNavigation } from '@/hooks/domain/usePolicyNavigation';
+import { useProviderVersions } from '@/hooks/data/useProviderVersions';
+import { useProviderNavigation } from '@/hooks/domain/useProviderNavigation';
 import { ROUTES, MESSAGES } from '@/lib/constants';
 import { routes } from '@/lib/utils';
 import { Breadcrumb } from '@/components/nav/Breadcrumb';
-import { PolicyHeader } from '@/components/policies/PolicyHeader';
+import { ProviderHeader } from '@/components/providers/ProviderHeader';
 import { HeroBackground } from '@/components/common/HeroBackground';
-import { RelatedPolicies } from '@/components/policies/RelatedPolicies';
-import { TableOfContents } from '@/components/policies/TableOfContents';
-import { DocsTabView } from '@/components/policies/DocsTabView';
+import { RelatedProviders } from '@/components/providers/RelatedProviders';
+import { TableOfContents } from '@/components/providers/TableOfContents';
+import { DocsTabView } from '@/components/providers/DocsTabView';
 import { LoadingSkeleton } from '@/components/common/LoadingSkeleton';
 import { ErrorDisplay } from '@/components/common/ErrorDisplay';
 
-export function PolicyDetailPage() {
+export function ProviderDetailPage() {
   const { name } = useParams<{ name: string }>();
 
   if (!name) {
     return (
       <Container maxWidth="lg" sx={{ py: 4 }}>
         <ErrorDisplay
-          error="Policy name is required."
-          title="Invalid Policy"
+          error="Provider name is required."
+          title="Invalid Provider"
           variant="standard"
           severity="error"
         />
@@ -56,16 +56,16 @@ export function PolicyDetailPage() {
     );
   }
 
-  return <PolicyDetailContent name={name} />;
+  return <ProviderDetailContent name={name} />;
 }
 
-function PolicyDetailContent({ name }: { name: string }) {
+function ProviderDetailContent({ name }: { name: string }) {
   const [searchParams] = useSearchParams();
   const versionParam = searchParams.get('version');
 
   const { versions, latestVersion, versionsLoading, versionsError } =
-    usePolicyVersions(name);
-  const { handleVersionChange } = usePolicyNavigation(latestVersion);
+    useProviderVersions(name);
+  const { handleVersionChange } = useProviderNavigation(latestVersion);
 
   // Use version from query param, or latest if not specified
   const currentVersion = versionParam || latestVersion;
@@ -80,7 +80,7 @@ function PolicyDetailContent({ name }: { name: string }) {
   }, [versions, currentVersion]);
 
   // Get display name - use from selected version or fallback to first version
-  const policyDisplayName = useMemo(() => {
+  const providerDisplayName = useMemo(() => {
     return (
       selectedVersionDetail?.displayName || versions?.[0]?.displayName || name
     );
@@ -93,8 +93,10 @@ function PolicyDetailContent({ name }: { name: string }) {
     return (
       <Container maxWidth="lg" sx={{ py: 4 }}>
         <ErrorDisplay
-          error={versionsError || 'An error occurred while loading the policy.'}
-          title={MESSAGES.POLICY_NOT_FOUND}
+          error={
+            versionsError || 'An error occurred while loading the provider.'
+          }
+          title={MESSAGES.PROVIDER_NOT_FOUND}
           variant="standard"
           severity="error"
         />
@@ -120,10 +122,10 @@ function PolicyDetailContent({ name }: { name: string }) {
         {(versionsLoading || versions?.length) && (
           <Breadcrumb
             items={[
-              { label: 'Policy Hub', path: ROUTES.HOME },
+              { label: 'Model Hub', path: ROUTES.HOME },
               {
-                label: policyDisplayName,
-                path: routes.policyDetail(name),
+                label: providerDisplayName,
+                path: routes.providerDetail(name),
                 current: true,
               },
               {
@@ -155,7 +157,7 @@ function PolicyDetailContent({ name }: { name: string }) {
           >
             {/* Main column */}
             <Box sx={{ minWidth: 0 }}>
-              <PolicyHeader
+              <ProviderHeader
                 summary={selectedVersionDetail}
                 versionDetail={selectedVersionDetail}
               />
@@ -196,14 +198,14 @@ function PolicyDetailContent({ name }: { name: string }) {
                 <Box sx={{ mt: 1.5 }}>
                   <DocsTabView
                     key={`${name}@${currentVersion}`}
-                    policyName={name}
+                    providerName={name}
                     version={currentVersion}
                   />
                 </Box>
               )}
             </Box>
 
-            {/* Sidebar: one card holding page navigation + related policies */}
+            {/* Sidebar: one card holding page navigation + related providers */}
             <Card
               component="aside"
               variant="outlined"
@@ -228,8 +230,8 @@ function PolicyDetailContent({ name }: { name: string }) {
                   },
                 })}
               >
-                <TableOfContents containerId="policy-docs" />
-                <RelatedPolicies policy={selectedVersionDetail} />
+                <TableOfContents containerId="provider-docs" />
+                <RelatedProviders provider={selectedVersionDetail} />
               </CardContent>
             </Card>
           </Box>

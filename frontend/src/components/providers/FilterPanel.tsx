@@ -37,16 +37,16 @@ import { UI_LIMITS } from '@/lib/constants';
 
 interface FilterPanelProps {
   filters: FilterState;
-  availableCategories?: string[];
-  availableProviders?: string[];
+  availableHostingTypes?: string[];
+  availableWireFormats?: string[];
   onChange: (filters: Partial<FilterState>) => void;
   isLoading?: boolean;
 }
 
 function FilterPanel({
   filters,
-  availableCategories = [],
-  availableProviders = [],
+  availableHostingTypes = [],
+  availableWireFormats = [],
   onChange,
   isLoading = false,
 }: FilterPanelProps) {
@@ -54,15 +54,15 @@ function FilterPanel({
   const isMobile = useMediaQuery(theme.breakpoints.down('md'));
 
   // State for collapsible sections
-  const [isShowAllCategories, setIsShowAllCategories] = useState(false);
-  const [isShowAllProviders, setIsShowAllProviders] = useState(false);
+  const [isShowAllHostingTypes, setIsShowAllHostingTypes] = useState(false);
+  const [isShowAllWireFormats, setIsShowAllWireFormats] = useState(false);
 
   const activeFiltersCount =
-    filters.categories.length + filters.providers.length;
+    filters.hostingTypes.length + filters.wireFormats.length;
 
   const handleCheckboxChange = useCallback(
     (
-      filterType: 'categories' | 'providers',
+      filterType: 'hostingTypes' | 'wireFormats',
       value: string,
       checked: boolean
     ) => {
@@ -77,7 +77,7 @@ function FilterPanel({
   );
 
   const handleClearFilterType = useCallback(
-    (filterType: 'categories' | 'providers') => {
+    (filterType: 'hostingTypes' | 'wireFormats') => {
       onChange({ [filterType]: [] });
     },
     [onChange]
@@ -87,7 +87,7 @@ function FilterPanel({
     title: string,
     items: string[],
     selectedItems: string[],
-    filterType: 'categories' | 'providers',
+    filterType: 'hostingTypes' | 'wireFormats',
     maxVisible: number,
     showAll: boolean,
     setShowAll: (show: boolean) => void
@@ -248,25 +248,25 @@ function FilterPanel({
         </Box>
       )}
       <Stack spacing={{ xs: 2.5, sm: 3 }}>
-        {availableCategories.length > 0 &&
+        {availableHostingTypes.length > 0 &&
           renderCheckboxGroup(
-            'Categories',
-            availableCategories,
-            filters.categories,
-            'categories',
-            UI_LIMITS.MAX_CATEGORIES_VISIBLE,
-            isShowAllCategories,
-            setIsShowAllCategories
+            'Hosting',
+            availableHostingTypes,
+            filters.hostingTypes,
+            'hostingTypes',
+            UI_LIMITS.MAX_HOSTING_TYPES_VISIBLE,
+            isShowAllHostingTypes,
+            setIsShowAllHostingTypes
           )}
-        {availableProviders.length > 0 &&
+        {availableWireFormats.length > 0 &&
           renderCheckboxGroup(
-            'Providers',
-            availableProviders,
-            filters.providers,
-            'providers',
-            UI_LIMITS.MAX_PROVIDERS_VISIBLE,
-            isShowAllProviders,
-            setIsShowAllProviders
+            'Wire Formats',
+            availableWireFormats,
+            filters.wireFormats,
+            'wireFormats',
+            UI_LIMITS.MAX_WIRE_FORMATS_VISIBLE,
+            isShowAllWireFormats,
+            setIsShowAllWireFormats
           )}
       </Stack>
     </Box>

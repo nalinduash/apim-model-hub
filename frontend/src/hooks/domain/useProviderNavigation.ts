@@ -19,17 +19,17 @@
 import { useCallback } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 
-interface UsePolicyNavigationReturn {
+interface UseProviderNavigationReturn {
   handleVersionChange: (version: string) => void;
 }
 
 /**
- * Hook for handling policy version navigation
- * Used by PolicyDetailPage for version switching via query params
+ * Hook for handling provider version navigation
+ * Used by ProviderDetailPage for version switching via query params
  */
-export function usePolicyNavigation(
+export function useProviderNavigation(
   latestVersion: string | undefined
-): UsePolicyNavigationReturn {
+): UseProviderNavigationReturn {
   const navigate = useNavigate();
   const location = useLocation();
 

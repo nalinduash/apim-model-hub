@@ -31,15 +31,15 @@ import {
 } from '@wso2/oxygen-ui';
 import { LayoutGrid, List } from '@wso2/oxygen-ui-icons-react';
 import { useTheme } from '@wso2/oxygen-ui';
-import type { Policy, ViewMode, PaginationMeta } from '@/lib/types';
-import { PolicyCard } from './PolicyCard';
+import type { Provider, ViewMode, PaginationMeta } from '@/lib/types';
+import { ProviderCard } from './ProviderCard';
 import { useLocalStorage } from '@/hooks/state/useLocalStorage';
 import { ErrorDisplay } from '@/components/common/ErrorDisplay';
 import { PaginationControls } from '@/components/common/PaginationControls';
 import { EmptyState } from '@/components/common/EmptyState';
 
-interface PolicyListProps {
-  policies: Policy[];
+interface ProviderListProps {
+  providers: Provider[];
   isLoading: boolean;
   error?: Error | null;
   pagination?: PaginationMeta;
@@ -48,17 +48,17 @@ interface PolicyListProps {
   onClearFilters?: () => void;
 }
 
-export function PolicyList({
-  policies,
+export function ProviderList({
+  providers,
   isLoading,
   error,
   pagination,
   onOffsetChange,
   onLimitChange,
   onClearFilters,
-}: PolicyListProps) {
+}: ProviderListProps) {
   const { value: viewMode, setValue: setViewMode } = useLocalStorage<ViewMode>(
-    'policyListViewMode',
+    'providerListViewMode',
     'grid'
   );
   const theme = useTheme();
@@ -69,7 +69,7 @@ export function PolicyList({
       <Box sx={{ py: 4 }}>
         <ErrorDisplay
           error={error}
-          title="Error loading policies"
+          title="Error loading providers"
           variant="standard"
           severity="error"
         />
@@ -77,7 +77,7 @@ export function PolicyList({
     );
   }
 
-  const hasResults = policies.length > 0;
+  const hasResults = providers.length > 0;
   const totalPages = pagination
     ? Math.ceil(pagination.total / pagination.limit)
     : 0;
@@ -96,10 +96,10 @@ export function PolicyList({
       >
         <Typography variant="h6" sx={{ fontWeight: 600 }}>
           {isLoading
-            ? 'Loading policies...'
+            ? 'Loading providers...'
             : pagination
-              ? `${pagination.total} policies`
-              : `${policies.length} policies`}
+              ? `${pagination.total} providers`
+              : `${providers.length} providers`}
         </Typography>
 
         {!isMobile && (
@@ -143,7 +143,7 @@ export function PolicyList({
             spacing={{ xs: 3, sm: 4, md: 3, lg: 3, xl: 3 }}
             columns={{ xs: 1, sm: 2, md: 4, lg: 4, xl: 4 }}
             sx={{
-              minHeight: policies.length === 0 ? '400px' : 'auto',
+              minHeight: providers.length === 0 ? '400px' : 'auto',
               alignContent: 'flex-start',
               '& .MuiGrid-item': {
                 display: 'flex',
@@ -153,9 +153,9 @@ export function PolicyList({
               },
             }}
           >
-            {policies.map(policy => (
-              <Grid size={1} key={policy.name}>
-                <PolicyCard policy={policy} viewMode={viewMode} />
+            {providers.map(provider => (
+              <Grid size={1} key={provider.name}>
+                <ProviderCard provider={provider} viewMode={viewMode} />
               </Grid>
             ))}
 
@@ -163,7 +163,9 @@ export function PolicyList({
             {isLoading &&
               Array.from({
                 length:
-                  policies.length === 0 ? 8 : Math.max(8 - policies.length, 0),
+                  providers.length === 0
+                    ? 8
+                    : Math.max(8 - providers.length, 0),
               }).map((_, index) => (
                 <Grid size={1} key={`skeleton-${index}`}>
                   <Card
@@ -226,16 +228,22 @@ export function PolicyList({
           </Grid>
         ) : (
           <Stack spacing={2}>
-            {/* Render actual policies */}
-            {policies.map(policy => (
-              <PolicyCard key={policy.name} policy={policy} viewMode="list" />
+            {/* Render actual providers */}
+            {providers.map(provider => (
+              <ProviderCard
+                key={provider.name}
+                provider={provider}
+                viewMode="list"
+              />
             ))}
 
             {/* Skeletons */}
             {isLoading &&
               Array.from({
                 length:
-                  policies.length === 0 ? 6 : Math.max(6 - policies.length, 0),
+                  providers.length === 0
+                    ? 6
+                    : Math.max(6 - providers.length, 0),
               }).map((_, index) => (
                 <Card
                   key={`skeleton-${index}`}

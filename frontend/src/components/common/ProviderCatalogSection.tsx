@@ -27,46 +27,46 @@ import { apiClient } from '@/lib/apiClient';
 import { filterStateToParams } from '@/lib/utils';
 
 import { SearchInput } from '@/components/common/SearchInput';
-import { PolicyList } from '@/components/policies/PolicyList';
-import { FilterPanel } from '@/components/policies/FilterPanel';
+import { ProviderList } from '@/components/providers/ProviderList';
+import { FilterPanel } from '@/components/providers/FilterPanel';
 
 type Props = {
   /** If you want the search input to appear inside this section (useful for HomePage). */
   showSearchBar?: boolean;
 };
 
-export function PolicyCatalogSection({ showSearchBar = false }: Props) {
+export function ProviderCatalogSection({ showSearchBar = false }: Props) {
   const { filters, updateFilters, resetFilters } = useQueryParams();
   const theme = useTheme();
   const isMobile = useMediaQuery(theme.breakpoints.down('md'));
-  const { categories, providers, ensureLoaded } = useAppData();
+  const { hostingTypes, wireFormats, ensureLoaded } = useAppData();
 
   useEffect(() => {
     ensureLoaded();
   }, [ensureLoaded]);
 
   const {
-    data: policiesResponse,
-    loading: policiesLoading,
-    error: policiesError,
+    data: providersResponse,
+    loading: providersLoading,
+    error: providersError,
   } = useAsyncData(
     () => {
       const params = filterStateToParams(filters);
-      return apiClient.listPolicies(params);
+      return apiClient.listProviders(params);
     },
     [filters],
     { immediate: true }
   );
 
-  const policies = policiesResponse?.data ?? [];
-  const pagination = policiesResponse?.pagination;
+  const providers = providersResponse?.data ?? [];
+  const pagination = providersResponse?.pagination;
 
   const filterOptions = useMemo(
     () => ({
-      categories,
-      providers,
+      hostingTypes,
+      wireFormats,
     }),
-    [categories, providers]
+    [hostingTypes, wireFormats]
   );
 
   const handleOffsetChange = useCallback(
@@ -116,17 +116,15 @@ export function PolicyCatalogSection({ showSearchBar = false }: Props) {
             >
               <FilterPanel
                 filters={filters}
-                availableCategories={filterOptions.categories.filter(
-                  (cat): cat is string => cat !== undefined
-                )}
-                availableProviders={filterOptions.providers}
+                availableHostingTypes={filterOptions.hostingTypes}
+                availableWireFormats={filterOptions.wireFormats}
                 onChange={handleFilterChange}
-                isLoading={policiesLoading}
+                isLoading={providersLoading}
               />
             </Box>
           </Grid>
 
-          {/* Policy List */}
+          {/* Provider List */}
           <Grid size={{ xs: 1, lg: 9 }}>
             {showSearchBar && (
               <SearchInput
@@ -134,16 +132,16 @@ export function PolicyCatalogSection({ showSearchBar = false }: Props) {
                 onChange={handleSearchChange}
                 placeholder={
                   isMobile
-                    ? 'Search policies'
-                    : 'Search policies by name, description, or category...'
+                    ? 'Search providers'
+                    : 'Search providers by name or description...'
                 }
                 size="medium"
               />
             )}
-            <PolicyList
-              policies={policies}
-              isLoading={policiesLoading}
-              error={policiesError}
+            <ProviderList
+              providers={providers}
+              isLoading={providersLoading}
+              error={providersError}
               pagination={pagination}
               onOffsetChange={handleOffsetChange}
               onLimitChange={handleLimitChange}

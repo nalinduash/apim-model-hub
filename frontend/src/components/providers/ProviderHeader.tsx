@@ -26,17 +26,21 @@ import {
 } from '@wso2/oxygen-ui';
 import { useTheme } from '@wso2/oxygen-ui';
 
-import { Policy } from '@/lib/types';
+import { apiClient } from '@/lib/apiClient';
+import { Provider } from '@/lib/types';
 import { Chip } from '@/components/common/Chip';
-import { PolicyAvatar } from '@/components/common/PolicyAvatar';
+import { ProviderAvatar } from '@/components/common/ProviderAvatar';
 import { Tag } from '@/components/common/Tag';
 
-interface PolicyHeaderProps {
-  summary: Policy;
-  versionDetail?: Policy;
+interface ProviderHeaderProps {
+  summary: Provider;
+  versionDetail?: Provider;
 }
 
-export function PolicyHeader({ summary, versionDetail }: PolicyHeaderProps) {
+export function ProviderHeader({
+  summary,
+  versionDetail,
+}: ProviderHeaderProps) {
   const theme = useTheme();
   const isMobile = useMediaQuery(theme.breakpoints.down('md'));
 
@@ -62,9 +66,9 @@ export function PolicyHeader({ summary, versionDetail }: PolicyHeaderProps) {
           }}
         >
           {/* Icon */}
-          <PolicyAvatar
+          <ProviderAvatar
             name={summary.displayName}
-            src={summary.logoUrl}
+            src={apiClient.getIconUrl(summary)}
             alt={`${summary.displayName} icon`}
             sx={{
               width: ICON_SIZE,
@@ -101,21 +105,19 @@ export function PolicyHeader({ summary, versionDetail }: PolicyHeaderProps) {
               </Typography>
             )}
 
-            {/* Categories */}
-            {!!summary.categories?.length && (
-              <Stack
-                direction="row"
-                spacing={1}
-                sx={{
-                  flexWrap: 'wrap',
-                  alignItems: 'center',
-                }}
-              >
-                {summary.categories.map(category => (
-                  <Tag key={category} label={category} />
-                ))}
-              </Stack>
-            )}
+            {/* Hosting and Wire Format */}
+            <Stack
+              direction="row"
+              spacing={1}
+              sx={{
+                flexWrap: 'wrap',
+                alignItems: 'center',
+              }}
+            >
+              {[display.hosting, display.wireFormat].map(tag => (
+                <Tag key={tag} label={tag} />
+              ))}
+            </Stack>
           </Box>
         </Box>
       </CardContent>

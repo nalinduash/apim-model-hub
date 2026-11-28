@@ -61,8 +61,8 @@ export function useQueryParams(): UseQueryParamsReturn {
   const resetFilters = useCallback(() => {
     const defaultFilters: FilterState = {
       search: '',
-      categories: [],
-      providers: [],
+      hostingTypes: [],
+      wireFormats: [],
       offset: 0,
       limit: PAGINATION_DEFAULTS.LIMIT,
     };

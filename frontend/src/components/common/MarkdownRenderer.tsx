@@ -25,7 +25,7 @@ import rehypeSlug from 'rehype-slug';
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useTheme as useColorMode } from '@/contexts/ThemeContext';
-import { copyToClipboard, isInternalRoute, toPolicyRoute } from '@/lib/utils';
+import { copyToClipboard, isInternalRoute, toProviderRoute } from '@/lib/utils';
 import mermaid from 'mermaid';
 
 interface MarkdownRendererProps {
@@ -278,7 +278,7 @@ export function MarkdownRenderer({
           remarkPlugins={[remarkGfm]}
           rehypePlugins={[rehypeHighlight, rehypeSlug]}
           urlTransform={u => {
-            const route = toPolicyRoute(u);
+            const route = toProviderRoute(u);
             if (route) return route;
             if (baseUrl && u.startsWith('.')) {
               return new URL(u, baseUrl).toString();

@@ -21,7 +21,7 @@ import { Box } from '@wso2/oxygen-ui';
 
 /*
  * "Policies applied at the gateway": requests stream in from three API lanes, converge on a
- * gateway ring and pass a chain of policy checkpoints; cleared requests continue to the backend,
+ * gateway ring and pass a chain of policy checkpoints; cleared requests continue to the LLM,
  * a few fail a check and dissolve.
  */
 
@@ -201,7 +201,7 @@ function startAnimation(cv: HTMLCanvasElement): () => void {
       g2d.lineWidth = 1.2;
       g2d.stroke();
     }
-    label('BACKEND', X1, CY + 48, 0.6);
+    label('LLM', X1, CY + 48, 0.6);
 
     // gateway rings
     ring(CX, CY, R, CB, 0.4, 1.2);

@@ -18,8 +18,8 @@
 
 // UI limits for filter components
 export const UI_LIMITS = {
-  MAX_CATEGORIES_VISIBLE: 10,
-  MAX_PROVIDERS_VISIBLE: 5,
+  MAX_HOSTING_TYPES_VISIBLE: 10,
+  MAX_WIRE_FORMATS_VISIBLE: 5,
 } as const;
 
 // Timing constants

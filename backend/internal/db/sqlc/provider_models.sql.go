@@ -46,7 +46,21 @@ type UpsertProviderModelParams struct {
 	Pricing                []byte      `json:"pricing"`
 }
 
-func (q *Queries) UpsertProviderModel(ctx context.Context, arg UpsertProviderModelParams) (ProviderModel, error) {
+type UpsertProviderModelRow struct {
+	ID                     int32              `json:"id"`
+	ProviderMinorVersionID int32              `json:"provider_minor_version_id"`
+	ModelName              string             `json:"model_name"`
+	Status                 string             `json:"status"`
+	Source                 pgtype.Text        `json:"source"`
+	CheckedOn              pgtype.Text        `json:"checked_on"`
+	DeprecationDate        pgtype.Text        `json:"deprecation_date"`
+	Successor              pgtype.Text        `json:"successor"`
+	Pricing                []byte             `json:"pricing"`
+	CreatedAt              pgtype.Timestamptz `json:"created_at"`
+	UpdatedAt              pgtype.Timestamptz `json:"updated_at"`
+}
+
+func (q *Queries) UpsertProviderModel(ctx context.Context, arg UpsertProviderModelParams) (UpsertProviderModelRow, error) {
 	row := q.db.QueryRow(ctx, upsertProviderModel,
 		arg.ProviderMinorVersionID,
 		arg.ModelName,
@@ -57,7 +71,7 @@ func (q *Queries) UpsertProviderModel(ctx context.Context, arg UpsertProviderMod
 		arg.Successor,
 		arg.Pricing,
 	)
-	var i ProviderModel
+	var i UpsertProviderModelRow
 	err := row.Scan(
 		&i.ID,
 		&i.ProviderMinorVersionID,

@@ -42,6 +42,9 @@ type ProviderModel struct {
 	DeprecationDate        pgtype.Text        `json:"deprecation_date"`
 	Successor              pgtype.Text        `json:"successor"`
 	Pricing                []byte             `json:"pricing"`
+	InputCostPerToken      pgtype.Float8      `json:"input_cost_per_token"`
+	OutputCostPerToken     pgtype.Float8      `json:"output_cost_per_token"`
+	MaxInputTokens         pgtype.Float8      `json:"max_input_tokens"`
 	CreatedAt              pgtype.Timestamptz `json:"created_at"`
 	UpdatedAt              pgtype.Timestamptz `json:"updated_at"`
 }

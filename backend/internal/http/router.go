@@ -16,6 +16,7 @@ import (
 	"github.com/wso2/modelhub/internal/http/handlers"
 	"github.com/wso2/modelhub/internal/http/middleware"
 	"github.com/wso2/modelhub/internal/logging"
+	"github.com/wso2/modelhub/internal/model"
 	"github.com/wso2/modelhub/internal/provider"
 	"github.com/wso2/modelhub/internal/sync"
 )
@@ -24,6 +25,7 @@ import (
 func SetupRouter(
 	cfg *config.Config,
 	providerService *provider.Service,
+	modelService *model.Service,
 	syncService *sync.Service,
 	logger *logging.Logger,
 ) *gin.Engine {
@@ -44,6 +46,7 @@ func SetupRouter(
 	// Handlers
 	healthHandler := handlers.NewHealthHandler()
 	providerHandler := handlers.NewProviderHandler(providerService, logger)
+	modelHandler := handlers.NewModelHandler(modelService, logger)
 	syncHandler := handlers.NewSyncHandler(syncService, logger)
 
 	// API Version group
@@ -66,6 +69,11 @@ func SetupRouter(
 	apiV1.GET("/providers/:name/versions/:version/templates/gateway", validationMW.ValidateProviderName(), validationMW.ValidateMinorVersion(), providerHandler.GetProviderGatewayTemplate)
 	apiV1.GET("/providers/:name/versions/:version/templates/platform", validationMW.ValidateProviderName(), validationMW.ValidateMinorVersion(), providerHandler.GetProviderPlatformTemplate)
 	apiV1.GET("/providers/:name/versions/:version/icon", validationMW.ValidateProviderName(), validationMW.ValidateMinorVersion(), providerHandler.GetProviderIcon)
+
+	// Model routes. The model name may hold "/", so it takes the rest of the path
+	apiV1.GET("/models", validationMW.ValidatePagination(), modelHandler.ListModels)
+	apiV1.GET("/models/:provider/*model", modelHandler.GetModel)
+	apiV1.GET("/pricing", modelHandler.GetPricing)
 
 	// Internal routes under /api/v1/internal
 	internal := apiV1.Group("/internal")

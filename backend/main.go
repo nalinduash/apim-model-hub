@@ -25,6 +25,7 @@ import (
 	"github.com/wso2/modelhub/internal/db"
 	httpPkg "github.com/wso2/modelhub/internal/http"
 	"github.com/wso2/modelhub/internal/logging"
+	"github.com/wso2/modelhub/internal/model"
 	"github.com/wso2/modelhub/internal/provider"
 	"github.com/wso2/modelhub/internal/sync"
 )
@@ -57,14 +58,16 @@ func main() {
 
 	// Initialize repository
 	providerRepo := provider.NewSQLCRepository(database)
+	modelRepo := model.NewSQLCRepository(database)
 
 	// Initialize services
 	providerService := provider.NewService(providerRepo, logger, cfg)
+	modelService := model.NewService(modelRepo, logger)
 
 	syncService := sync.NewService(logger, providerService)
 
 	// Setup HTTP router
-	router := httpPkg.SetupRouter(cfg, providerService, syncService, logger)
+	router := httpPkg.SetupRouter(cfg, providerService, modelService, syncService, logger)
 
 	// Create HTTP server
 	addr := fmt.Sprintf("%s:%d", cfg.Server.Host, cfg.Server.Port)

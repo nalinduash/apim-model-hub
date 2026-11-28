@@ -119,3 +119,16 @@ type CertificationDTO struct {
 	Level string `json:"level"`
 	Since string `json:"since,omitempty"`
 }
+
+// ModelDTO represents the standardized model object
+// Used across all model GET endpoints for consistent response structure
+type ModelDTO struct {
+	Provider        string         `json:"provider"`
+	Name            string         `json:"name"`
+	Status          string         `json:"status"`
+	Source          string         `json:"source,omitempty"`
+	CheckedOn       string         `json:"checkedOn,omitempty"`
+	DeprecationDate string         `json:"deprecationDate,omitempty"`
+	Successor       string         `json:"successor,omitempty"`
+	Pricing         map[string]any `json:"pricing"` // The gateway's model_prices.json entry, as published
+}

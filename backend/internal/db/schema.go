@@ -164,6 +164,20 @@ func CreateSchema(pool *pgxpool.Pool, logger *zap.Logger) error {
 		successor VARCHAR(255),
 		pricing JSONB NOT NULL DEFAULT '{}'::JSONB, -- The gateway's model_prices.json entry, as published
 
+		-- Computed Sort Keys (a missing or non-numeric value is NULL, and sorts last)
+		input_cost_per_token DOUBLE PRECISION GENERATED ALWAYS AS (
+			CASE WHEN jsonb_typeof(pricing -> 'input_cost_per_token') = 'number'
+				 THEN (pricing ->> 'input_cost_per_token')::DOUBLE PRECISION END
+		) STORED,
+		output_cost_per_token DOUBLE PRECISION GENERATED ALWAYS AS (
+			CASE WHEN jsonb_typeof(pricing -> 'output_cost_per_token') = 'number'
+				 THEN (pricing ->> 'output_cost_per_token')::DOUBLE PRECISION END
+		) STORED,
+		max_input_tokens DOUBLE PRECISION GENERATED ALWAYS AS (
+			CASE WHEN jsonb_typeof(pricing -> 'max_input_tokens') = 'number'
+				 THEN (pricing ->> 'max_input_tokens')::DOUBLE PRECISION END
+		) STORED,
+
 		-- Audit Timestamps
 		created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
 		updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
@@ -248,6 +262,10 @@ func CreateSchema(pool *pgxpool.Pool, logger *zap.Logger) error {
 		// Model lookup within provider
 		`CREATE INDEX IF NOT EXISTS idx_provider_models_name
 			ON provider_models (provider_minor_version_id, model_name);`,
+
+		// Model filters
+		`CREATE INDEX IF NOT EXISTS idx_provider_models_status
+			ON provider_models (status);`,
 	}
 
 	// Execute function creation

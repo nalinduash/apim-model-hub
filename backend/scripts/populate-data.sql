@@ -1361,7 +1361,7 @@ spec:
 # --------------------------------------------------------------------
 
 # vLLM serves an OpenAI-compatible API, so it needs no transformer policy: the
-# definition reuses the openai template's request format and usage fields. The server runs
+# definition reuses the openai template''s request format and usage fields. The server runs
 # in the user''s own network, so there is no default URL; the user supplies it.
 apiVersion: modelhub.api-platform.wso2.com/v1alpha1
 kind: ProviderDefinition

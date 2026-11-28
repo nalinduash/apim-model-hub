@@ -1,6 +1,6 @@
-# API Policy Hub
+# API Model Hub
 
-A comprehensive platform for managing and discovering API policies for the WSO2 API Platform. This project provides both a backend API service (built with Go) and a modern frontend application (built with React and TypeScript) for browsing, versioning, and synchronizing API policies.
+A comprehensive platform for managing and discovering the LLM providers and models the WSO2 API Platform supports. This project provides both a backend API service (built with Go) and a modern frontend application (built with React and TypeScript) for browsing, versioning, and synchronizing providers and their models.
 
 [![Go](https://img.shields.io/badge/Go-1.24+-00ADD8.svg)](https://golang.org/)
 [![React](https://img.shields.io/badge/React-19.2+-61dafb.svg)](https://react.dev/)
@@ -11,19 +11,20 @@ A comprehensive platform for managing and discovering API policies for the WSO2 
 ## ✨ Features
 
 ### Backend (Go)
-- **Policy Management**: Full CRUD operations for API policies
-- **Version Control**: Immutable policy versioning with rich documentation
+- **Provider Management**: Full CRUD operations for LLM providers
+- **Version Control**: Immutable provider versioning with definitions and templates
+- **Models and Pricing**: The models of each provider, with their pricing in the gateway's format
 - **Synchronization**: CI/CD integration via sync endpoints
-- **Search & Filtering**: Advanced policy discovery capabilities
-- **Asset Management**: Support for icons, banners, and media files
+- **Search & Filtering**: Advanced provider and model discovery capabilities
+- **Asset Management**: Provider icons stored with each version
 - **RESTful API**: Well-documented endpoints with OpenAPI specification
 - **Database**: PostgreSQL with SQLC-generated type-safe queries
 - **Docker Support**: Containerized deployment with docker-compose
 
 ### Frontend (React/TypeScript)
-- **Policy Discovery**: Intuitive search and filtering interface
+- **Provider Discovery**: Intuitive search and filtering interface
 - **Rich Documentation**: Markdown rendering with syntax highlighting
-- **Version Management**: Easy browsing of policy versions
+- **Version Management**: Easy browsing of provider versions
 - **Theme Support**: Light/dark mode with persistent preferences
 - **Fully Responsive**: Optimized for all device sizes
 - **Modern UI**: Material-UI components with custom theming
@@ -64,7 +65,7 @@ A comprehensive platform for managing and discovering API policies for the WSO2 
 ### 1. Clone the Repository
 ```bash
 git clone <repository-url>
-cd apim-policy-hub
+cd apim-model-hub
 ```
 
 ### 2. Configure Environment
@@ -136,7 +137,7 @@ npm run dev
 ## 📁 Project Structure
 
 ```
-apim-policy-hub/
+apim-model-hub/
 ├── backend/                 # Go backend service
 │   ├── api/                # OpenAPI specifications
 │   ├── cmd/                # Application entry points
@@ -145,7 +146,8 @@ apim-policy-hub/
 │   │   ├── db/            # Database layer
 │   │   ├── http/          # HTTP handlers and middleware
 │   │   ├── logging/       # Logging utilities
-│   │   ├── policy/        # Policy business logic
+│   │   ├── model/         # Model business logic
+│   │   ├── provider/      # Provider business logic
 │   │   ├── sync/          # Synchronization services
 │   │   └── validation/    # Input validation
 │   ├── scripts/           # Database scripts
@@ -211,7 +213,7 @@ make backend-docker-clean   # Stop containers and remove volumes (clean DB)
 psql -h <your-host> -p <your-port> -U <your-user> -d <your-database> -f backend/scripts/populate-data.sql
 ```
 
-This will add 5 sample policies with documentation and versions to your database.
+This will add the providers and models of the gateway-controllers model-hub catalog to your database.
 
 ## 🔧 Configuration
 
@@ -222,16 +224,10 @@ SERVER_HOST=0.0.0.0
 SERVER_PORT=8080
 DB_HOST=localhost
 DB_PORT=5432
-DB_NAME=policyhub
+DB_NAME=modelhub
 DB_USER=your_username
 DB_PASSWORD=your_password
 LOG_LEVEL=info
-
-# Azure Storage Configuration
-AZURE_STORAGE_ACCOUNT_NAME=your_storage_account
-AZURE_STORAGE_ACCOUNT_KEY=yourstoragekey==
-AZURE_STORAGE_CONTAINER_NAME=policies
-POLICY_BASE_PATH=policies
 ```
 
 ### Frontend Configuration

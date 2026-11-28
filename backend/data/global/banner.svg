@@ -6,5 +6,5 @@
     </linearGradient>
   </defs>
   <rect width="200" height="100" fill="url(#grad)"/>
-  <text x="100" y="55" text-anchor="middle" fill="white" font-size="24" font-weight="bold" font-family="Arial">Policy Hub</text>
+  <text x="100" y="55" text-anchor="middle" fill="white" font-size="24" font-weight="bold" font-family="Arial">Model Hub</text>
 </svg>

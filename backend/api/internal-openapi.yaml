@@ -7,8 +7,8 @@
 
 openapi: 3.0.3
 info:
-  title: Policy Hub Internal API v1
-  description: Internal API v1 for Policy Hub synchronization operations.
+  title: Model Hub Internal API v1
+  description: Internal API v1 for Model Hub synchronization operations.
   version: 1.0.0
   contact:
     name: WSO2
@@ -17,7 +17,7 @@ info:
 servers:
   - url: http://localhost:8080/api/v1/internal
     description: Local development server
-  - url: https://internal.api.policyhub.wso2.com/api/v1/internal
+  - url: https://internal.api.modelhub.wso2.com/api/v1/internal
     description: Internal server
 
 tags:
@@ -47,23 +47,23 @@ paths:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
 
-  /policies/{name}/versions/{version}:
+  /providers/{name}/versions/{version}:
     post:
       tags:
         - sync
-      summary: Create policy version with multipart upload
-      operationId: createPolicyVersion
+      summary: Create provider version with multipart upload
+      operationId: createProviderVersion
       parameters:
         - name: name
           in: path
           required: true
-          description: Policy name
+          description: Provider name
           schema:
             type: string
         - name: version
           in: path
           required: true
-          description: Policy version
+          description: Provider version
           schema:
             type: string
       requestBody:
@@ -71,10 +71,10 @@ paths:
         content:
           multipart/form-data:
             schema:
-              $ref: '#/components/schemas/PolicySyncRequest'
+              $ref: '#/components/schemas/ProviderSyncRequest'
       responses:
         '200':
-          description: Policy synced successfully
+          description: Provider synced successfully
           content:
             application/json:
               schema:
@@ -92,24 +92,24 @@ paths:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
 
-  /policies/{name}/versions/{version}/release:
+  /providers/{name}/versions/{version}/release:
     post:
       tags:
         - sync
-      summary: Release policy version with definition
-      description: Internal endpoint to notify policy module release with definition. Uses patch version (x.x.x) format.
-      operationId: releasePolicyVersion
+      summary: Release provider version with definition and templates
+      description: Internal endpoint to notify provider module release with definition and templates. Uses patch version (x.x.x) format.
+      operationId: releaseProviderVersion
       parameters:
         - name: name
           in: path
           required: true
-          description: Policy name
+          description: Provider name
           schema:
             type: string
         - name: version
           in: path
           required: true
-          description: Policy version (patch version format x.x.x)
+          description: Provider version (patch version format x.x.x)
           schema:
             type: string
             pattern: '^\d+\.\d+\.\d+$'
@@ -123,12 +123,21 @@ paths:
                 definition:
                   type: string
                   format: binary
-                  description: Policy definition YAML file
+                  description: Provider definition YAML file
+                gatewayTemplate:
+                  type: string
+                  format: binary
+                  description: Gateway template YAML file, generated from the definition
+                platformTemplate:
+                  type: string
+                  format: binary
+                  description: Platform template JSON file, generated from the definition (optional)
               required:
                 - definition
+                - gatewayTemplate
       responses:
         '200':
-          description: Policy released successfully
+          description: Provider released successfully
           content:
             application/json:
               schema:
@@ -164,11 +173,11 @@ components:
         message:
           type: string
           description: Human-readable error message
-          example: "Policy version not found"
+          example: "Provider version not found"
         description:
           type: string
           description: Detailed error description
-          example: "Policy version not found"
+          example: "Provider version not found"
         moreInfo:
           type: string
           description: Additional information (usually empty)
@@ -238,27 +247,33 @@ components:
     SyncStatus:
       type: object
       properties:
-        policyName:
+        providerName:
           type: string
-          example: rate-limit
+          example: openai
         version:
           type: string
-          example: "1.1"
+          example: "1.0"
         status:
           type: string
-          enum: [created, updated, released]
-          example: created
+          enum: [published, metadata_updated, no_change, released]
+          example: published
       required:
-        - policyName
+        - providerName
         - version
         - status
 
-    PolicyMetadata:
+    ProviderMetadata:
       type: object
       properties:
+        name:
+          type: string
+          description: Provider name; must match the URL parameter
+          example: openai
+          pattern: '^[a-z0-9]+(-[a-z0-9]+)*$'
+          maxLength: 64
         displayName:
           type: string
-          example: Rate Limiting Policy
+          example: OpenAI
           maxLength: 100
         provider:
           type: string
@@ -266,47 +281,100 @@ components:
           maxLength: 100
         description:
           type: string
-          example: Rate limit traffic per minute
+          example: OpenAI's GPT models through the Chat Completions API.
+          maxLength: 1500
+        hosting:
+          type: string
+          description: Hosting type; must be one of the allowed hosting types
+          example: hosted
+          maxLength: 100
+        wireFormat:
+          type: string
+          example: openai
+          maxLength: 100
+        defaultUrl:
+          type: string
+          format: uri
+          example: https://api.openai.com/v1
           maxLength: 1000
-        categories:
-          type: array
-          items:
-            type: string
-            maxLength: 50
-          example: ["security", "traffic-control"]
-        logoUrl:
-          type: string
-          format: uri
-          example: https://policyhubstorage.blob.core.windows.net/policies/api-policies-rtest/sample-rate-limiting/1.1/v1/assets/logo.svg
-        bannerUrl:
-          type: string
-          format: uri
-          example: https://policyhubstorage.blob.core.windows.net/policies/api-policies-rtest/sample-rate-limiting/1.1/v1/assets/banner.png
-        version:
-          type: string
-          example: "1.1.0"
-          description: "Version string in semantic versioning format (e.g., '1.1.0')."
-          pattern: '^\d+\.\d+\.\d+$'
-          maxLength: 50
+        auth:
+          type: object
+          description: How the provider authenticates requests, passed through as published
+          example: {"type": "apiKey", "header": "Authorization"}
+        links:
+          type: object
+          description: Links about the provider, passed through as published
+        certification:
+          $ref: '#/components/schemas/Certification'
       required:
+        - name
         - displayName
         - provider
-        - version
+        - hosting
+        - wireFormat
 
-    PolicySyncRequest:
+    Certification:
       type: object
-      description: Multipart form-data request for creating/syncing a policy version
+      description: The certification level a provider version holds
+      properties:
+        level:
+          type: string
+          example: validated
+        since:
+          type: string
+          example: "2026-11-17T13:13:47Z"
+      required:
+        - level
+
+    ProviderModel:
+      type: object
+      description: A model in the models file
+      properties:
+        name:
+          type: string
+          example: gpt-4o
+          maxLength: 255
+        status:
+          type: string
+          enum: [unverified, cross-checked, verified]
+        source:
+          type: string
+        checkedOn:
+          type: string
+        deprecationDate:
+          type: string
+        successor:
+          type: string
+        pricing:
+          type: object
+          description: The gateway's model_prices.json entry
+      required:
+        - name
+        - status
+        - pricing
+
+    ProviderSyncRequest:
+      type: object
+      description: Multipart form-data request for creating/syncing a provider version
       properties:
         metadata:
           type: string
-          description: JSON string representation of PolicyMetadata schema (required for multipart form data)
-          example: '{"displayName":"Sample Rate Limiting","provider":"WSO2","version":"1.1.0","categories":["traffic-management","security"]}'
+          description: JSON string representation of ProviderMetadata schema (required for multipart form data)
+          example: '{"name":"openai","displayName":"OpenAI","provider":"WSO2","hosting":"hosted","wireFormat":"openai"}'
           x-json-schema:
-            $ref: '#/components/schemas/PolicyMetadata'
-        docs:
+            $ref: '#/components/schemas/ProviderMetadata'
+        models:
           type: string
           format: binary
-          description: Documentation and assets ZIP file containing docs index, markdown files, and assets
+          description: Models JSON file holding an array of ProviderModel objects (may be empty)
+          x-json-schema:
+            type: array
+            items:
+              $ref: '#/components/schemas/ProviderModel'
+        icon:
+          type: string
+          format: binary
+          description: Provider icon (PNG or SVG). Optional; when left out the stored icon is kept
       required:
         - metadata
-        - docs
+        - models

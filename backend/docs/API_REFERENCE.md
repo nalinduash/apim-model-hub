@@ -1,6 +1,6 @@
 # API Reference
 
-This document provides comprehensive API reference for the Policy Hub Backend with curl examples for all endpoints.
+This document provides comprehensive API reference for the Model Hub Backend with curl examples for all endpoints.
 
 ## Prerequisites
 
@@ -81,27 +81,27 @@ curl -X GET "$API_HOST/api/v1/internal/health"
 }
 ```
 
-## Policies
+## Providers
 
-### List Policies
+### List Providers
 
-**GET** `/api/v1/policies`
+**GET** `/api/v1/providers`
 
-List all policies with optional filtering and pagination.
+List all providers (latest version of each) with optional filtering and pagination.
 
 **Query Parameters:**
-- `search` (string): Free text search over name and description
-- `category`/`categories` (string): Filter by category (comma-separated)
-- `provider`/`providers` (string): Filter by provider (comma-separated)
+- `search` (string): Free text search over display name and description
+- `hosting`/`hostingTypes` (string): Filter by hosting type (comma-separated)
+- `wireFormat`/`wireFormats` (string): Filter by wire format (comma-separated)
 - `offset` (integer): Number of items to skip (default: 0)
 - `limit` (integer): Items to return (default: 20, max: 100)
 
 ```bash
 # Basic listing
-curl -X GET "$API_HOST/api/v1/policies"
+curl -X GET "$API_HOST/api/v1/providers"
 
 # With search and filters
-curl -X GET "$API_HOST/api/v1/policies?search=rate&category=security&provider=WSO2&offset=0&limit=10"
+curl -X GET "$API_HOST/api/v1/providers?search=open&hosting=hosted&wireFormat=openai&offset=0&limit=10"
 ```
 
 **Response (200):**
@@ -110,313 +110,300 @@ curl -X GET "$API_HOST/api/v1/policies?search=rate&category=security&provider=WS
   "count": 1,
   "data": [
     {
-      "name": "rate-limit",
-      "version": "1.1",
-      "displayName": "Rate Limiting Policy",
-      "description": "Limits API calls per time window",
-      "provider": "WSO2",
-      "categories": ["security", "traffic-control"],
-      "logoUrl": "https://policyhubstorage.blob.core.windows.net/assets/rate-limit/icon.svg",
-      "bannerUrl": "https://policyhubstorage.blob.core.windows.net/assets/rate-limit/banner.png",
-      "isLatest": true
-    }
-  ],
-  "pagination": {
-    "offset": 0,
-    "limit": 20,
-    "total": 50
-  },
-  "meta": {
-    "trace_id": "abc123",
-    "timestamp": "2025-12-14T10:00:00Z",
-    "request_id": "xyz123"
-  }
-}
-```
-
-### Get Categories
-
-**GET** `/api/v1/policies/categories`
-
-Get all available categories.
-
-```bash
-curl -X GET "$API_HOST/api/v1/policies/categories"
-```
-
-**Response (200):**
-```json
-{
-  "data": ["security", "traffic-control", "authentication", "transformation"],
-  "meta": {
-    "trace_id": "abc123",
-    "timestamp": "2025-12-14T10:00:00Z",
-    "request_id": "xyz123"
-  }
-}
-```
-
-### Get Providers
-
-**GET** `/api/v1/policies/providers`
-
-Get all available providers.
-
-```bash
-curl -X GET "$API_HOST/api/v1/policies/providers"
-```
-
-**Response (200):**
-```json
-{
-  "data": ["WSO2", "Community"],
-  "meta": {
-    "trace_id": "abc123",
-    "timestamp": "2025-12-14T10:00:00Z",
-    "request_id": "xyz123"
-  }
-}
-```
-
-### Get Policy Summary
-
-**GET** `/api/v1/policies/{name}`
-
-Get policy summary information (latest version).
-
-```bash
-curl -X GET "$API_HOST/api/v1/policies/rate-limiting"
-```
-
-**Response (200):**
-```json
-{
-  "data": {
-    "name": "rate-limit",
-    "version": "1.1",
-    "displayName": "Rate Limiting Policy",
-    "description": "Limits API calls per time window",
-    "provider": "WSO2",
-    "categories": ["security", "traffic-control"],
-    "logoUrl": "https://policyhubstorage.blob.core.windows.net/assets/rate-limit/icon.svg",
-    "bannerUrl": "https://policyhubstorage.blob.core.windows.net/assets/rate-limit/banner.png",
-    "isLatest": true
-  },
-  "meta": {
-    "trace_id": "abc123",
-    "timestamp": "2025-12-14T10:00:00Z",
-    "request_id": "xyz123"
-  }
-}
-```
-
-### List Policy Versions
-
-**GET** `/api/v1/policies/{name}/versions`
-
-List all versions of a policy.
-
-```bash
-curl -X GET "$API_HOST/api/v1/policies/rate-limiting/versions?offset=0&limit=10"
-```
-
-**Response (200):**
-```json
-{
-  "count": 2,
-  "data": [
-    {
-      "name": "rate-limit",
-      "version": "1.1",
-      "displayName": "Rate Limiting Policy",
-      "description": "Limits API calls per time window",
-      "provider": "WSO2",
-      "categories": ["security", "traffic-control"],
-      "logoUrl": "https://policyhubstorage.blob.core.windows.net/assets/rate-limit/icon.svg",
-      "bannerUrl": "https://policyhubstorage.blob.core.windows.net/assets/rate-limit/banner.png",
-      "isLatest": true
-    },
-    {
-      "name": "rate-limit",
+      "name": "openai",
       "version": "1.0",
-      "displayName": "Rate Limiting Policy",
-      "description": "Limits API calls per time window",
+      "displayName": "OpenAI",
+      "description": "OpenAI's hosted models through the Chat Completions and Responses APIs.",
       "provider": "WSO2",
-      "categories": ["security", "traffic-control"],
-      "logoUrl": "https://policyhubstorage.blob.core.windows.net/assets/rate-limit/icon.svg",
-      "bannerUrl": "https://policyhubstorage.blob.core.windows.net/assets/rate-limit/banner.png",
-      "isLatest": false
+      "hosting": "hosted",
+      "wireFormat": "openai",
+      "defaultUrl": "https://api.openai.com/v1",
+      "auth": {
+        "type": "apiKey",
+        "header": "Authorization",
+        "valuePrefix": "Bearer "
+      },
+      "links": {
+        "openapiSpecUrl": "https://raw.githubusercontent.com/wso2/api-platform/main/llm-provider-specs/openai/openapi.yaml"
+      },
+      "certification": {
+        "level": "validated",
+        "since": "2026-11-17T13:13:47Z"
+      },
+      "modelCount": 224,
+      "iconUrl": "providers/openai/versions/1.0/icon",
+      "isLatest": true
     }
   ],
   "pagination": {
     "offset": 0,
     "limit": 10,
-    "total": 2
+    "total": 1
   },
   "meta": {
     "trace_id": "abc123",
-    "timestamp": "2025-12-14T10:00:00Z",
+    "timestamp": "2026-11-28T10:00:00Z",
     "request_id": "xyz123"
   }
 }
 ```
 
-### Get Policy Version Detail
+`iconUrl` is relative to the API's base URL (`$API_HOST/api/v1/`), and is left out when the version has no icon.
 
-**GET** `/api/v1/policies/{name}/versions/{version}`
+### Get Hosting Types
 
-Get detailed information about a specific policy version.
+**GET** `/api/v1/providers/hosting-types`
+
+Get all allowed hosting types (the defaults and `ADDITIONAL_PROVIDER_HOSTING_TYPES`).
 
 ```bash
-curl -X GET "$API_HOST/api/v1/policies/rate-limiting/versions/1.1"
+curl -X GET "$API_HOST/api/v1/providers/hosting-types"
+```
+
+**Response (200):**
+```json
+{
+  "data": ["hosted", "self-hosted"],
+  "meta": {
+    "trace_id": "abc123",
+    "timestamp": "2026-11-28T10:00:00Z",
+    "request_id": "xyz123"
+  }
+}
+```
+
+### Get Wire Formats
+
+**GET** `/api/v1/providers/wire-formats`
+
+Get all wire formats used by the published providers.
+
+```bash
+curl -X GET "$API_HOST/api/v1/providers/wire-formats"
+```
+
+**Response (200):**
+```json
+{
+  "data": ["anthropic", "azure-ai-foundry", "azure-openai", "bedrock", "gemini", "mistral", "openai", "typesafe"],
+  "meta": {
+    "trace_id": "abc123",
+    "timestamp": "2026-11-28T10:00:00Z",
+    "request_id": "xyz123"
+  }
+}
+```
+
+### Get Provider Summary
+
+**GET** `/api/v1/providers/{name}`
+
+Get provider summary information (latest version).
+
+```bash
+curl -X GET "$API_HOST/api/v1/providers/openai"
 ```
 
 **Response (200):**
 ```json
 {
   "data": {
-    "name": "rate-limit",
-    "version": "1.1",
-    "displayName": "Rate Limiting Policy",
-    "description": "Limits API calls per time window",
+    "name": "openai",
+    "version": "1.0",
+    "displayName": "OpenAI",
+    "description": "OpenAI's hosted models through the Chat Completions and Responses APIs.",
     "provider": "WSO2",
-    "categories": ["security", "traffic-control"],
-    "logoUrl": "https://policyhubstorage.blob.core.windows.net/assets/rate-limit/icon.svg",
-    "bannerUrl": "https://policyhubstorage.blob.core.windows.net/assets/rate-limit/banner.png",
+    "hosting": "hosted",
+    "wireFormat": "openai",
+    "defaultUrl": "https://api.openai.com/v1",
+    "certification": {
+      "level": "validated",
+      "since": "2026-11-17T13:13:47Z"
+    },
+    "modelCount": 224,
+    "iconUrl": "providers/openai/versions/1.0/icon",
     "isLatest": true
   },
   "meta": {
     "trace_id": "abc123",
-    "timestamp": "2025-12-14T10:00:00Z",
+    "timestamp": "2026-11-28T10:00:00Z",
     "request_id": "xyz123"
   }
 }
 ```
 
-### Get Policy Definition
+### List Provider Versions
 
-**GET** `/api/v1/policies/{name}/versions/{version}/definition`
+**GET** `/api/v1/providers/{name}/versions`
 
-Get the YAML definition for a policy version.
+List all versions of a provider with pagination.
 
 ```bash
-curl -X GET "$API_HOST/api/v1/policies/rate-limiting/versions/1.1/definition"
+curl -X GET "$API_HOST/api/v1/providers/openai/versions?offset=0&limit=10"
+```
+
+**Response (200):**
+```json
+{
+  "count": 1,
+  "data": [
+    {
+      "name": "openai",
+      "version": "1.0",
+      "displayName": "OpenAI",
+      "provider": "WSO2",
+      "hosting": "hosted",
+      "wireFormat": "openai",
+      "modelCount": 224,
+      "iconUrl": "providers/openai/versions/1.0/icon",
+      "isLatest": true
+    }
+  ],
+  "pagination": {
+    "offset": 0,
+    "limit": 10,
+    "total": 1
+  },
+  "meta": {
+    "trace_id": "abc123",
+    "timestamp": "2026-11-28T10:00:00Z",
+    "request_id": "xyz123"
+  }
+}
+```
+
+### Get Provider Version Detail
+
+**GET** `/api/v1/providers/{name}/versions/{version}`
+
+Get detailed information for a specific provider version. The response has the same shape as the provider summary.
+
+```bash
+curl -X GET "$API_HOST/api/v1/providers/openai/versions/1.0"
+```
+
+### Get Provider Definition
+
+**GET** `/api/v1/providers/{name}/versions/{version}/definition`
+
+Get the YAML definition for a provider version (from its latest patch version).
+
+```bash
+curl -X GET "$API_HOST/api/v1/providers/openai/versions/1.0/definition"
 ```
 
 **Response (200):**
 Returns raw YAML content with `Content-Type: text/yaml`:
 
 ```yaml
-name: rate-limiting
-version: v1.1.0
-description: |
-  This policy provides the capability to limit the number of API requests per time window.
-  It helps prevent API abuse and ensures fair usage across all consumers.
-
-parameters:
-  type: object
-  properties:
-    requestsPerMinute:
-      type: integer
-      description: Maximum number of requests allowed per minute
-      minimum: 1
-      maximum: 10000
-      default: 100
-    burstLimit:
-      type: integer
-      description: Maximum burst of requests allowed
-      minimum: 1
-      maximum: 1000
-      default: 10
-  required:
-    - requestsPerMinute
-  resolve:
-    - requestsPerMinute
-    - burstLimit
-
-systemParameters:
-  type: object
-  properties: {}
+apiVersion: modelhub.api-platform.wso2.com/v1alpha1
+kind: ProviderDefinition
+metadata:
+  name: openai
+  version: "1.0"
+spec:
+  displayName: OpenAI
+  description: OpenAI's hosted models through the Chat Completions and Responses APIs.
+  wireFormat: openai
+  hosting: hosted
+  defaultUrl: https://api.openai.com/v1
+  auth:
+    type: apiKey
+    header: Authorization
+    valuePrefix: 'Bearer '
 ```
 
-### Get Documentation Index
+### Get Gateway Template
 
-**GET** `/api/v1/policies/{name}/versions/{version}/docs`
+**GET** `/api/v1/providers/{name}/versions/{version}/templates/gateway`
 
-Get the documentation index for a policy version.
+Get the gateway template (the `LlmProviderTemplate` the gateway imports) generated from the definition.
 
 ```bash
-curl -X GET "$API_HOST/api/v1/policies/rate-limiting/versions/1.1/docs"
+curl -X GET "$API_HOST/api/v1/providers/openai/versions/1.0/templates/gateway"
 ```
 
 **Response (200):**
+Returns raw YAML content with `Content-Type: text/yaml`:
+
+```yaml
+apiVersion: gateway.api-platform.wso2.com/v1
+kind: LlmProviderTemplate
+metadata:
+  name: openai
+spec:
+  displayName: OpenAI
+  groupId: wso2-openai
+  managedBy: wso2
+  version: v1.0
+  promptTokens:
+    location: payload
+    identifier: $.usage.prompt_tokens
+```
+
+### Get Platform Template
+
+**GET** `/api/v1/providers/{name}/versions/{version}/templates/platform`
+
+Get the platform template (the template AI Workspace imports) generated from the definition. Returns 404 when the version was released without one.
+
+```bash
+curl -X GET "$API_HOST/api/v1/providers/openai/versions/1.0/templates/platform"
+```
+
+**Response (200):**
+Returns raw JSON content with `Content-Type: application/json`:
+
 ```json
 {
-  "data": {
-    "policy": "rate-limiting",
-    "version": "1.1",
-    "entry": "overview.md",
-    "navigation": [
-      {
-        "type": "file",
-        "title": "Overview", 
-        "path": "overview.md"
-      },
-      {
-        "type": "file",
-        "title": "Configuration",
-        "path": "configuration.md"
-      },
-      {
-        "type": "folder",
-        "title": "Examples",
-        "path": "examples",
-        "children": [
-          {
-            "type": "file",
-            "title": "Basic Example",
-            "path": "examples/basic.md"
-          }
-        ]
-      }
-    ],
-    "storagePath": "https://policyhubstorage.blob.core.windows.net/policies/rate-limiting/1.1/docs/"
-  },
-  "meta": {
-    "trace_id": "abc123",
-    "timestamp": "2025-12-14T10:00:00Z",
-    "request_id": "xyz123"
+  "id": "openai",
+  "version": "v1.0",
+  "displayName": "OpenAI",
+  "managedBy": "wso2",
+  "metadata": {
+    "endpointUrl": "https://api.openai.com/v1",
+    "auth": {
+      "type": "apiKey",
+      "header": "Authorization",
+      "valuePrefix": "Bearer "
+    }
   }
 }
 ```
 
-### Batch Resolve Policies
+### Get Provider Icon
 
-**POST** `/api/v1/policies/resolve`
+**GET** `/api/v1/providers/{name}/versions/{version}/icon`
 
-Retrieve multiple policies in a single request with strategy-based version selection.
+Get the icon published with a provider version, as an image (`image/png` or `image/svg+xml`). Returns 404 when the version has no icon.
+
+```bash
+curl -X GET "$API_HOST/api/v1/providers/openai/versions/1.0/icon" -o openai.png
+```
+
+### Batch Resolve Providers
+
+**POST** `/api/v1/providers/resolve`
+
+Retrieve multiple providers in a single request with strategy-based version selection.
 
 **Request Body:**
 ```json
 [
   {
-    "name": "rate-limiting",
-    "version": "1.1.0",
+    "name": "openai",
+    "version": "1.0.0",
     "versionResolution": "exact"
   },
   {
-    "name": "jwt-authentication", 
-    "version": "2.1",
+    "name": "anthropic",
+    "version": "1.0.0",
     "versionResolution": "minor"
   },
   {
-    "name": "cors-policy",
-    "version": "1",
-    "versionResolution": "major"  
-  },
-  {
-    "name": "api-throttling",
-    "version": ""
+    "name": "gemini",
+    "version": "1.0.0",
+    "versionResolution": "major"
   }
 ]
 ```
@@ -428,17 +415,17 @@ Retrieve multiple policies in a single request with strategy-based version selec
 - If no `versionResolution` is specified, defaults to `minor`
 
 ```bash
-curl -X POST "$API_HOST/api/v1/policies/resolve" \
+curl -X POST "$API_HOST/api/v1/providers/resolve" \
   -H "Content-Type: application/json" \
   -d '[
     {
-      "name": "rate-limiting",
-      "version": "1.1.0", 
+      "name": "openai",
+      "version": "1.0.0",
       "versionResolution": "exact"
     },
     {
-      "name": "jwt-authentication",
-      "version": "2.1"
+      "name": "anthropic",
+      "version": "1.0.0"
     }
   ]'
 ```
@@ -448,148 +435,239 @@ curl -X POST "$API_HOST/api/v1/policies/resolve" \
 {
   "data": [
     {
-      "policy_name": "rate-limiting",
-      "version": "1.1.0"
+      "provider_name": "openai",
+      "version": "1.0.0"
     },
     {
-      "policy_name": "jwt-authentication", 
-      "version": "2.1.0"
+      "provider_name": "anthropic",
+      "version": "1.0.0"
     }
   ],
   "meta": {
     "trace_id": "abc123",
-    "timestamp": "2025-12-16T10:00:00Z",
+    "timestamp": "2026-11-28T10:00:00Z",
     "request_id": "xyz123"
   }
 }
 ```
 
 **Constraints:**
-- Maximum 100 policies per batch request
-- Policies that cannot be found are silently omitted from response
+- Maximum 100 providers per batch request
+- Providers that cannot be found are silently omitted from response
 - Version format must be `d.d.d` (e.g., "1.2.3", not "v1.2.3")
 
-## Policy Publishing (Internal)
+## Models
 
-### Publish Policy Minor Version
+### List Models
 
-**POST** `/api/v1/internal/policies/{name}/versions/{version}`
+**GET** `/api/v1/models`
 
-Publish a policy minor version with metadata and documentation. This is the first stage of the two-stage publishing process.
+List the models of every provider's latest version with optional filtering, sorting and pagination.
 
-**Path Parameters:**
-- `name` (string): Policy name (e.g., "rate-limiting")
-- `version` (string): Minor version in format "major.minor" (e.g., "1.1")
-
-**Request Body (multipart/form-data):**
-- `metadata` (JSON string): Policy metadata as JSON string
-- `docs` (file): ZIP file containing Markdown documentation files
-
-**Metadata JSON Structure:**
-```json
-{
-  "displayName": "Rate Limiting Policy",
-  "provider": "WSO2", 
-  "description": "Controls the number of requests per time window",
-  "categories": ["security", "traffic-control"]
-}
-```
-
-**Documentation ZIP Structure:**
-```
-docs.zip
-├── overview.md
-├── configuration.md
-├── examples.md
-├── faq.md
-└── troubleshooting.md
-```
+**Query Parameters:**
+- `search` (string): Case-insensitive match on the model name
+- `provider` (string): Filter by provider name
+- `status` (string): Filter by status (`unverified`, `cross-checked`, `verified`)
+- `sort` (string): `name` (default), `inputCost`, `outputCost` or `contextWindow`; a model without the field sorts last
+- `order` (string): `asc` (default) or `desc`
+- `offset` (integer): Number of items to skip (default: 0)
+- `limit` (integer): Items to return (default: 20, max: 100)
 
 ```bash
-curl -X POST "$API_HOST/api/v1/internal/policies/rate-limiting/versions/1.1" \
-  -F "metadata={\"displayName\":\"Rate Limiting Policy\",\"provider\":\"WSO2\",\"description\":\"Controls API calls\",\"categories\":[\"security\"]}" \
-  -F "docs=@docs.zip"
+curl -X GET "$API_HOST/api/v1/models?provider=openai&sort=inputCost&order=desc&limit=10"
 ```
 
 **Response (200):**
 ```json
 {
-  "data": {
-    "policyName": "rate-limiting",
-    "version": "1.1",
-    "status": "published"
+  "count": 1,
+  "data": [
+    {
+      "provider": "openai",
+      "name": "gpt-4o",
+      "status": "unverified",
+      "pricing": {
+        "provider": "openai",
+        "input_cost_per_token": 2.5e-06,
+        "output_cost_per_token": 1e-05,
+        "max_input_tokens": 128000,
+        "max_output_tokens": 16384
+      }
+    }
+  ],
+  "pagination": {
+    "offset": 0,
+    "limit": 10,
+    "total": 224
   },
   "meta": {
     "trace_id": "abc123",
-    "timestamp": "2025-12-14T10:00:00Z",
+    "timestamp": "2026-11-28T10:00:00Z",
     "request_id": "xyz123"
   }
 }
 ```
 
-### Release Policy Patch Version
+### Get Model
 
-**POST** `/api/v1/internal/policies/{name}/versions/{version}/release`
+**GET** `/api/v1/models/{provider}/{model}`
 
-Release a policy patch version with the actual policy definition. This is the second stage of the publishing process.
-
-**Path Parameters:**
-- `name` (string): Policy name (e.g., "rate-limiting")
-- `version` (string): Patch version in format "major.minor.patch" (e.g., "1.1.0")
-
-**Request Body (multipart/form-data):**
-- `definition` (file): YAML file containing the policy definition
-
-**Policy Definition YAML Example:**
-```yaml
-name: rate-limiting
-version: v1.1.0
-description: |
-  This policy provides the capability to limit the number of API requests per time window.
-  It helps prevent API abuse and ensures fair usage across all consumers.
-
-parameters:
-  type: object
-  properties:
-    requestsPerMinute:
-      type: integer
-      description: Maximum number of requests allowed per minute
-      minimum: 1
-      maximum: 10000
-      default: 100
-    burstLimit:
-      type: integer
-      description: Maximum burst of requests allowed
-      minimum: 1
-      maximum: 1000
-      default: 10
-  required:
-    - requestsPerMinute
-  resolve:
-    - requestsPerMinute
-    - burstLimit
-
-systemParameters:
-  type: object
-  properties: {}
-```
+Get a model of a provider's latest version. The model name may hold `/`, so it takes the rest of the path.
 
 ```bash
-curl -X POST "$API_HOST/api/v1/internal/policies/rate-limiting/versions/1.1.0/release" \
-  -F "definition=@policy-definition.yaml"
+curl -X GET "$API_HOST/api/v1/models/openai/1024-x-1024/dall-e-2"
 ```
 
 **Response (200):**
 ```json
 {
   "data": {
-    "policyName": "rate-limiting",
-    "version": "1.1.0", 
+    "provider": "openai",
+    "name": "1024-x-1024/dall-e-2",
+    "status": "unverified",
+    "pricing": {
+      "provider": "openai",
+      "input_cost_per_pixel": 1.9e-08,
+      "output_cost_per_pixel": 0
+    }
+  },
+  "meta": {
+    "trace_id": "abc123",
+    "timestamp": "2026-11-28T10:00:00Z",
+    "request_id": "xyz123"
+  }
+}
+```
+
+### Get Pricing
+
+**GET** `/api/v1/pricing`
+
+Get the pricing of every model of each provider's latest version, keyed by model name, in the gateway's own `model_prices.json` format. The response has no envelope, so a gateway can pull it as it is.
+
+```bash
+curl -X GET "$API_HOST/api/v1/pricing"
+```
+
+**Response (200):**
+```json
+{
+  "gpt-4o": {
+    "provider": "openai",
+    "input_cost_per_token": 2.5e-06,
+    "output_cost_per_token": 1e-05,
+    "max_input_tokens": 128000
+  }
+}
+```
+
+## Provider Publishing (Internal)
+
+### Publish Provider Minor Version
+
+**POST** `/api/v1/internal/providers/{name}/versions/{version}`
+
+Publish a provider minor version with metadata, models and an icon. This is the first stage of the two-stage publishing process.
+
+**Path Parameters:**
+- `name` (string): Provider name (e.g., "openai")
+- `version` (string): Minor version in format "major.minor" (e.g., "1.0")
+
+**Request Body (multipart/form-data):**
+- `metadata` (JSON string): Provider metadata as JSON string
+- `models` (file): JSON file holding the provider's models (may be an empty array)
+- `icon` (file, optional): PNG or SVG icon; when left out the stored icon is kept
+
+**Metadata JSON Structure:**
+```json
+{
+  "name": "openai",
+  "displayName": "OpenAI",
+  "provider": "WSO2",
+  "description": "OpenAI's hosted models through the Chat Completions and Responses APIs.",
+  "hosting": "hosted",
+  "wireFormat": "openai",
+  "defaultUrl": "https://api.openai.com/v1",
+  "auth": {"type": "apiKey", "header": "Authorization", "valuePrefix": "Bearer "},
+  "links": {"openapiSpecUrl": "https://raw.githubusercontent.com/wso2/api-platform/main/llm-provider-specs/openai/openapi.yaml"},
+  "certification": {"level": "validated", "since": "2026-11-17T13:13:47Z"}
+}
+```
+
+**Models JSON Structure:**
+```json
+[
+  {
+    "name": "gpt-4o",
+    "status": "unverified",
+    "pricing": {
+      "provider": "openai",
+      "input_cost_per_token": 2.5e-06,
+      "output_cost_per_token": 1e-05,
+      "max_input_tokens": 128000
+    }
+  }
+]
+```
+
+```bash
+curl -X POST "$API_HOST/api/v1/internal/providers/openai/versions/1.0" \
+  -F "metadata=$(cat metadata.json)" \
+  -F "models=@models.json" \
+  -F "icon=@icon.png"
+```
+
+**Response (200):**
+```json
+{
+  "data": {
+    "providerName": "openai",
+    "version": "1.0",
+    "status": "published"
+  },
+  "meta": {
+    "trace_id": "abc123",
+    "timestamp": "2026-11-28T10:00:00Z",
+    "request_id": "xyz123"
+  }
+}
+```
+
+`status` is `published` when the models were stored, `metadata_updated` when only the metadata or icon changed, and `no_change` when nothing did.
+
+### Release Provider Patch Version
+
+**POST** `/api/v1/internal/providers/{name}/versions/{version}/release`
+
+Release a provider patch version with the actual provider definition and the templates generated from it. This is the second stage of the publishing process.
+
+**Path Parameters:**
+- `name` (string): Provider name (e.g., "openai")
+- `version` (string): Patch version in format "major.minor.patch" (e.g., "1.0.0")
+
+**Request Body (multipart/form-data):**
+- `definition` (file): YAML file containing the provider definition
+- `gatewayTemplate` (file): YAML file containing the gateway template
+- `platformTemplate` (file, optional): JSON file containing the platform template
+
+```bash
+curl -X POST "$API_HOST/api/v1/internal/providers/openai/versions/1.0.0/release" \
+  -F "definition=@definition.yaml" \
+  -F "gatewayTemplate=@gateway-template.yaml" \
+  -F "platformTemplate=@platform-template.json"
+```
+
+**Response (200):**
+```json
+{
+  "data": {
+    "providerName": "openai",
+    "version": "1.0.0",
     "status": "released"
   },
   "meta": {
     "trace_id": "abc123",
-    "timestamp": "2025-12-14T10:00:00Z",
+    "timestamp": "2026-11-28T10:00:00Z",
     "request_id": "xyz123"
   }
 }
@@ -614,8 +692,8 @@ curl -X POST "$API_HOST/api/v1/internal/policies/rate-limiting/versions/1.1.0/re
 ```json
 {
   "code": 404,
-  "message": "Policy not found",
-  "description": "The requested policy does not exist",
+  "message": "Provider not found",
+  "description": "The requested provider does not exist",
   "moreInfo": "",
   "error": []
 }
@@ -626,8 +704,8 @@ curl -X POST "$API_HOST/api/v1/internal/policies/rate-limiting/versions/1.1.0/re
 ```json
 {
   "code": 409,
-  "message": "Policy version already exists",
-  "description": "The policy version is immutable and already exists",
+  "message": "Provider version already exists",
+  "description": "The provider version is immutable and already exists",
   "moreInfo": "",
   "error": []
 }

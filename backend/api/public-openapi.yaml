@@ -7,11 +7,11 @@
 
 openapi: 3.0.3
 info:
-  title: Policy Hub Public API v1
+  title: Model Hub Public API v1
   description: |
-    The Policy Hub Public API v1 is a comprehensive platform for managing and distributing API platform policies.
-    It provides endpoints for discovering, versioning, and retrieving policy definitions, metadata, and documentation.
-    Key features include policy search and filtering, version management, batch retrieval, and documentation access.
+    The Model Hub Public API v1 is a comprehensive platform for discovering the LLM providers and models the API platform supports.
+    It provides endpoints for discovering, versioning, and retrieving provider definitions, templates, metadata, and models.
+    Key features include provider search and filtering, version management, batch retrieval, and model and pricing access.
   version: 1.0.0
   contact:
     name: WSO2
@@ -20,53 +20,53 @@ info:
 servers:
   - url: http://localhost:8080/api/v1
     description: Local development server
-  - url: https://api.policyhub.wso2.com/api/v1
+  - url: https://api.modelhub.wso2.com/api/v1
     description: Production server
 
 tags:
-  - name: policies
-    description: Policy management operations
+  - name: providers
+    description: Provider management operations
   - name: versions
-    description: Policy version operations
-  - name: docs
-    description: Documentation operations
+    description: Provider version operations
+  - name: models
+    description: Model and pricing operations
 
 paths:
-  /policies:
+  /providers:
     get:
       tags:
-        - policies
-      summary: List all policies
-      operationId: listPolicies
+        - providers
+      summary: List all providers
+      operationId: listProviders
       parameters:
         - name: search
           in: query
-          description: Free text search across policy name and description
+          description: Free text search across provider display name and description
           required: false
           schema:
             type: string
             maxLength: 255
-        - name: category
+        - name: hosting
           in: query
-          description: Filter by category (comma-separated for multiple categories)
+          description: Filter by hosting type (comma-separated for multiple hosting types)
           required: false
           schema:
             type: string
-        - name: categories
+        - name: hostingTypes
           in: query
-          description: Filter by categories (comma-separated, alternative to category parameter)
+          description: Filter by hosting types (comma-separated, alternative to hosting parameter)
           required: false
           schema:
             type: string
-        - name: provider
+        - name: wireFormat
           in: query
-          description: Filter by provider (comma-separated for multiple providers)
+          description: Filter by wire format (comma-separated for multiple wire formats)
           required: false
           schema:
             type: string
-        - name: providers
+        - name: wireFormats
           in: query
-          description: Filter by providers (comma-separated, alternative to provider parameter)
+          description: Filter by wire formats (comma-separated, alternative to wireFormat parameter)
           required: false
           schema:
             type: string
@@ -89,11 +89,11 @@ paths:
             default: 20
       responses:
         '200':
-          description: List of policies
+          description: List of providers
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/PoliciesListResponse'
+                $ref: '#/components/schemas/ProvidersListResponse'
         '400':
           description: Invalid query parameters
           content:
@@ -107,16 +107,16 @@ paths:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
 
-  /policies/resolve:
+  /providers/resolve:
     post:
       tags:
-        - policies
-      summary: Retrieve multiple policies with strategy-based version selection
+        - providers
+      summary: Retrieve multiple providers with strategy-based version selection
       description: |
-        Resolve endpoint to retrieve multiple policies with strategy-based version selection.
+        Resolve endpoint to retrieve multiple providers with strategy-based version selection.
         Supports exact version matching, latest patch/minor/major version resolution.
-        Maximum 100 policies per request. Version format must be d.d.d (e.g., "1.2.3").
-      operationId: resolvePolicies
+        Maximum 100 providers per request. Version format must be d.d.d (e.g., "1.2.3").
+      operationId: resolveProviders
       requestBody:
         required: true
         content:
@@ -124,26 +124,26 @@ paths:
             schema:
               type: array
               items:
-                $ref: '#/components/schemas/PolicyRequestItem'
+                $ref: '#/components/schemas/ProviderRequestItem'
               minItems: 1
               maxItems: 100
             example:
-              - name: rate-limiting
-                version: "1.1.0"
+              - name: openai
+                version: "1.0.0"
                 versionResolution: exact
-              - name: jwt-authentication
-                version: "2.1.0"
+              - name: anthropic
+                version: "1.0.0"
                 versionResolution: patch
-              - name: cors-policy
+              - name: gemini
                 version: "1.0.0"
                 versionResolution: minor
       responses:
         '200':
-          description: Resolve policy retrieval response
+          description: Resolve provider retrieval response
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ResolvePoliciesResponse'
+                $ref: '#/components/schemas/ResolveProvidersResponse'
         '400':
           description: Invalid request payload or batch size exceeded
           content:
@@ -157,33 +157,33 @@ paths:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
 
-  /policies/categories:
+  /providers/hosting-types:
     get:
       tags:
-        - policies
-      summary: Get all available categories
-      operationId: getCategories
+        - providers
+      summary: Get all available hosting types
+      operationId: getHostingTypes
       responses:
         '200':
-          description: List of all categories
+          description: List of all hosting types
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/CategoriesResponse'
+                $ref: '#/components/schemas/HostingTypesResponse'
 
-  /policies/providers:
+  /providers/wire-formats:
     get:
       tags:
-        - policies
-      summary: Get all available providers
-      operationId: getProviders
+        - providers
+      summary: Get all available wire formats
+      operationId: getWireFormats
       responses:
         '200':
-          description: List of all providers
+          description: List of all wire formats
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ProvidersResponse'
+                $ref: '#/components/schemas/WireFormatsResponse'
         '500':
           description: Internal server error
           content:
@@ -191,44 +191,44 @@ paths:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
 
-  /policies/{name}:
+  /providers/{name}:
     get:
       tags:
-        - policies
-      summary: Get policy summary with latest version
-      operationId: getPolicySummary
+        - providers
+      summary: Get provider summary with latest version
+      operationId: getProviderSummary
       parameters:
         - name: name
           in: path
           required: true
-          description: Policy name
+          description: Provider name
           schema:
             type: string
       responses:
         '200':
-          description: Policy summary
+          description: Provider summary
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/PolicyResponse'
+                $ref: '#/components/schemas/ProviderResponse'
         '404':
-          description: Policy not found
+          description: Provider not found
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
 
-  /policies/{name}/versions:
+  /providers/{name}/versions:
     get:
       tags:
         - versions
-      summary: List policy versions
-      operationId: listPolicyVersions
+      summary: List provider versions
+      operationId: listProviderVersions
       parameters:
         - name: name
           in: path
           required: true
-          description: Policy name
+          description: Provider name
           schema:
             type: string
         - name: offset
@@ -250,11 +250,11 @@ paths:
             default: 20
       responses:
         '200':
-          description: List of policy versions
+          description: List of provider versions
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/PolicyVersionsResponse'
+                $ref: '#/components/schemas/ProviderVersionsResponse'
         '400':
           description: Bad request - invalid parameters
           content:
@@ -268,32 +268,32 @@ paths:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
 
-  /policies/{name}/versions/{version}:
+  /providers/{name}/versions/{version}:
     get:
       tags:
         - versions
-      summary: Get policy version metadata
-      operationId: getPolicyVersionDetail
+      summary: Get provider version metadata
+      operationId: getProviderVersionDetail
       parameters:
         - name: name
           in: path
           required: true
-          description: Policy name
+          description: Provider name
           schema:
             type: string
         - name: version
           in: path
           required: true
-          description: Policy version
+          description: Provider version
           schema:
             type: string
       responses:
         '200':
-          description: Policy version detail
+          description: Provider version detail
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/PolicyResponse'
+                $ref: '#/components/schemas/ProviderResponse'
         '400':
           description: Bad request - invalid parameters
           content:
@@ -301,7 +301,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
         '404':
-          description: Policy version not found
+          description: Provider version not found
           content:
             application/json:
               schema:
@@ -313,33 +313,33 @@ paths:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
 
-  /policies/{name}/versions/{version}/definition:
+  /providers/{name}/versions/{version}/definition:
     get:
       tags:
         - versions
-      summary: Get raw policy definition (YAML format)
-      operationId: getPolicyDefinition
+      summary: Get raw provider definition (YAML format)
+      operationId: getProviderDefinition
       parameters:
         - name: name
           in: path
           required: true
-          description: Policy name
+          description: Provider name
           schema:
             type: string
         - name: version
           in: path
           required: true
-          description: Policy version
+          description: Provider version
           schema:
             type: string
       responses:
         '200':
-          description: Raw policy definition
+          description: Raw provider definition
           content:
             text/yaml:
               schema:
                 type: string
-                description: Raw policy definition in YAML format
+                description: Raw provider definition in YAML format
         '400':
           description: Bad request - invalid parameters
           content:
@@ -347,7 +347,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
         '404':
-          description: Policy version not found
+          description: Provider version not found
           content:
             application/json:
               schema:
@@ -359,35 +359,34 @@ paths:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
 
-
-
-  /policies/{name}/versions/{version}/docs:
+  /providers/{name}/versions/{version}/templates/gateway:
     get:
       tags:
-        - docs
-      summary: Get documentation index
-      description: Returns the documentation index with navigation structure and storage paths
-      operationId: getDocs
+        - versions
+      summary: Get raw gateway template (YAML format)
+      operationId: getProviderGatewayTemplate
       parameters:
         - name: name
           in: path
           required: true
-          description: Policy name
+          description: Provider name
           schema:
             type: string
         - name: version
           in: path
           required: true
-          description: Policy version
+          description: Provider version (minor version format x.x)
           schema:
             type: string
+            pattern: '^\d+\.\d+$'
       responses:
         '200':
-          description: Documentation index with storage paths and navigation structure
+          description: Raw gateway template (the LlmProviderTemplate the gateway imports)
           content:
-            application/json:
+            text/yaml:
               schema:
-                $ref: '#/components/schemas/DocsIndexResponse'
+                type: string
+                description: Raw gateway template in YAML format
         '400':
           description: Bad request - invalid parameters
           content:
@@ -395,7 +394,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
         '404':
-          description: Policy version not found
+          description: Provider version or template not found
           content:
             application/json:
               schema:
@@ -406,6 +405,251 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
+
+  /providers/{name}/versions/{version}/templates/platform:
+    get:
+      tags:
+        - versions
+      summary: Get raw platform template (JSON format)
+      operationId: getProviderPlatformTemplate
+      parameters:
+        - name: name
+          in: path
+          required: true
+          description: Provider name
+          schema:
+            type: string
+        - name: version
+          in: path
+          required: true
+          description: Provider version (minor version format x.x)
+          schema:
+            type: string
+            pattern: '^\d+\.\d+$'
+      responses:
+        '200':
+          description: Raw platform template (the template AI Workspace imports)
+          content:
+            application/json:
+              schema:
+                type: object
+                description: Raw platform template, as published
+        '400':
+          description: Bad request - invalid parameters
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Provider version or template not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /providers/{name}/versions/{version}/icon:
+    get:
+      tags:
+        - versions
+      summary: Get provider icon
+      operationId: getProviderIcon
+      parameters:
+        - name: name
+          in: path
+          required: true
+          description: Provider name
+          schema:
+            type: string
+        - name: version
+          in: path
+          required: true
+          description: Provider version (minor version format x.x)
+          schema:
+            type: string
+            pattern: '^\d+\.\d+$'
+      responses:
+        '200':
+          description: Provider icon image
+          content:
+            image/*:
+              schema:
+                type: string
+                format: binary
+        '400':
+          description: Bad request - invalid parameters
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Provider version or icon not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /models:
+    get:
+      tags:
+        - models
+      summary: List the models of every provider's latest version
+      operationId: listModels
+      parameters:
+        - name: search
+          in: query
+          description: Case-insensitive substring match on the model name
+          required: false
+          schema:
+            type: string
+            maxLength: 255
+        - name: provider
+          in: query
+          description: Filter by provider name
+          required: false
+          schema:
+            type: string
+        - name: status
+          in: query
+          description: Filter by model status
+          required: false
+          schema:
+            type: string
+            enum: [unverified, cross-checked, verified]
+        - name: sort
+          in: query
+          description: Sort key. A model without the sort field sorts last in either order
+          required: false
+          schema:
+            type: string
+            enum: [name, inputCost, outputCost, contextWindow]
+            default: name
+        - name: order
+          in: query
+          description: Sort order
+          required: false
+          schema:
+            type: string
+            enum: [asc, desc]
+            default: asc
+        - name: offset
+          in: query
+          description: Number of items to skip (0-based indexing)
+          required: false
+          schema:
+            type: integer
+            minimum: 0
+            default: 0
+        - name: limit
+          in: query
+          description: Number of items to return
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 20
+      responses:
+        '200':
+          description: List of models
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ModelsListResponse'
+        '400':
+          description: Invalid query parameters
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /models/{provider}/{model}:
+    get:
+      tags:
+        - models
+      summary: Get a model of a provider's latest version
+      description: The model name may hold "/" (e.g. "1024-x-1024/dall-e-2"); it takes the rest of the path.
+      operationId: getModel
+      parameters:
+        - name: provider
+          in: path
+          required: true
+          description: Provider name
+          schema:
+            type: string
+        - name: model
+          in: path
+          required: true
+          description: Model name
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Model detail
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ModelResponse'
+        '400':
+          description: Bad request - invalid parameters
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Model not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /pricing:
+    get:
+      tags:
+        - models
+      summary: Get the pricing file of every model
+      description: |
+        Returns the pricing of every model of each provider's latest version, keyed by model name,
+        in the gateway's own model_prices.json format and without the response envelope.
+      operationId: getPricing
+      responses:
+        '200':
+          description: Pricing file
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PricingResponse'
+        '500':
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+
 
 components:
   schemas:
@@ -436,11 +680,11 @@ components:
         message:
           type: string
           description: Human-readable error message
-          example: "Policy version not found"
+          example: "Provider version not found"
         description:
           type: string
           description: Detailed error description
-          example: "Policy version not found"
+          example: "Provider version not found"
         moreInfo:
           type: string
           description: Additional information (usually empty)
@@ -458,7 +702,7 @@ components:
         - moreInfo
         - error
 
-    PoliciesListResponse:
+    ProvidersListResponse:
       type: object
       properties:
         count:
@@ -467,7 +711,7 @@ components:
         data:
           type: array
           items:
-            $ref: '#/components/schemas/Policy'
+            $ref: '#/components/schemas/Provider'
         pagination:
           $ref: '#/components/schemas/PaginationMeta'
         meta:
@@ -478,46 +722,46 @@ components:
         - pagination
         - meta
 
-    CategoriesResponse:
+    HostingTypesResponse:
       type: object
       properties:
         data:
           type: array
           items:
             type: string
-          example: ["security", "networking", "compliance", "traffic-control"]
+          example: ["hosted", "self-hosted"]
         meta:
           $ref: '#/components/schemas/ResponseMeta'
       required:
         - data
         - meta
 
-    ProvidersResponse:
+    WireFormatsResponse:
       type: object
       properties:
         data:
           type: array
           items:
             type: string
-          example: ["wso2", "community", "third-party"]
+          example: ["anthropic", "gemini", "openai"]
         meta:
           $ref: '#/components/schemas/ResponseMeta'
       required:
         - data
         - meta
 
-    PolicyResponse:
+    ProviderResponse:
       type: object
       properties:
         data:
-          $ref: '#/components/schemas/Policy'
+          $ref: '#/components/schemas/Provider'
         meta:
           $ref: '#/components/schemas/ResponseMeta'
       required:
         - data
         - meta
 
-    PolicyVersionsResponse:
+    ProviderVersionsResponse:
       type: object
       properties:
         count:
@@ -526,7 +770,7 @@ components:
         data:
           type: array
           items:
-            $ref: '#/components/schemas/Policy'
+            $ref: '#/components/schemas/Provider'
         pagination:
           $ref: '#/components/schemas/PaginationMeta'
         meta:
@@ -550,40 +794,55 @@ components:
           type: integer
           minimum: 0
 
-    Policy:
+    Provider:
       type: object
-      description: Standardized policy object used across all GET endpoints
+      description: Standardized provider object used across all GET endpoints
       properties:
         name:
           type: string
-          example: rate-limit
+          example: openai
         version:
           type: string
-          example: "1.1"
+          example: "1.0"
         displayName:
           type: string
-          example: Rate Limiting Policy
+          example: OpenAI
         description:
           type: string
-          example: Rate limit policy with enhanced schema
+          example: OpenAI's GPT models through the Chat Completions API.
           nullable: true
         provider:
           type: string
           example: WSO2
-        categories:
-          type: array
-          items:
-            type: string
-          example: ["security", "traffic-control"]
-        logoUrl:
+        hosting:
+          type: string
+          example: hosted
+        wireFormat:
+          type: string
+          example: openai
+        defaultUrl:
           type: string
           format: uri
-          example: https://policyhubstorage.blob.core.windows.net/policies/api-policies-rtest/sample-rate-limiting/1.1/v1/assets/logo.svg
+          example: https://api.openai.com/v1
           nullable: true
-        bannerUrl:
+        auth:
+          type: object
+          description: How the provider authenticates requests, passed through as published
+          example: {"type": "apiKey", "header": "Authorization"}
+          nullable: true
+        links:
+          type: object
+          description: Links about the provider, passed through as published
+          nullable: true
+        certification:
+          $ref: '#/components/schemas/Certification'
+        modelCount:
+          type: integer
+          example: 224
+        iconUrl:
           type: string
-          format: uri
-          example: https://policyhubstorage.blob.core.windows.net/policies/api-policies-rtest/sample-rate-limiting/1.1/v1/assets/banner.png
+          description: Icon URL, relative to the API's base URL
+          example: providers/openai/versions/1.0/icon
           nullable: true
         isLatest:
           type: boolean
@@ -594,21 +853,110 @@ components:
         - version
         - displayName
         - provider
-        - categories  
+        - hosting
+        - wireFormat
+        - modelCount
         - isLatest
 
-    PolicyRequestItem:
+    Certification:
+      type: object
+      description: The certification level a provider version holds
+      properties:
+        level:
+          type: string
+          example: validated
+        since:
+          type: string
+          example: "2026-11-17T13:13:47Z"
+      required:
+        - level
+
+    Model:
+      type: object
+      description: Standardized model object used across all model GET endpoints
+      properties:
+        provider:
+          type: string
+          example: openai
+        name:
+          type: string
+          example: gpt-4o
+        status:
+          type: string
+          enum: [unverified, cross-checked, verified]
+          example: unverified
+        source:
+          type: string
+          nullable: true
+        checkedOn:
+          type: string
+          nullable: true
+        deprecationDate:
+          type: string
+          nullable: true
+        successor:
+          type: string
+          nullable: true
+        pricing:
+          type: object
+          description: The gateway's model_prices.json entry, as published
+          example: {"input_cost_per_token": 0.0000025, "output_cost_per_token": 0.00001, "max_input_tokens": 128000}
+      required:
+        - provider
+        - name
+        - status
+        - pricing
+
+    ModelsListResponse:
+      type: object
+      properties:
+        count:
+          type: integer
+          example: 1
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/Model'
+        pagination:
+          $ref: '#/components/schemas/PaginationMeta'
+        meta:
+          $ref: '#/components/schemas/ResponseMeta'
+      required:
+        - count
+        - data
+        - pagination
+        - meta
+
+    ModelResponse:
+      type: object
+      properties:
+        data:
+          $ref: '#/components/schemas/Model'
+        meta:
+          $ref: '#/components/schemas/ResponseMeta'
+      required:
+        - data
+        - meta
+
+    PricingResponse:
+      type: object
+      description: Pricing entries keyed by model name
+      additionalProperties:
+        type: object
+      example: {"gpt-4o": {"provider": "openai", "input_cost_per_token": 0.0000025}}
+
+    ProviderRequestItem:
       type: object
       properties:
         name:
           type: string
-          example: rate-limiting
+          example: openai
           pattern: '^[a-z0-9]+(-[a-z0-9]+)*$'
           minLength: 3
           maxLength: 64
         version:
           type: string
-          example: "1.1.0"
+          example: "1.0.0"
           description: "Version string in semantic versioning format (e.g., '1.1.0')."
           pattern: '^\d+\.\d+\.\d+$'
           maxLength: 50
@@ -626,85 +974,28 @@ components:
         - name
         - version
 
-    PolicyResolveItem:
+    ProviderResolveItem:
       type: object
       properties:
-        policy_name:
+        provider_name:
           type: string
-          example: rate-limiting
+          example: openai
         version:
           type: string
-          example: "1.1.0"
+          example: "1.0.0"
       required:
-        - policy_name
+        - provider_name
 
-    ResolvePoliciesResponse:
+    ResolveProvidersResponse:
       type: object
       properties:
         data:
           type: array
           items:
-            $ref: '#/components/schemas/PolicyResolveItem'
+            $ref: '#/components/schemas/ProviderResolveItem'
         meta:
           $ref: '#/components/schemas/ResponseMeta'
       required:
         - data
         - meta
 
-    DocsIndexResponse:
-      type: object
-      properties:
-        data:
-          $ref: '#/components/schemas/DocsIndexResponseDTO'
-        meta:
-          $ref: '#/components/schemas/ResponseMeta'
-      required:
-        - data
-        - meta
-
-    DocsIndexResponseDTO:
-      type: object
-      description: Documentation index with navigation and storage information
-      properties:
-        policy:
-          type: string
-          example: "rate-limit"
-        version:
-          type: string
-          example: "1.1"
-        entry:
-          type: string
-          example: "overview.md"
-        navigation:
-          type: array
-          items:
-            $ref: '#/components/schemas/DocsPage'
-        storagePath:
-          type: string
-          example: "https://storage.example.com/policies/rate-limit/1.1/docs"
-      required:
-        - policy
-        - version
-        - entry
-        - navigation
-
-    DocsPage:
-      type: object
-      description: Documentation page or folder in the navigation structure
-      properties:
-        type:
-          type: string
-          enum: [file, folder]
-          example: "file"
-        title:
-          type: string
-          example: "Overview"
-        path:
-          type: string
-          example: "overview.md"
-        children:
-          type: array
-          items:
-            $ref: '#/components/schemas/DocsPage'
-      required:
-        - title

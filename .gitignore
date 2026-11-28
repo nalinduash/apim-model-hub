@@ -9,7 +9,7 @@ dist/
 build/
 dist-ssr/
 backend/main
-backend/policyhub
+backend/modelhub
 backend/bin/
 
 # Development

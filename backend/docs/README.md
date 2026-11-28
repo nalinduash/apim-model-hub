@@ -1,6 +1,6 @@
-# Policy Hub Backend Documentation
+# Model Hub Backend Documentation
 
-Welcome to the Policy Hub Backend documentation. This comprehensive guide covers everything you need to understand, set up, and use the Policy Hub backend service.
+Welcome to the Model Hub Backend documentation. This comprehensive guide covers everything you need to understand, set up, and use the Model Hub backend service.
 
 ## 📚 Documentation Overview
 
@@ -21,11 +21,11 @@ For a quick setup, see the [Setup Guide](./SETUP.md) which includes:
 
 ## 📖 Key Topics
 
-- **Policy Management**: CRUD operations for API policies
-- **Version Control**: Immutable policy versions with documentation
+- **Provider Management**: CRUD operations for LLM providers
+- **Version Control**: Immutable provider versions with their models
 - **Synchronization**: CI/CD integration via sync endpoint
-- **Search & Filtering**: Advanced policy discovery
-- **Asset Management**: Icons, banners, and media files
+- **Search & Filtering**: Advanced provider discovery
+- **Models and Pricing**: The models of each provider and their pricing
 
 ## 🔗 Related Documentation
 
@@ -37,7 +37,7 @@ For a quick setup, see the [Setup Guide](./SETUP.md) which includes:
 
 ```bash
 git clone <repository-url>
-cd wso2-apim-policy-hub/backend
+cd wso2-apim-model-hub/backend
 ```
 
 2. **Copy environment configuration**
@@ -49,13 +49,12 @@ cp .env.example .env
 3. **Edit `.env` file with your settings**
 
 ```bash
-# Set your database credentials and Azure Storage details
+# Set your database credentials
 vim .env
 ```
 
 Ensure you configure:
 - Database connection (PostgreSQL)
-- Azure Storage Account credentials (required)
 - Server and logging settings
 
 4. **Install dependencies**
@@ -125,8 +124,9 @@ make dev                # Run with hot reload (requires air)
 │   │   ├── schema.go                   # Schema setup
 │   │   ├── schema.sql                  # Database schema
 │   │   ├── queries/                    # SQL queries for sqlc
-│   │   │   ├── policy_versions.sql
-│   │   │   └── policy_docs.sql
+│   │   │   ├── provider_versions.sql
+│   │   │   ├── provider_models.sql
+│   │   │   └── models.sql
 │   │   └── sqlc/                       # Generated sqlc code
 │   ├── errs/                           # Error handling
 │   │   └── errors.go
@@ -134,29 +134,32 @@ make dev                # Run with hot reload (requires air)
 │   │   └── logger.go
 │   ├── validation/                     # Input validation
 │   │   └── file.go
-│   ├── policy/                         # Policy domain
-│   │   ├── constants.go                # Policy constants
+│   ├── provider/                       # Provider domain
+│   │   ├── constants.go                # Provider constants
 │   │   ├── models.go                   # Domain models
 │   │   ├── repository.go               # Repository interface
 │   │   ├── repository_sqlc.go          # SQLC implementation
 │   │   ├── service.go                  # Business logic
-│   │   └── validations.go              # Policy validation
+│   │   └── validations.go              # Provider validation
+│   ├── model/                          # Model domain
+│   │   ├── constants.go                # Sort keys and orders
+│   │   ├── models.go                   # Domain models
+│   │   ├── repository.go               # Repository interface
+│   │   ├── repository_sqlc.go          # SQLC implementation
+│   │   ├── service.go                  # Business logic
+│   │   └── validations.go              # Model validation
 │   ├── sync/                           # Sync service
-│   │   ├── azure_storage.go            # Azure Storage integration
-│   │   ├── cleanup_queue.go            # Document cleanup
-│   │   ├── markdown.go                 # Markdown processing
 │   │   ├── models.go                   # Sync models
 │   │   ├── service.go                  # Sync business logic
 │   │   └── validations.go              # Sync validation
-│   ├── url/                           # URL service
-│   │   └── service.go                  # URL generation
 │   └── http/                           # HTTP layer
 │       ├── router.go                   # Route definitions
 │       ├── dto/                        # API DTOs
 │       │   └── dto.go
 │       ├── handlers/                   # HTTP handlers
 │       │   ├── health_handler.go
-│       │   ├── policy_handler.go
+│       │   ├── model_handler.go
+│       │   ├── provider_handler.go
 │       │   └── sync_handler.go
 │       └── middleware/                 # HTTP middleware
 │           ├── cors.go
@@ -177,23 +180,28 @@ make dev                # Run with hot reload (requires air)
 
 | Method | Endpoint | Description |
 |--------|----------|-------------|
-| GET | `/api/v1/policies` | List all policies (paginated) |
-| POST | `/api/v1/policies/resolve` | Batch resolve policies with strategies |
-| GET | `/api/v1/policies/categories` | Get available categories |
-| GET | `/api/v1/policies/providers` | Get available providers |
-| GET | `/api/v1/policies/{name}` | Get policy summary with latest version |
-| GET | `/api/v1/policies/{name}/versions` | List policy versions (paginated) |
-| GET | `/api/v1/policies/{name}/versions/{version}` | Get version metadata |
-| GET | `/api/v1/policies/{name}/versions/{version}/definition` | Get policy definition YAML |
-| GET | `/api/v1/policies/{name}/versions/{version}/docs` | Get all documentation pages |
+| GET | `/api/v1/providers` | List all providers (paginated) |
+| POST | `/api/v1/providers/resolve` | Batch resolve providers with strategies |
+| GET | `/api/v1/providers/hosting-types` | Get available hosting types |
+| GET | `/api/v1/providers/wire-formats` | Get available wire formats |
+| GET | `/api/v1/providers/{name}` | Get provider summary with latest version |
+| GET | `/api/v1/providers/{name}/versions` | List provider versions (paginated) |
+| GET | `/api/v1/providers/{name}/versions/{version}` | Get version metadata |
+| GET | `/api/v1/providers/{name}/versions/{version}/definition` | Get provider definition YAML |
+| GET | `/api/v1/providers/{name}/versions/{version}/templates/gateway` | Get gateway template YAML |
+| GET | `/api/v1/providers/{name}/versions/{version}/templates/platform` | Get platform template JSON |
+| GET | `/api/v1/providers/{name}/versions/{version}/icon` | Get provider icon |
+| GET | `/api/v1/models` | List the models of each provider's latest version (paginated) |
+| GET | `/api/v1/models/{provider}/{model}` | Get a model (the name may hold `/`) |
+| GET | `/api/v1/pricing` | Get every model's pricing in the gateway's `model_prices.json` format |
 
 ### Internal Endpoints (API v1)
 
 | Method | Endpoint | Description |
 |--------|----------|-------------|
 | GET | `/api/v1/internal/health` | Health check |
-| POST | `/api/v1/internal/policies/{name}/versions/{version}` | Publish policy minor version (metadata) |
-| POST | `/api/v1/internal/policies/{name}/versions/{version}/release` | Release policy patch version (with definition) |
+| POST | `/api/v1/internal/providers/{name}/versions/{version}` | Publish provider minor version (metadata, models and icon) |
+| POST | `/api/v1/internal/providers/{name}/versions/{version}/release` | Release provider patch version (with definition and templates) |
 
 ### Query Parameters
 
@@ -201,10 +209,17 @@ make dev                # Run with hot reload (requires air)
 - `offset` (default: 0) - Number of items to skip
 - `limit` (default: 20, max: 100) - Number of items to return
 
-**Filtering** (`/api/v1/policies`):
+**Filtering** (`/api/v1/providers`):
 - `search` - Free text search across name and description
-- `categories` - Filter by category (comma-separated)
-- `providers` - Filter by provider (comma-separated)
+- `hostingTypes` - Filter by hosting type (comma-separated)
+- `wireFormats` - Filter by wire format (comma-separated)
+
+**Filtering and sorting** (`/api/v1/models`):
+- `search` - Case-insensitive match on the model name
+- `provider` - Filter by provider name
+- `status` - Filter by status (`unverified`, `cross-checked`, `verified`)
+- `sort` - `name` (default), `inputCost`, `outputCost` or `contextWindow`
+- `order` - `asc` (default) or `desc`
 
 ## 📝 API Response Format
 
@@ -214,8 +229,10 @@ All JSON endpoints use a standardized response envelope:
 ```json
 {
   "data": {
-    "policies": [...],
-    "categories": [...]
+    "providers": [...],
+    "hosting": "hosted",
+    "wireFormat": "openai",
+    "modelCount": 224
   },
   "meta": {
     "trace_id": "abc123",
@@ -247,10 +264,10 @@ All JSON endpoints use a standardized response envelope:
 
 ```json
 {
-  "code": "POLICY_NOT_FOUND",
-  "message": "Policy not found",
-  "description": "The requested policy does not exist",
-  "moreInfo": "https://docs.wso2.com/errors/POLICY_NOT_FOUND",
+  "code": "PROVIDER_NOT_FOUND",
+  "message": "Provider not found",
+  "description": "The requested provider does not exist",
+  "moreInfo": "https://docs.wso2.com/errors/PROVIDER_NOT_FOUND",
   "error": {
     "trace_id": "abc123",
     "timestamp": "2026-02-02T12:00:00Z",
@@ -259,79 +276,88 @@ All JSON endpoints use a standardized response envelope:
 }
 ```
 
-## 🔄 Policy Publishing Workflow
+## 🔄 Provider Publishing Workflow
 
-The Policy Hub supports a two-stage publishing process:
+The Model Hub supports a two-stage publishing process:
 
-### Stage 1: Release Policy Patch Version (Definition)
-
-```bash
-curl -X POST http://localhost:8080/api/v1/internal/policies/rate-limiting/versions/1.1.0/release \
-  -H "Content-Type: multipart/form-data" \
-  -F "definition=@policy-definition.yaml"
-```
-
-This creates a patch version with the actual policy definition.
-
-### Stage 2: Publish Policy Minor Version (Metadata)
+### Stage 1: Release Provider Patch Version (Definition)
 
 ```bash
-curl -X POST http://localhost:8080/api/v1/internal/policies/rate-limiting/versions/1.1 \
+curl -X POST http://localhost:8080/api/v1/internal/providers/openai/versions/1.0.0/release \
   -H "Content-Type: multipart/form-data" \
-  -F "metadata=@metadata.json" \
-  -F "documentation=@docs.zip"
+  -F "definition=@definition.yaml" \
+  -F "gatewayTemplate=@gateway-template.yaml" \
+  -F "platformTemplate=@platform-template.json"
 ```
 
-This creates the policy minor version with:
-- Metadata (name, description, categories)
-- Documentation (overview, configuration, examples, etc.)
+This creates a patch version with the actual provider definition and the templates generated from it.
+
+### Stage 2: Publish Provider Minor Version (Metadata)
+
+```bash
+curl -X POST http://localhost:8080/api/v1/internal/providers/openai/versions/1.0 \
+  -H "Content-Type: multipart/form-data" \
+  -F "metadata=$(cat metadata.json)" \
+  -F "models=@models.json" \
+  -F "icon=@icon.png"
+```
+
+This creates the provider minor version with:
+- Metadata (name, description, hosting, wire format, connection details, certification)
+- Models (an array of models with their status and pricing)
+- Icon (optional; when left out the stored icon is kept)
 
 ### What happens during publishing:
 
-1. **Release Stage**: Validates and stores the policy definition YAML
-2. **Metadata Stage**: Validates metadata and uploads documentation to Azure Storage
+1. **Release Stage**: Validates and stores the provider definition and templates
+2. **Metadata Stage**: Validates metadata and models, and replaces the version's models in one transaction
 3. **Checksums**: Computes checksums to detect changes and avoid redundant updates
 4. **Versioning**: Manages semantic versioning and latest version tracking
 
 ## 🗄️ Database Schema
 
-### `policy_minor_version` Table
+### `provider_minor_version` Table
 
-Stores policy metadata with minor version information.
+Stores provider metadata with minor version information.
 
 | Column | Type | Description |
 |--------|------|-------------|
 | id | SERIAL | Primary key |
-| policy_name | VARCHAR(100) | Unique policy name |
+| provider_name | VARCHAR(100) | Unique provider name |
 | minor_version | VARCHAR(50) | Minor version (format: major.minor) |
 | is_latest | BOOLEAN | Whether this is the latest minor version |
 | display_name | VARCHAR(200) | Human-readable name |
 | provider | VARCHAR(100) | Provider (e.g., WSO2) |
-| description | TEXT | Policy description |
-| categories | JSONB | Array of categories |
-| logo_path | VARCHAR(500) | Path to logo asset |
-| banner_path | VARCHAR(500) | Path to banner asset |
-| docs_checksum | VARCHAR(64) | Checksum of documentation |
-| metadata_checksum | VARCHAR(64) | Checksum of metadata |
-| docs_index | JSONB | Index of documentation pages |
-| doc_version | INTEGER | Documentation version |
+| description | TEXT | Provider description |
+| hosting | VARCHAR(100) | Hosting type (e.g., hosted) |
+| wire_format | VARCHAR(100) | Wire format (e.g., openai) |
+| icon | BYTEA | Provider icon |
+| default_url | VARCHAR(1000) | Default upstream URL |
+| auth | JSONB | Authentication, as published |
+| links | JSONB | Links, as published |
+| certification_level | VARCHAR(20) | Certification level (e.g., validated) |
+| certification_since | VARCHAR(40) | When the level was granted |
+| models_checksum | VARCHAR(64) | Checksum of the models file |
+| metadata_checksum | VARCHAR(64) | Checksum of metadata and icon |
 | display_name_tsvector | tsvector | Generated search vector for display name |
 | description_tsvector | tsvector | Generated search vector for description |
 | created_at | TIMESTAMPTZ | Creation timestamp |
 | updated_at | TIMESTAMPTZ | Update timestamp |
 
-**Unique constraints**: `(policy_name, minor_version)`
+**Unique constraints**: `(provider_name, minor_version)`
 
-### `policy_patch_version` Table
+### `provider_patch_version` Table
 
-Stores patch versions with policy definitions.
+Stores patch versions with provider definitions.
 
 | Column | Type | Description |
 |--------|------|-------------|
 | id | SERIAL | Primary key |
-| policy_name | VARCHAR(100) | Policy name (references minor version) |
+| provider_name | VARCHAR(100) | Provider name (references minor version) |
 | version | VARCHAR(50) | Full version (format: major.minor.patch) |
-| definition_yaml | TEXT | Policy definition in YAML |
+| definition_yaml | TEXT | Provider definition in YAML |
+| gateway_template_yaml | TEXT | Gateway template in YAML |
+| platform_template | JSONB | Platform template, as published |
 | release_date | DATE | Release date |
 | major_version | INT | Generated major version number |
 | minor_version | INT | Generated minor version number |
@@ -340,7 +366,30 @@ Stores patch versions with policy definitions.
 | created_at | TIMESTAMPTZ | Creation timestamp |
 | updated_at | TIMESTAMPTZ | Update timestamp |
 
-**Unique constraint**: `(policy_name, version)`
+**Unique constraint**: `(provider_name, version)`
+
+### `provider_models` Table
+
+Stores the models of each provider minor version.
+
+| Column | Type | Description |
+|--------|------|-------------|
+| id | SERIAL | Primary key |
+| provider_minor_version_id | INTEGER | Minor version (foreign key) |
+| model_name | VARCHAR(255) | Model name (may hold `/`) |
+| status | VARCHAR(20) | unverified, cross-checked or verified |
+| source | VARCHAR(255) | Where the pricing came from |
+| checked_on | VARCHAR(40) | When the pricing was checked |
+| deprecation_date | VARCHAR(40) | When the model is deprecated |
+| successor | VARCHAR(255) | Model that replaces it |
+| pricing | JSONB | The gateway's model_prices.json entry |
+| input_cost_per_token | DOUBLE PRECISION | Generated sort key |
+| output_cost_per_token | DOUBLE PRECISION | Generated sort key |
+| max_input_tokens | DOUBLE PRECISION | Generated sort key |
+| created_at | TIMESTAMPTZ | Creation timestamp |
+| updated_at | TIMESTAMPTZ | Update timestamp |
+
+**Unique constraint**: `(provider_minor_version_id, model_name)`
 
 ## 🔐 Security
 
@@ -374,7 +423,7 @@ Structured JSON logging using Zap:
   "trace_id": "abc123",
   "request_id": "xyz789",
   "method": "GET",
-  "path": "/policies",
+  "path": "/providers",
   "status": 200,
   "latency": "5ms"
 }
@@ -384,14 +433,14 @@ Structured JSON logging using Zap:
 
 | Code | HTTP Status | Description |
 |------|-------------|-------------|
-| POLICY_NOT_FOUND | 404 | Policy does not exist |
-| POLICY_VERSION_NOT_FOUND | 404 | Version does not exist |
+| PROVIDER_NOT_FOUND | 404 | Provider does not exist |
+| PROVIDER_VERSION_NOT_FOUND | 404 | Version does not exist |
 | VALIDATION_FAILED | 400 | Request validation failed |
 | INVALID_FILE_FORMAT | 400 | Invalid file format or structure |
 | VERSION_ALREADY_EXISTS | 409 | Version already exists and cannot be modified |
 | INTERNAL_SERVER_ERROR | 500 | Unexpected server error |
 | DATABASE_ERROR | 500 | Database operation failed |
-| AZURE_STORAGE_ERROR | 502 | Azure Storage operation failed |
+| MODEL_NOT_FOUND | 404 | Model does not exist |
 
 ## 🔧 Configuration
 
@@ -408,18 +457,12 @@ SERVER_WRITE_TIMEOUT=30
 # Database
 DB_HOST=localhost
 DB_PORT=5433
-DB_USER=policyhub
-DB_PASSWORD=policyhub
-DB_NAME=policyhub
+DB_USER=modelhub
+DB_PASSWORD=modelhub
+DB_NAME=modelhub
 DB_SSLMODE=disable
 DB_MAX_CONNS=25
 DB_MIN_CONNS=5
-
-# Azure Storage (Required)
-AZURE_STORAGE_ACCOUNT_NAME=your_storage_account
-AZURE_STORAGE_ACCOUNT_KEY=your_key==
-AZURE_STORAGE_CONTAINER_NAME=policies
-POLICY_BASE_PATH=policies
 
 # Logging
 LOG_LEVEL=debug
@@ -435,7 +478,7 @@ CORS_MAX_AGE_HOURS=24
 ### Docker Build
 
 ```bash
-docker build -t policyhub:latest .
+docker build -t modelhub:latest .
 ```
 
 ### Production Checklist
@@ -471,9 +514,9 @@ Copyright © 2025 WSO2
 
 ## 🚧 Next Steps
 
-1. Set up Azure Storage Account for policy assets
-2. Configure environment variables in `.env` file
-3. Run `make docker-up` to start PostgreSQL
+1. Configure environment variables in `.env` file
+2. Run `make docker-up` to start PostgreSQL
+3. Load sample providers and models with `scripts/populate-data.sql`
 4. Run `make run` to start the application
 5. Test the API endpoints using the OpenAPI specification
 6. Set up monitoring and observability for production deployment

@@ -4,7 +4,6 @@
 
 - Go 1.24.0 or later
 - Docker and Docker Compose (recommended) or PostgreSQL 15 or later
-- Azure Storage Account (for file storage)
 - Make (for using Makefile)
 - Git
 
@@ -13,7 +12,7 @@
 1. Clone the repository:
 ```bash
 git clone <repository-url>
-cd wso2-apim-policy-hub/backend
+cd wso2-apim-model-hub/backend
 ```
 
 2. Install dependencies:
@@ -49,9 +48,9 @@ SERVER_SHUTDOWN_TIMEOUT=10              # seconds
 # Database Configuration
 DB_HOST=localhost
 DB_PORT=5433                            # Note: Docker uses 5433, local PostgreSQL uses 5432
-DB_NAME=policyhub
-DB_USER=policyhub
-DB_PASSWORD=policyhub
+DB_NAME=modelhub
+DB_USER=modelhub
+DB_PASSWORD=modelhub
 DB_SSLMODE=disable                      # disable/require/verify-ca/verify-full
 DB_MAX_CONNS=25                         # max database connections
 DB_MIN_CONNS=5                          # min database connections
@@ -64,29 +63,22 @@ CORS_MAX_AGE_HOURS=24                   # preflight cache hours
 LOG_LEVEL=debug                         # debug/info/warn/error
 LOG_FORMAT=json                         # json/console
 
-# Azure Storage Configuration (Required)
-AZURE_STORAGE_ACCOUNT_NAME=your_storage_account
-AZURE_STORAGE_ACCOUNT_KEY=your_storage_key==
-AZURE_STORAGE_CONTAINER_NAME=policies
-POLICY_BASE_PATH=policies               # base path within container
-AZURE_STORAGE_RETRY_ATTEMPTS=3
-AZURE_STORAGE_RETRY_DELAY=1             # seconds
-
-# Policy Configuration
-POLICY_RESOLVE_MAX_BATCH_SIZE=100       # max policies per batch request
-POLICY_HTTP_TIMEOUT=30                  # HTTP client timeout in seconds
-POLICY_SYNC_TIMEOUT=300                 # sync operation timeout in seconds
-POLICY_MAX_CONCURRENT_UPLOADS=5         # concurrent upload operations
-ADDITIONAL_POLICY_CATEGORIES=           # comma-separated additional categories
+# Provider Configuration
+PROVIDER_RESOLVE_MAX_BATCH_SIZE=100       # max providers per batch request
+PROVIDER_HTTP_TIMEOUT=30                  # HTTP client timeout in seconds
+PROVIDER_SYNC_TIMEOUT=300                 # sync operation timeout in seconds
+PROVIDER_MAX_CONCURRENT_UPLOADS=5         # concurrent upload operations
+ADDITIONAL_PROVIDER_HOSTING_TYPES=        # comma-separated hosting types beside hosted, self-hosted
 ```
 
-### Azure Storage Setup
+### Sample Data
 
-The Policy Hub requires an Azure Storage Account for storing policy assets and documentation. Create a storage account in your Azure subscription and add the connection details to your `.env` file.
+Provider models, icons, and templates are stored in PostgreSQL, so no external storage is needed. To load the
+providers and models of the gateway-controllers model-hub catalog into a local database:
 
-1. Create Azure Storage Account
-2. Create a container named `policies` (or your preferred name)
-3. Copy the account name and access key to your `.env` file
+```bash
+docker-compose exec postgres psql -U modelhub -d modelhub -f /tmp/populate-data.sql
+```
 
 ## Building
 
@@ -123,7 +115,7 @@ go run main.go
 ```bash
 # Build and run
 make build
-./bin/policyhub
+./bin/modelhub
 ```
 
 The application will start and automatically:
@@ -134,7 +126,8 @@ The application will start and automatically:
 
 Once running, the API will be available at:
 - Health check: `http://localhost:8080/api/v1/internal/health`
-- Policy APIs: `http://localhost:8080/api/v1/policies`
+- Provider APIs: `http://localhost:8080/api/v1/providers`
+- Model APIs: `http://localhost:8080/api/v1/models` and `http://localhost:8080/api/v1/pricing`
 - OpenAPI docs: See `api/openapi.yaml` for full API specification
 
 ## Database Setup
@@ -176,7 +169,7 @@ make run
 
 ```bash
 # Build the application Docker image
-docker build -t policyhub:latest .
+docker build -t modelhub:latest .
 
 # Run with docker-compose
 docker-compose up -d
@@ -203,7 +196,6 @@ docker-compose up -d
 
 ### Application Issues
 
-- **Azure Storage errors**: Ensure Azure Storage credentials are correct in `.env`
 - **Schema not found**: Database schema is created automatically on startup
 - **Go version**: Ensure Go 1.24.0+ is installed: `go version`
 - **Clean build**: Run `make clean && make build` if build issues occur
@@ -214,12 +206,6 @@ docker-compose up -d
 - **Port 8080 in use**: Change `SERVER_PORT` in `.env` file
 - **PostgreSQL port in use**: Change `DB_PORT` in `.env` and docker-compose.yml
 - **Check port usage**: `lsof -i :8080` or `netstat -tulpn | grep 8080`
-
-### Azure Storage Issues
-
-- **Invalid credentials**: Verify `AZURE_STORAGE_ACCOUNT_NAME` and `AZURE_STORAGE_ACCOUNT_KEY`
-- **Container not found**: Ensure the container specified in `AZURE_STORAGE_CONTAINER_NAME` exists
-- **Network issues**: Check Azure Storage firewall and access policies
 
 ## Environment Variables Reference
 
@@ -241,9 +227,9 @@ docker-compose up -d
 |----------|---------|-------------|
 | DB_HOST | localhost | Database host |
 | DB_PORT | 5432 | Database port (5433 for Docker) |
-| DB_NAME | policyhub | Database name |
-| DB_USER | policyhub | Database user |
-| DB_PASSWORD | policyhub | Database password |
+| DB_NAME | modelhub | Database name |
+| DB_USER | modelhub | Database user |
+| DB_PASSWORD | modelhub | Database password |
 | DB_SSLMODE | disable | SSL mode (disable/require/verify-ca/verify-full) |
 | DB_MAX_CONNS | 25 | Max database connections |
 | DB_MIN_CONNS | 5 | Min database connections |
@@ -262,23 +248,12 @@ docker-compose up -d
 | LOG_LEVEL | info | Log level (debug/info/warn/error) |
 | LOG_FORMAT | json | Log format (json/console) |
 
-### Azure Storage Configuration
+### Provider Configuration
 
 | Variable | Default | Description |
 |----------|---------|-------------|
-| AZURE_STORAGE_ACCOUNT_NAME | - | Storage account name (required) |
-| AZURE_STORAGE_ACCOUNT_KEY | - | Storage account access key (required) |
-| AZURE_STORAGE_CONTAINER_NAME | - | Container name (required) |
-| POLICY_BASE_PATH | policies | Base path within container |
-| AZURE_STORAGE_RETRY_ATTEMPTS | 3 | Upload retry attempts |
-| AZURE_STORAGE_RETRY_DELAY | 1 | Retry delay (seconds) |
-
-### Policy Configuration
-
-| Variable | Default | Description |
-|----------|---------|-------------|
-| POLICY_RESOLVE_MAX_BATCH_SIZE | 100 | Max policies per batch resolve |
-| POLICY_HTTP_TIMEOUT | 30 | HTTP client timeout (seconds) |
-| POLICY_SYNC_TIMEOUT | 300 | Sync operation timeout (seconds) |
-| POLICY_MAX_CONCURRENT_UPLOADS | 5 | Max concurrent upload operations |
-| ADDITIONAL_POLICY_CATEGORIES | - | Additional categories (comma-separated) |
+| PROVIDER_RESOLVE_MAX_BATCH_SIZE | 100 | Max providers per batch resolve |
+| PROVIDER_HTTP_TIMEOUT | 30 | HTTP client timeout (seconds) |
+| PROVIDER_SYNC_TIMEOUT | 300 | Sync operation timeout (seconds) |
+| PROVIDER_MAX_CONCURRENT_UPLOADS | 5 | Max concurrent upload operations |
+| ADDITIONAL_PROVIDER_HOSTING_TYPES | - | Hosting types allowed beside hosted and self-hosted (comma-separated) |

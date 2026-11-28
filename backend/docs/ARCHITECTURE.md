@@ -24,93 +24,65 @@
                          │
                          ▼
 ┌─────────────────────────────────────────────────────────────────┐
-│                      Handler Layer                               │
-│  ┌──────────────┐  ┌──────────────┐  ┌──────────────┐          │
-│  │   Health     │  │   Policy     │  │    Sync      │          │
-│  │   Handler    │  │   Handler    │  │   Handler    │          │
-│  └──────────────┘  └──────────────┘  └──────────────┘          │
+│                      Handler Layer                              │
+│  ┌────────────┐  ┌────────────┐  ┌────────────┐  ┌────────────┐ │
+│  │   Health   │  │  Provider  │  │   Model    │  │    Sync    │ │
+│  │  Handler   │  │  Handler   │  │  Handler   │  │  Handler   │ │
+│  └────────────┘  └────────────┘  └────────────┘  └────────────┘ │
 └────────────────────────┬────────────────────────────────────────┘
                          │
                          ▼
 ┌─────────────────────────────────────────────────────────────────┐
-│                      Service Layer                               │
-│  ┌──────────────────────────────┐  ┌────────────────────────┐  │
-│  │      Policy Service          │  │     Sync Service       │  │
-│  │  • Business Logic            │  │  • Policy Publishing   │  │
-│  │  • Validation Rules          │  │  • Asset Management    │  │
-│  │  │  • Domain Operations         │  │  • Doc Processing     │  │
-│  └──────────────┬───────────────┘  └──────────┬─────────────┘  │
-│  ┌──────────────┴───────────────┐  ┌──────────┴─────────────┐  │
-│  │      URL Service             │  │  Azure Storage Service │  │
-│  │  • URL Generation            │  │  • Blob Operations     │  │
-│  │  • Path Management           │  │  • Retry Logic         │  │
-│  └──────────────────────────────┘  └────────────────────────┘  │
-└─────────────────┼──────────────────────────────┼────────────────┘
-                  │                              │
-                  ▼                              │
-┌─────────────────────────────────────────────┐  │
-│         Repository Interface                │  │
-│  • GetPolicyByName()                        │  │
-│  • CreatePolicyVersion()                    │  │
-│  • UpsertPolicyDoc()                        │  │
-│  • ... (Domain operations)                  │  │
-└─────────────────┬───────────────────────────┘  │
-                  │                              │
-                  ▼                              │
-┌─────────────────────────────────────────────┐  │
-│         SQLC Repository                     │  │
-│  • Raw SQL queries                          │  │
-│  • Auto-generated Go code                   │  │
-│  • Type-safe database access                │  │
-└─────────────────┬───────────────────────────┘  │
-                  │                              │
-                  ▼                              │
-┌─────────────────────────────────────────────┐  │
-│         PostgreSQL Database                 │  │
-│  ┌───────────────────┐  ┌─────────────────┐ │  │
-│  │policy_minor_version│  │policy_patch_version│ │
-│  │                   │  │                 │ │  │
-│  │ • Metadata        │  │ • Definitions   │ │  │
-│  │ • Documentation   │  │ • Patch Versions│ │  │ 
-│  │ • Assets          │  │ • Semver Data   │ │  │
-│  └───────────────────┘  └─────────────────┘ │  │
-│  ┌─────────────────────────────────────────┐ │  │
-│  │            policy_docs                  │ │  │
-│  │                                         │ │  │
-│  │ • Documentation Content                 │ │  │
-│  │ • Search Vectors                        │ │  │ 
-│  │ • Page Types                            │ │  │
-│  └─────────────────────────────────────────┘ │  │
-└─────────────────────────────────────────────┘  │
-                                                 │
-                  ┌──────────────────────────────┘
+│                      Service Layer                              │
+│  ┌──────────────────┐  ┌──────────────────┐  ┌───────────────┐  │
+│  │ Provider Service │  │ Model Service    │  │ Sync Service  │  │
+│  │ • Business Logic │  │ • Listing        │  │ • Publishing  │  │
+│  │ • Validation     │  │ • Sorting        │  │ • Checksums   │  │
+│  │ • Resolution     │  │ • Pricing        │  │ • Models File │  │
+│  └──────────────────┘  └──────────────────┘  └───────────────┘  │
+└─────────────────┬───────────────────────────────────────────────┘
                   │
                   ▼
-┌─────────────────────────────────────────────────┐
-│            Azure Blob Storage                   │
-│  policies/                                      │
-│  ├── policy-name/                               │
-│  │   ├── 1.0/                                   │
-│  │   │   ├── assets/                            │
-│  │   │   │   ├── icon.svg                       │
-│  │   │   │   └── banner.png                     │
-│  │   │   ├── docs/                              │
-│  │   │   │   ├── overview.md                    │
-│  │   │   │   ├── configuration.md               │
-│  │   │   │   └── examples.md                    │
-│  │   │   └── images/                            │
-│  │   │       └── diagram.png                    │
-│  │   └── 1.1/                                   │
-│  │       ├── assets/                            │
-│  │       └── docs/                              │
-│  └── cleanup-queue/                             │
-│      └── old-doc-versions/                      │
-└─────────────────────────────────────────────────┘
+┌─────────────────────────────────────────────┐
+│         Repository Interfaces               │
+│  • GetProviderVersion()                     │
+│  • UpsertProviderMinorVersionTx()           │
+│  • UpsertProviderModelTx()                  │
+│  • ListModels()                             │
+│  • ... (Domain operations)                  │
+└─────────────────┬───────────────────────────┘
+                  │
+                  ▼
+┌─────────────────────────────────────────────┐
+│         SQLC Repository                     │
+│  • Raw SQL queries                          │
+│  • Auto-generated Go code                   │
+│  • Type-safe database access                │
+└─────────────────┬───────────────────────────┘
+                  │
+                  ▼
+┌──────────────────────────────────────────────────────┐
+│         PostgreSQL Database                          │
+│  ┌──────────────────────┐  ┌──────────────────────┐  │
+│  │provider_minor_version│  │provider_patch_version│  │
+│  │                      │  │                      │  │
+│  │ • Metadata           │  │ • Definitions        │  │
+│  │ • Connection Details │  │ • Templates          │  │
+│  │ • Icons              │  │ • Semver Data        │  │
+│  └──────────────────────┘  └──────────────────────┘  │
+│  ┌────────────────────────────────────────────────┐  │
+│  │           provider_models                      │  │
+│  │                                                │  │
+│  │ • Model Status                                 │  │
+│  │ • Pricing (model_prices.json entries)          │  │
+│  │ • Generated Sort Keys                          │  │
+│  └────────────────────────────────────────────────┘  │
+└──────────────────────────────────────────────────────┘
 ```
 
 ## Data Flow Diagrams
 
-### Read Flow (GET /api/v1/policies/{name})
+### Read Flow (GET /api/v1/providers/{name})
 
 ```
 ┌────────┐    HTTP GET     ┌──────────┐
@@ -127,14 +99,14 @@
                                  │
                                  ▼
                          ┌───────────────┐
-                         │ PolicyHandler │
+                         │ ProviderHandler │
                          │.GetSummary()  │
                          └───────┬───────┘
                                  │
                                  ▼
                          ┌───────────────┐
-                         │PolicyService  │
-                         │.GetPolicyWith │
+                         │ProviderService  │
+                         │.GetProviderWith │
                          │LatestVersion()│
                          └───────┬───────┘
                                  │
@@ -142,14 +114,14 @@
                          ┌───────────────┐
                          │  Repository   │
                          │.GetLatest     │
-                         │PolicyVersion()│
+                         │ProviderVersion()│
                          └───────┬───────┘
                                  │
                                  ▼
                          ┌───────────────┐
                          │   Database    │
                          │ SELECT * FROM │
-                         │policy_minor_  │
+                         │provider_minor_  │
                          │version WHERE  │
                          │is_latest=true │
                          └───────┬───────┘
@@ -157,12 +129,12 @@
                                  ▼
                          ┌───────────────┐
                          │  Domain Model │
-                         │PolicyVersion{}│
+                         │ProviderVersion{}│
                          └───────┬───────┘
                                  │
                                  ▼
                          ┌───────────────┐
-                         │ PolicyDTO +   │
+                         │ ProviderDTO +   │
                          │{data, meta}   │
                          │  Envelope     │
                          └───────┬───────┘
@@ -173,7 +145,7 @@
 └────────┘                └─────────────┘
 ```
 
-### Sync Flow (POST /api/v1/internal/policies/{name}/versions/{version})
+### Sync Flow (POST /api/v1/internal/providers/{name}/versions/{version})
 
 ```
 ┌────────┐   HTTP POST    ┌──────────┐
@@ -181,7 +153,8 @@
 │Pipeline│/api/v1/internal└─────┬────┘
 └────────┘+ multipart/form      │
           metadata (JSON)        │
-          docs (ZIP file)        ▼
+          models (JSON file)     │
+          icon (optional)        ▼
                         ┌───────────────┐
                         │   Validation  │
                         │  Middleware   │
@@ -193,22 +166,23 @@
                                 ▼
                         ┌───────────────┐
                         │ SyncHandler   │
-                        │.CreatePolicy  │
+                        │.CreateProvider│
                         │Version()      │
                         └───────┬───────┘
                                 │
                                 ▼
                         ┌───────────────┐
                         │ SyncService   │
-                        │.CreatePolicy()│
+                        │.CreateProvider│
+                        │()             │
                         └───────┬───────┘
                                 │
         ┌───────────────────────┼───────────────────────┐
         │                       │                       │
         ▼                       ▼                       ▼
 ┌───────────────┐     ┌────────────────┐      ┌────────────────┐
-│Parse metadata │     │Parse docs ZIP  │      │ Generate IDs   │
-│ JSON string   │     │Extract MD files│      │ Request ID     │
+│Parse metadata │     │Read models JSON│      │ Generate IDs   │
+│ JSON string   │     │and icon (opt.) │      │ Request ID     │
 │   Validate    │     │   Validate     │      │ Trace ID       │
 └───────┬───────┘     └────────┬───────┘      └────────┬───────┘
         │                      │                       │
@@ -218,7 +192,7 @@
 ┌────────────────────────────────────────────────────────────┐
 │              Compute Checksums & Determine Update Type      │
 │  • Hash metadata JSON                                      │
-│  • Hash documentation content                              │
+│  • Hash models file content                                │
 │  • Compare with existing checksums                         │
 │  • Return: NO_CHANGE | METADATA_ONLY | FULL_UPDATE        │
 └────────────────────────┬───────────────────────────────────┘
@@ -228,17 +202,17 @@
         │                │                │
         ▼                ▼                ▼
 ┌──────────┐   ┌──────────┐  ┌──────────┐
-│ No-Op    │   │ Update   │  │ Upload   │
-│ Return   │   │Metadata  │  │Everything│
-│ Existing │   │   Only   │  │   New    │
+│ No-Op    │   │ Update   │  │ Replace  │
+│ Return   │   │Metadata  │  │Metadata  │
+│ Existing │   │   Only   │  │and Models│
 └────┬─────┘   └────┬─────┘  └────┬─────┘
      │              │             │
      │              ▼             ▼
      │       ┌──────────┐  ┌──────────┐
-     │       │ Upsert   │  │  Upload  │
-     │       │ Policy   │  │ to Azure │
-     │       │Minor     │  │ Storage  │
-     │       │Version   │  │   Docs   │
+     │       │ Upsert   │  │ Upsert + │
+     │       │ Provider │  │ Replace  │
+     │       │ Minor    │  │ Provider │
+     │       │ Version  │  │  Models  │
      │       └────┬─────┘  └────┬─────┘
      │            │             │
      └──────────┬─┴─────────────┘
@@ -247,14 +221,14 @@
         ┌───────────────┐
         │   Database    │
         │  Transaction  │
-        │ policy_minor_ │
-        │   version     │
+        │provider_minor_│
+        │version, models│
         └───────┬───────┘
                 │
                 ▼
 ┌────────┐    JSON     ┌───────────┐
 │CI/CD   │◄────────────┤ {data:    │
-│Pipeline│             │{policy    │
+│Pipeline│             │{provider  │
 └────────┘             │Name,      │
                        │version,   │
                        │status},   │
@@ -291,37 +265,32 @@
   - `BaseResponse{data, meta}` for success
   - `PaginatedResponse{count, data, pagination, meta}` for lists
   - `ErrorResponse{code, message, description, moreInfo, error}` for errors
-- Policy, health, sync response DTOs
+- Provider, model, health, sync response DTOs
 - Validation rules
 
-### Service Layer (`internal/policy/`, `internal/sync/`, `internal/url/`)
+### Service Layer (`internal/provider/`, `internal/model/`, `internal/sync/`)
 
-**Policy Service** (`policy/service.go`)
-- Business logic for policies
+**Provider Service** (`provider/service.go`)
+- Business logic for providers
 - Pagination logic
 - Version immutability checks
 - Domain model transformations
 
+**Model Service** (`model/service.go`)
+- Listing the models of each provider's latest version
+- Filtering, sorting, and pagination logic
+- Pricing file in the gateway's `model_prices.json` format
+
 **Sync Service** (`sync/service.go`)
-- Multipart form processing (`metadata` JSON string + `docs` ZIP)
-- Two-stage policy publishing workflow:
-  - Stage 1: Patch version release (definition YAML)
-  - Stage 2: Minor version publication (metadata + documentation)
-- Asset and documentation management
-- Azure Storage integration
+- Multipart form processing (`metadata` JSON string + `models` JSON file + optional `icon`)
+- Two-stage provider publishing workflow:
+  - Stage 1: Patch version release (definition YAML + gateway and platform templates)
+  - Stage 2: Minor version publication (metadata + models + icon)
+- Models file parsing and validation
 - Checksum computation and change detection
-- Policy definition handling (raw YAML)
+- Provider definition and template handling (raw YAML and JSON)
 
-**URL Service** (`url/service.go`)
-- URL generation for assets and documentation
-- Azure Storage path management
-
-**Azure Storage Service** (`sync/azure_storage.go`)
-- Blob upload and download operations
-- Retry logic and error handling
-- Container and path management
-
-### Repository Layer (`internal/policy/`)
+### Repository Layer (`internal/provider/`, `internal/model/`)
 
 **Repository Interface** (`repository.go`)
 - Defines data access contract
@@ -354,19 +323,19 @@
 - Type-safe database operations
 - Auto-generated Go structs and methods
 
-### Domain Models (`internal/policy/`)
+### Domain Models (`internal/provider/`, `internal/model/`)
 
 **Models** (`models.go`)
 - Core business entities
 - Domain logic
-- Custom types (StringArray, JSONB handling)
+- JSONB handling (auth, links, templates, pricing)
 
 ### Infrastructure (`internal/`)
 
 **Config** (`config/`)
 - Environment variable loading
 - Configuration validation
-- Azure Storage configuration
+- Allowed hosting types
 - DSN construction
 
 **Constants** (`constants/`)
@@ -467,7 +436,7 @@ Error Occurs in Any Layer
 - Stateless application design
 - Can run multiple instances behind load balancer
 - No in-memory session storage
-- Azure Storage provides shared asset storage
+- Icons, templates, and models are stored in the shared database
 
 ### Database Scaling
 - Connection pooling configuration
@@ -478,9 +447,5 @@ Error Occurs in Any Layer
 ### Caching Strategy (Current)
 - Database-level optimizations with generated columns
 - GIN indexes for fast text search
-- Materialized search vectors for documentation
+- Materialized search vectors for provider names and descriptions
 
-### Storage Scaling (Azure)
-- Azure Blob Storage for virtually unlimited capacity
-- CDN integration ready for global distribution
-- Automatic retry mechanisms with exponential backoff

@@ -164,6 +164,10 @@ export function ModelsPage() {
             sx={{ minWidth: 220 }}
           >
             <MenuItem value="">Any provider</MenuItem>
+            {/* Keeps the filter from the URL valid while the providers load */}
+            {provider && !providers.some(p => p.name === provider) && (
+              <MenuItem value={provider}>{provider}</MenuItem>
+            )}
             {providers.map(p => (
               <MenuItem key={p.name} value={p.name}>
                 {p.displayName}

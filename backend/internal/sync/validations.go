@@ -36,14 +36,21 @@ func ValidateProviderCreationRequest(c *gin.Context) *errs.AppError {
 		return errs.NewValidationError("metadata is required", nil)
 	}
 
-	docsFileHeader, err := c.FormFile("docs")
+	modelsFileHeader, err := c.FormFile("models")
 	if err != nil {
-		return errs.NewValidationError("docs zip file is required", map[string]any{"error": err.Error()})
+		return errs.NewValidationError("models file is required", map[string]any{"error": err.Error()})
 	}
 
-	// Validate docs zip file size and extension
-	if validationErr := validation.ValidateUploadedFile(docsFileHeader, []string{".zip"}, constants.MaxDocsZipSize); validationErr != nil {
+	// Validate models file size and extension
+	if validationErr := validation.ValidateUploadedFile(modelsFileHeader, []string{".json"}, constants.MaxModelsFileSize); validationErr != nil {
 		return validationErr
+	}
+
+	// Validate icon file size and extension (the icon is optional)
+	if iconFileHeader, err := c.FormFile("icon"); err == nil {
+		if validationErr := validation.ValidateUploadedFile(iconFileHeader, []string{".png", ".svg"}, constants.MaxIconSize); validationErr != nil {
+			return validationErr
+		}
 	}
 
 	return nil

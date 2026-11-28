@@ -25,7 +25,7 @@ type Repository interface {
 
 	GetProviderVersion(ctx context.Context, name string, version string) (*ProviderVersion, error)
 	GetProviderDefinition(ctx context.Context, name string, version string) (string, error)
-	GetDocsIndex(ctx context.Context, name string, version string) (*DocsIndexInfo, error)
+	GetProviderIcon(ctx context.Context, name string, version string) ([]byte, error)
 	ListProviderVersions(ctx context.Context, name string, offset, limit int) ([]*ProviderVersion, error)
 	CountProviderVersions(ctx context.Context, name string) (int, error)
 	GetLatestProviderVersion(ctx context.Context, name string) (*ProviderVersion, error)
@@ -46,10 +46,9 @@ type Repository interface {
 
 	// Transaction-aware methods for atomic operations
 	UpsertProviderMinorVersionTx(ctx context.Context, tx pgx.Tx, version *ProviderMinorVersion) (*ProviderMinorVersion, error)
-	DeleteProviderDocsByVersionIDTx(ctx context.Context, tx pgx.Tx, versionID int32) error
-	UpsertProviderDocTx(ctx context.Context, tx pgx.Tx, doc *ProviderDoc) (*ProviderDoc, error)
+	DeleteProviderModelsByVersionIDTx(ctx context.Context, tx pgx.Tx, versionID int32) error
+	UpsertProviderModelTx(ctx context.Context, tx pgx.Tx, model *ProviderModel) (*ProviderModel, error)
 
-	// DocVersion architecture methods
+	// Concurrency control methods
 	AcquireAdvisoryLock(ctx context.Context, tx pgx.Tx, providerName, version string) error
-	GetCurrentDocVersion(ctx context.Context, providerName, version string) (int32, error)
 }

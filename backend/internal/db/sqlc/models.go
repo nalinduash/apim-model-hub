@@ -8,17 +8,6 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
-type ProviderDoc struct {
-	ID                     int32              `json:"id"`
-	ProviderMinorVersionID int32              `json:"provider_minor_version_id"`
-	Page                   string             `json:"page"`
-	ContentUrl             string             `json:"content_url"`
-	ExtractedText          string             `json:"extracted_text"`
-	ContentTsvector        interface{}        `json:"content_tsvector"`
-	CreatedAt              pgtype.Timestamptz `json:"created_at"`
-	UpdatedAt              pgtype.Timestamptz `json:"updated_at"`
-}
-
 type ProviderMinorVersion struct {
 	ID                  int32              `json:"id"`
 	ProviderName        string             `json:"provider_name"`
@@ -28,16 +17,27 @@ type ProviderMinorVersion struct {
 	Provider            string             `json:"provider"`
 	Description         pgtype.Text        `json:"description"`
 	Categories          []byte             `json:"categories"`
-	LogoPath            pgtype.Text        `json:"logo_path"`
-	BannerPath          pgtype.Text        `json:"banner_path"`
-	DocsChecksum        pgtype.Text        `json:"docs_checksum"`
+	Icon                []byte             `json:"icon"`
+	ModelsChecksum      pgtype.Text        `json:"models_checksum"`
 	MetadataChecksum    pgtype.Text        `json:"metadata_checksum"`
-	DocsIndex           []byte             `json:"docs_index"`
-	DocVersion          int32              `json:"doc_version"`
 	DisplayNameTsvector interface{}        `json:"display_name_tsvector"`
 	DescriptionTsvector interface{}        `json:"description_tsvector"`
 	CreatedAt           pgtype.Timestamptz `json:"created_at"`
 	UpdatedAt           pgtype.Timestamptz `json:"updated_at"`
+}
+
+type ProviderModel struct {
+	ID                     int32              `json:"id"`
+	ProviderMinorVersionID int32              `json:"provider_minor_version_id"`
+	ModelName              string             `json:"model_name"`
+	Status                 string             `json:"status"`
+	Source                 pgtype.Text        `json:"source"`
+	CheckedOn              pgtype.Text        `json:"checked_on"`
+	DeprecationDate        pgtype.Text        `json:"deprecation_date"`
+	Successor              pgtype.Text        `json:"successor"`
+	Pricing                []byte             `json:"pricing"`
+	CreatedAt              pgtype.Timestamptz `json:"created_at"`
+	UpdatedAt              pgtype.Timestamptz `json:"updated_at"`
 }
 
 type ProviderPatchVersion struct {

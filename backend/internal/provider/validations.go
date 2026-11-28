@@ -13,6 +13,7 @@ import (
 	"regexp"
 	"strconv"
 	"strings"
+	"unicode"
 
 	"github.com/wso2/modelhub/internal/constants"
 	"github.com/wso2/modelhub/internal/errs"
@@ -154,6 +155,36 @@ func ValidateProvider(provider string) *errs.AppError {
 		"provider",
 		constants.MaxProviderLength,
 	)
+}
+
+// ValidateModelName validates a model name
+// It may hold "/" and other punctuation, but no control characters
+func ValidateModelName(name string) *errs.AppError {
+	if err := validateNonEmptyMaxLen(strings.TrimSpace(name), "model name", constants.MaxModelNameLength); err != nil {
+		return err
+	}
+
+	if strings.ContainsFunc(name, unicode.IsControl) {
+		return errs.NewValidationError("model name contains invalid characters", nil)
+	}
+
+	return nil
+}
+
+// ValidateModelStatus validates a model status against the known statuses
+func ValidateModelStatus(status string) *errs.AppError {
+	switch status {
+	case ModelStatusUnverified, ModelStatusCrossChecked, ModelStatusVerified:
+		return nil
+	default:
+		return errs.NewValidationError(
+			"invalid model status",
+			map[string]any{
+				"status":        status,
+				"validStatuses": []string{ModelStatusUnverified, ModelStatusCrossChecked, ModelStatusVerified},
+			},
+		)
+	}
 }
 
 // ValidateCategories validates categories against allowed list

@@ -41,7 +41,7 @@ func NewSyncHandler(syncService *sync.Service, logger *logging.Logger) *SyncHand
 }
 
 // CreateProviderVersion handles POST /providers/{name}/versions/{version}
-// This is the main provider creation endpoint that handles metadata and docs zip
+// This is the main provider creation endpoint that handles metadata, models file and icon
 func (h *SyncHandler) CreateProviderVersion(c *gin.Context) {
 	// Extract and validate parameters
 	providerName := c.Param("name")
@@ -138,20 +138,34 @@ func (h *SyncHandler) parseMultipartProviderRequest(c *gin.Context, providerName
 		return nil, validationErr
 	}
 
-	// Parse docs zip file
-	docsFileHeader, formErr := c.FormFile("docs")
+	// Parse models file
+	modelsFileHeader, formErr := c.FormFile("models")
 	if formErr != nil {
-		return nil, errs.NewValidationError("docs zip file is required", map[string]any{
+		return nil, errs.NewValidationError("models file is required", map[string]any{
 			"error": formErr.Error(),
 		})
 	}
 
-	docsContent, readErr := h.readFileContent(docsFileHeader)
+	modelsContent, readErr := h.readFileContent(modelsFileHeader)
 	if readErr != nil {
 		return nil, readErr
 	}
 
-	// Generate request ID for temp blob naming
+	// Parse icon file (optional)
+	var iconFile *sync.FileData
+	if iconFileHeader, err := c.FormFile("icon"); err == nil {
+		iconContent, readErr := h.readFileContent(iconFileHeader)
+		if readErr != nil {
+			return nil, readErr
+		}
+		iconFile = &sync.FileData{
+			Filename: iconFileHeader.Filename,
+			Content:  iconContent,
+			Size:     iconFileHeader.Size,
+		}
+	}
+
+	// Get request ID for tracing
 	requestID := middleware.GetRequestID(c)
 
 	// Build request object
@@ -159,11 +173,12 @@ func (h *SyncHandler) parseMultipartProviderRequest(c *gin.Context, providerName
 		ProviderName: providerName,
 		Version:      version,
 		Metadata:     *metadata,
-		DocsZip: sync.FileData{
-			Filename: docsFileHeader.Filename,
-			Content:  docsContent,
-			Size:     docsFileHeader.Size,
+		ModelsFile: sync.FileData{
+			Filename: modelsFileHeader.Filename,
+			Content:  modelsContent,
+			Size:     modelsFileHeader.Size,
 		},
+		IconFile:  iconFile,
 		RequestID: requestID,
 	}
 

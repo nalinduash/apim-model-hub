@@ -105,9 +105,7 @@ func rowToProviderVersion(row sqlc.GetProviderVersionRow) (*ProviderVersion, err
 	}
 
 	description := pgtypeTextToPtr(row.Description)
-	logoPath := pgtypeTextToPtr(row.LogoPath)
-	bannerPath := pgtypeTextToPtr(row.BannerPath)
-	docsChecksum := pgtypeTextToPtr(row.DocsChecksum)
+	modelsChecksum := pgtypeTextToPtr(row.ModelsChecksum)
 	metadataChecksum := pgtypeTextToPtr(row.MetadataChecksum)
 
 	return &ProviderVersion{
@@ -121,13 +119,11 @@ func rowToProviderVersion(row sqlc.GetProviderVersionRow) (*ProviderVersion, err
 		Provider:    row.Provider,
 		Description: description,
 		Categories:  categories,
-		LogoPath:    logoPath,
-		BannerPath:  bannerPath,
+		HasIcon:     row.HasIcon,
 
-		// Documentation fields
-		DocsChecksum:     docsChecksum,
+		// Models and metadata checksums
+		ModelsChecksum:   modelsChecksum,
 		MetadataChecksum: metadataChecksum,
-		DocVersion:       row.DocVersion,
 
 		CreatedAt: row.CreatedAt.Time,
 		UpdatedAt: row.UpdatedAt.Time,
@@ -141,9 +137,7 @@ func latestRowToProviderVersion(row sqlc.GetLatestProviderVersionRow) (*Provider
 	}
 
 	description := pgtypeTextToPtr(row.Description)
-	logoPath := pgtypeTextToPtr(row.LogoPath)
-	bannerPath := pgtypeTextToPtr(row.BannerPath)
-	docsChecksum := pgtypeTextToPtr(row.DocsChecksum)
+	modelsChecksum := pgtypeTextToPtr(row.ModelsChecksum)
 	metadataChecksum := pgtypeTextToPtr(row.MetadataChecksum)
 
 	return &ProviderVersion{
@@ -157,13 +151,11 @@ func latestRowToProviderVersion(row sqlc.GetLatestProviderVersionRow) (*Provider
 		Provider:    row.Provider,
 		Description: description,
 		Categories:  categories,
-		LogoPath:    logoPath,
-		BannerPath:  bannerPath,
+		HasIcon:     row.HasIcon,
 
-		// Documentation fields
-		DocsChecksum:     docsChecksum,
+		// Models and metadata checksums
+		ModelsChecksum:   modelsChecksum,
 		MetadataChecksum: metadataChecksum,
-		DocVersion:       row.DocVersion,
 
 		CreatedAt: row.CreatedAt.Time,
 		UpdatedAt: row.UpdatedAt.Time,
@@ -177,9 +169,7 @@ func listRowToProviderVersion(row sqlc.ListProviderVersionsRow) (*ProviderVersio
 	}
 
 	description := pgtypeTextToPtr(row.Description)
-	logoPath := pgtypeTextToPtr(row.LogoPath)
-	bannerPath := pgtypeTextToPtr(row.BannerPath)
-	docsChecksum := pgtypeTextToPtr(row.DocsChecksum)
+	modelsChecksum := pgtypeTextToPtr(row.ModelsChecksum)
 	metadataChecksum := pgtypeTextToPtr(row.MetadataChecksum)
 
 	return &ProviderVersion{
@@ -193,13 +183,11 @@ func listRowToProviderVersion(row sqlc.ListProviderVersionsRow) (*ProviderVersio
 		Provider:    row.Provider,
 		Description: description,
 		Categories:  categories,
-		LogoPath:    logoPath,
-		BannerPath:  bannerPath,
+		HasIcon:     row.HasIcon,
 
-		// Documentation fields
-		DocsChecksum:     docsChecksum,
+		// Models and metadata checksums
+		ModelsChecksum:   modelsChecksum,
 		MetadataChecksum: metadataChecksum,
-		DocVersion:       row.DocVersion,
 
 		CreatedAt: row.CreatedAt.Time,
 		UpdatedAt: row.UpdatedAt.Time,
@@ -242,8 +230,6 @@ func filterRowToProviderVersion(row sqlc.FilterProvidersByMultipleRow) (*Provide
 	}
 
 	description := pgtypeTextToPtr(row.Description)
-	logoPath := pgtypeTextToPtr(row.LogoPath)
-	bannerPath := pgtypeTextToPtr(row.BannerPath)
 
 	return &ProviderVersion{
 		ID:           row.ID,
@@ -256,10 +242,7 @@ func filterRowToProviderVersion(row sqlc.FilterProvidersByMultipleRow) (*Provide
 		Provider:    row.Provider,
 		Description: description,
 		Categories:  categories,
-		LogoPath:    logoPath,
-		BannerPath:  bannerPath,
-
-		DocVersion: row.DocVersion,
+		HasIcon:     row.HasIcon,
 
 		CreatedAt: row.CreatedAt.Time,
 		UpdatedAt: row.UpdatedAt.Time,
@@ -296,9 +279,7 @@ func (r *SQLCRepository) ListProviders(ctx context.Context, filters ProviderFilt
 				Provider:     sp.Provider,
 				Description:  sp.Description,
 				Categories:   sp.Categories,
-				LogoPath:     sp.LogoPath,
-				BannerPath:   sp.BannerPath,
-				DocVersion:   sp.DocVersion,
+				HasIcon:      sp.HasIcon,
 				CreatedAt:    sp.CreatedAt,
 				UpdatedAt:    sp.UpdatedAt,
 			})
@@ -332,9 +313,7 @@ func (r *SQLCRepository) ListProviders(ctx context.Context, filters ProviderFilt
 				Provider:     sp.Provider,
 				Description:  sp.Description,
 				Categories:   sp.Categories,
-				LogoPath:     sp.LogoPath,
-				BannerPath:   sp.BannerPath,
-				DocVersion:   sp.DocVersion,
+				HasIcon:      sp.HasIcon,
 				CreatedAt:    sp.CreatedAt,
 				UpdatedAt:    sp.UpdatedAt,
 			})
@@ -433,10 +412,10 @@ func (r *SQLCRepository) GetProviderDefinition(ctx context.Context, name string,
 	return definitionYAML, nil
 }
 
-// GetDocsIndex retrieves only the docs_index for a provider version (optimized query)
-func (r *SQLCRepository) GetDocsIndex(ctx context.Context, name string, version string) (*DocsIndexInfo, error) {
+// GetProviderIcon retrieves only the icon for a provider version (optimized query)
+func (r *SQLCRepository) GetProviderIcon(ctx context.Context, name string, version string) ([]byte, error) {
 	q := r.queries
-	result, err := q.GetDocsIndex(ctx, sqlc.GetDocsIndexParams{
+	icon, err := q.GetProviderIcon(ctx, sqlc.GetProviderIconParams{
 		ProviderName: name,
 		MinorVersion: version,
 	})
@@ -444,29 +423,15 @@ func (r *SQLCRepository) GetDocsIndex(ctx context.Context, name string, version 
 		if err == pgx.ErrNoRows {
 			return nil, errs.NewNotFoundError(errs.CodeProviderVersionNotFound, "Provider version not found", map[string]any{"providerName": name, "version": version})
 		}
-		return nil, errs.NewDatabaseError("failed to get docs index", map[string]any{"error": err.Error()})
+		return nil, errs.NewDatabaseError("failed to get provider icon", map[string]any{"error": err.Error()})
 	}
 
-	// Check if docs_index is null or empty
-	if len(result.DocsIndex) == 0 {
-		return nil, errs.NewNotFoundError(errs.CodeDocsIndexNotFound, "Documentation index not found", map[string]any{"providerName": name, "version": version})
+	// Check if icon is null or empty
+	if len(icon) == 0 {
+		return nil, errs.NewNotFoundError(errs.CodeProviderIconNotFound, "Provider icon not found", map[string]any{"providerName": name, "version": version})
 	}
 
-	// Unmarshal with validation
-	var docsIndex DocsIndex
-	if err := json.Unmarshal(result.DocsIndex, &docsIndex); err != nil {
-		return nil, errs.NewDatabaseError("failed to parse docs_index", map[string]any{"error": err.Error()})
-	}
-
-	// Validate schema
-	if err := docsIndex.Validate(); err != nil {
-		return nil, errs.NewDatabaseError("invalid docs_index schema in database", map[string]any{"error": err.Error()})
-	}
-
-	return &DocsIndexInfo{
-		DocsIndex:  &docsIndex,
-		DocVersion: result.DocVersion,
-	}, nil
+	return icon, nil
 }
 
 func (r *SQLCRepository) ListProviderVersions(ctx context.Context, name string, offset, limit int) ([]*ProviderVersion, error) {
@@ -648,18 +613,8 @@ func upsertRowToProviderMinorVersion(row sqlc.UpsertProviderMinorVersionRow) (*P
 		return nil, err
 	}
 
-	var docsIndex *DocsIndex
-	if len(row.DocsIndex) > 0 {
-		docsIndex = &DocsIndex{}
-		if err := json.Unmarshal(row.DocsIndex, docsIndex); err != nil {
-			return nil, err
-		}
-	}
-
 	description := pgtypeTextToPtr(row.Description)
-	logoPath := pgtypeTextToPtr(row.LogoPath)
-	bannerPath := pgtypeTextToPtr(row.BannerPath)
-	docsChecksum := pgtypeTextToPtr(row.DocsChecksum)
+	modelsChecksum := pgtypeTextToPtr(row.ModelsChecksum)
 	metadataChecksum := pgtypeTextToPtr(row.MetadataChecksum)
 
 	return &ProviderMinorVersion{
@@ -673,47 +628,53 @@ func upsertRowToProviderMinorVersion(row sqlc.UpsertProviderMinorVersionRow) (*P
 		Provider:    row.Provider,
 		Description: description,
 		Categories:  categories,
-		LogoPath:    logoPath,
-		BannerPath:  bannerPath,
+		HasIcon:     row.HasIcon,
 
-		// Documentation fields
-		DocsChecksum:     docsChecksum,
+		// Models and metadata checksums
+		ModelsChecksum:   modelsChecksum,
 		MetadataChecksum: metadataChecksum,
-		DocsIndex:        docsIndex,
-		DocVersion:       row.DocVersion,
 
 		CreatedAt: row.CreatedAt.Time,
 		UpdatedAt: row.UpdatedAt.Time,
 	}, nil
 }
 
-// ProviderDoc operations
+// ProviderModel operations
 
-// UpsertProviderDocTx creates or updates a documentation page within an existing transaction
-func (r *SQLCRepository) UpsertProviderDocTx(ctx context.Context, tx pgx.Tx, doc *ProviderDoc) (*ProviderDoc, error) {
+// UpsertProviderModelTx creates or updates a model within an existing transaction
+func (r *SQLCRepository) UpsertProviderModelTx(ctx context.Context, tx pgx.Tx, model *ProviderModel) (*ProviderModel, error) {
 	q := sqlc.New(tx)
 
-	var extractedText string
-	if doc.ExtractedText != nil {
-		extractedText = *doc.ExtractedText
+	pricingJSON, err := json.Marshal(model.Pricing)
+	if err != nil {
+		return nil, errs.NewDatabaseError("failed to marshal model pricing", map[string]any{"error": err.Error()})
 	}
 
-	spd, err := q.UpsertProviderDoc(ctx, sqlc.UpsertProviderDocParams{
-		ProviderMinorVersionID: doc.ProviderMinorVersionID,
-		Page:                   doc.Page,
-		ContentUrl:             doc.ContentURL,
-		ExtractedText:          extractedText,
+	spm, err := q.UpsertProviderModel(ctx, sqlc.UpsertProviderModelParams{
+		ProviderMinorVersionID: model.ProviderMinorVersionID,
+		ModelName:              model.Name,
+		Status:                 model.Status,
+		Source:                 ptrToPgtypeText(model.Source),
+		CheckedOn:              ptrToPgtypeText(model.CheckedOn),
+		DeprecationDate:        ptrToPgtypeText(model.DeprecationDate),
+		Successor:              ptrToPgtypeText(model.Successor),
+		Pricing:                pricingJSON,
 	})
 	if err != nil {
-		return nil, errs.NewDatabaseError("failed to upsert provider doc", map[string]any{"error": err.Error()})
+		return nil, errs.NewDatabaseError("failed to upsert provider model", map[string]any{"error": err.Error()})
 	}
-	return &ProviderDoc{
-		ID:                     spd.ID,
-		ProviderMinorVersionID: spd.ProviderMinorVersionID,
-		Page:                   spd.Page,
-		ContentURL:             spd.ContentUrl,
-		CreatedAt:              spd.CreatedAt.Time,
-		UpdatedAt:              spd.UpdatedAt.Time,
+	return &ProviderModel{
+		ID:                     spm.ID,
+		ProviderMinorVersionID: spm.ProviderMinorVersionID,
+		Name:                   spm.ModelName,
+		Status:                 spm.Status,
+		Source:                 pgtypeTextToPtr(spm.Source),
+		CheckedOn:              pgtypeTextToPtr(spm.CheckedOn),
+		DeprecationDate:        pgtypeTextToPtr(spm.DeprecationDate),
+		Successor:              pgtypeTextToPtr(spm.Successor),
+		Pricing:                model.Pricing,
+		CreatedAt:              spm.CreatedAt.Time,
+		UpdatedAt:              spm.UpdatedAt.Time,
 	}, nil
 }
 
@@ -937,10 +898,10 @@ func (r *SQLCRepository) GetPatchVersionDefinition(ctx context.Context, provider
 	return definition, nil
 }
 
-// DeleteProviderDocsByVersionIDTx removes all documentation for a specific version within an existing transaction
-func (r *SQLCRepository) DeleteProviderDocsByVersionIDTx(ctx context.Context, tx pgx.Tx, versionID int32) error {
+// DeleteProviderModelsByVersionIDTx removes all models for a specific version within an existing transaction
+func (r *SQLCRepository) DeleteProviderModelsByVersionIDTx(ctx context.Context, tx pgx.Tx, versionID int32) error {
 	q := sqlc.New(tx)
-	return q.DeleteProviderDocsByVersionID(ctx, versionID)
+	return q.DeleteProviderModelsByVersionID(ctx, versionID)
 }
 
 // BeginTx starts a new database transaction
@@ -953,12 +914,6 @@ func (r *SQLCRepository) UpsertProviderMinorVersionTx(ctx context.Context, tx pg
 	q := sqlc.New(tx)
 
 	categoriesJSON, _ := json.Marshal(version.Categories)
-
-	// Handle DocsIndex: only marshal if not nil, otherwise pass nil to preserve existing value
-	var docsIndexJSON []byte
-	if version.DocsIndex != nil {
-		docsIndexJSON, _ = json.Marshal(version.DocsIndex)
-	}
 
 	// Determine if this version should be latest by comparing with current latest
 	isLatest, err := r.determineIsLatestInTransaction(ctx, q, version.ProviderName, version.Version)
@@ -984,12 +939,9 @@ func (r *SQLCRepository) UpsertProviderMinorVersionTx(ctx context.Context, tx pg
 		Provider:         version.Provider,
 		Description:      ptrToPgtypeText(version.Description),
 		Categories:       categoriesJSON,
-		LogoPath:         ptrToPgtypeText(version.LogoPath),
-		BannerPath:       ptrToPgtypeText(version.BannerPath),
-		DocsChecksum:     ptrToPgtypeText(version.DocsChecksum),
+		Icon:             version.Icon,
+		ModelsChecksum:   ptrToPgtypeText(version.ModelsChecksum),
 		MetadataChecksum: ptrToPgtypeText(version.MetadataChecksum),
-		DocsIndex:        docsIndexJSON,
-		DocVersion:       version.DocVersion,
 	})
 
 	if err != nil {
@@ -1015,27 +967,4 @@ func (r *SQLCRepository) AcquireAdvisoryLock(ctx context.Context, tx pgx.Tx, pro
 		})
 	}
 	return nil
-}
-
-// GetCurrentDocVersion gets the current doc_version for a provider version
-func (r *SQLCRepository) GetCurrentDocVersion(ctx context.Context, providerName, version string) (int32, error) {
-	docVersion, err := r.queries.GetCurrentDocVersion(ctx, sqlc.GetCurrentDocVersionParams{
-		ProviderName: providerName,
-		MinorVersion: version,
-	})
-	if err != nil {
-		if err == pgx.ErrNoRows {
-			return 0, errs.NewNotFoundError(errs.CodeProviderVersionNotFound, "provider version not found", map[string]any{
-				"provider_name": providerName,
-				"version":       version,
-			})
-		}
-		return 0, errs.NewDatabaseError("failed to get current doc version", map[string]any{
-			"provider_name": providerName,
-			"version":       version,
-			"error":         err.Error(),
-		})
-	}
-
-	return docVersion, nil
 }

@@ -27,7 +27,6 @@ import (
 	"github.com/wso2/modelhub/internal/logging"
 	"github.com/wso2/modelhub/internal/provider"
 	"github.com/wso2/modelhub/internal/sync"
-	"github.com/wso2/modelhub/internal/url"
 )
 
 func main() {
@@ -59,22 +58,10 @@ func main() {
 	// Initialize repository
 	providerRepo := provider.NewSQLCRepository(database)
 
-	// Initialize URL service
-	urlService := url.NewService(&cfg.Storage)
-
 	// Initialize services
-	providerService := provider.NewService(providerRepo, logger, urlService, cfg)
+	providerService := provider.NewService(providerRepo, logger, cfg)
 
-	// Initialize Azure storage
-	azureStorage, err := sync.NewAzureStorage(cfg, logger)
-	if err != nil {
-		logger.Fatal("Failed to initialize Azure storage", zap.Error(err))
-	}
-
-	syncService := sync.NewService(logger, azureStorage, providerService)
-
-	// Initialize cleanup queue for document version management
-	sync.InitializeCleanupQueue(logger, azureStorage)
+	syncService := sync.NewService(logger, providerService)
 
 	// Setup HTTP router
 	router := httpPkg.SetupRouter(cfg, providerService, syncService, logger)
@@ -105,11 +92,6 @@ func main() {
 	<-quit
 
 	logger.Info("Shutting down server...")
-
-	// Shutdown cleanup queue first
-	if cleanupQueue := sync.GetCleanupQueue(); cleanupQueue != nil {
-		cleanupQueue.Shutdown()
-	}
 
 	// Graceful shutdown with timeout
 	ctx, cancel := context.WithTimeout(context.Background(), time.Duration(cfg.Server.ShutdownTimeout)*time.Second)

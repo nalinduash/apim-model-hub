@@ -26,7 +26,6 @@ type Config struct {
 	Database DatabaseConfig
 	CORS     CORSConfig
 	Logging  LoggingConfig
-	Storage  StorageConfig
 	Provider ProviderConfig
 }
 
@@ -71,16 +70,6 @@ type LoggingConfig struct {
 	Format string // json, console
 }
 
-// StorageConfig holds Azure storage-related configuration
-type StorageConfig struct {
-	AccountName   string
-	AccountKey    string
-	ContainerName string
-	BasePath      string
-	RetryAttempts int
-	RetryDelay    int // in seconds
-}
-
 // ProviderConfig holds provider-related configuration
 type ProviderConfig struct {
 	ProviderResolveMaxBatchSize int
@@ -122,14 +111,6 @@ func Load() (*Config, error) {
 		Logging: LoggingConfig{
 			Level:  getEnv("LOG_LEVEL", "debug"),
 			Format: getEnv("LOG_FORMAT", "json"),
-		},
-		Storage: StorageConfig{
-			AccountName:   getEnv("AZURE_STORAGE_ACCOUNT_NAME", ""),
-			AccountKey:    getEnv("AZURE_STORAGE_ACCOUNT_KEY", ""),
-			ContainerName: getEnv("AZURE_STORAGE_CONTAINER_NAME", ""),
-			BasePath:      getEnv("PROVIDER_BASE_PATH", "providers"),
-			RetryAttempts: getEnvAsInt("AZURE_STORAGE_RETRY_ATTEMPTS", constants.DefaultStorageRetryAttempts),
-			RetryDelay:    getEnvAsInt("AZURE_STORAGE_RETRY_DELAY", constants.DefaultStorageRetryDelay),
 		},
 		Provider: ProviderConfig{
 			ProviderResolveMaxBatchSize: getEnvAsInt("PROVIDER_RESOLVE_MAX_BATCH_SIZE", constants.MaxProviderResolveBatchSize),
@@ -250,27 +231,6 @@ func (c *Config) Validate() *errs.AppError {
 		return errs.NewValidationError("invalid log format", map[string]any{
 			"log_format":    c.Logging.Format,
 			"valid_formats": []string{"json", "console"},
-		})
-	}
-
-	// Validate storage configuration
-	if c.Storage.AccountName == "" {
-		return errs.NewValidationError("azure storage account name is required", nil)
-	}
-	if c.Storage.ContainerName == "" {
-		return errs.NewValidationError("azure storage container name is required", nil)
-	}
-	if c.Storage.BasePath == "" {
-		return errs.NewValidationError("provider base path is required", nil)
-	}
-	if c.Storage.RetryAttempts < 0 {
-		return errs.NewValidationError("retry attempts must be non-negative", map[string]any{
-			"retry_attempts": c.Storage.RetryAttempts,
-		})
-	}
-	if c.Storage.RetryDelay <= 0 {
-		return errs.NewValidationError("retry delay must be positive", map[string]any{
-			"retry_delay": c.Storage.RetryDelay,
 		})
 	}
 

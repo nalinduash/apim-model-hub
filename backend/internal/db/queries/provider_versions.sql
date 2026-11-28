@@ -6,8 +6,8 @@
 
 -- name: GetProviderVersion :one
 SELECT id, provider_name, minor_version, is_latest, display_name, provider, description,
-       categories, logo_path, banner_path,
-       docs_checksum, metadata_checksum, doc_version,
+       categories, (icon IS NOT NULL)::BOOLEAN AS has_icon,
+       models_checksum, metadata_checksum,
        created_at, updated_at
 FROM provider_minor_version
 WHERE provider_name = $1 AND minor_version = $2;
@@ -15,11 +15,6 @@ WHERE provider_name = $1 AND minor_version = $2;
 -- name: AcquireAdvisoryLock :exec
 -- Acquire transaction-scoped advisory lock at provider level
 SELECT pg_advisory_xact_lock(hashtext($1));
-
--- name: GetCurrentDocVersion :one
--- Get only the doc_version for cleanup operations
-SELECT doc_version FROM provider_minor_version
-WHERE provider_name = $1 AND minor_version = $2;
 
 -- name: GetProviderDefinition :one
 SELECT ppv.definition_yaml
@@ -29,15 +24,15 @@ WHERE ppv.provider_name = $1
 ORDER BY ppv.patch_version DESC
 LIMIT 1;
 
--- name: GetDocsIndex :one
-SELECT docs_index, doc_version
+-- name: GetProviderIcon :one
+SELECT icon
 FROM provider_minor_version
 WHERE provider_name = $1 AND minor_version = $2;
 
 -- name: GetLatestProviderVersion :one
 SELECT id, provider_name, minor_version, is_latest, display_name, provider, description,
-       categories, logo_path, banner_path,
-       docs_checksum, metadata_checksum, doc_version,
+       categories, (icon IS NOT NULL)::BOOLEAN AS has_icon,
+       models_checksum, metadata_checksum,
        created_at, updated_at
 FROM provider_minor_version
 WHERE provider_name = $1 AND is_latest = TRUE;
@@ -48,8 +43,8 @@ WHERE provider_name = $1 AND is_latest = TRUE;
 
 -- name: ListProviderVersions :many
 SELECT id, provider_name, minor_version, is_latest, display_name, provider, description,
-       categories, logo_path, banner_path,
-       docs_checksum, metadata_checksum, doc_version,
+       categories, (icon IS NOT NULL)::BOOLEAN AS has_icon,
+       models_checksum, metadata_checksum,
        created_at, updated_at
 FROM provider_minor_version
 WHERE provider_name = $1
@@ -69,18 +64,13 @@ WITH search_context AS (
 scored AS (
     SELECT
         pmv.id, pmv.provider_name, pmv.minor_version, pmv.is_latest, pmv.display_name,
-        pmv.provider, pmv.description, pmv.categories, pmv.logo_path, pmv.banner_path,
-        pmv.doc_version, pmv.created_at, pmv.updated_at,
+        pmv.provider, pmv.description, pmv.categories, (pmv.icon IS NOT NULL)::BOOLEAN AS has_icon,
+        pmv.created_at, pmv.updated_at,
         CASE
             WHEN sc.no_search THEN 1.0
             ELSE (
                 ts_rank(pmv.display_name_tsvector, sc.query) * 2.0 +
-                ts_rank(pmv.description_tsvector, sc.query) * 1.5 +
-                COALESCE((
-                    SELECT MAX(ts_rank(pd.content_tsvector, sc.query))
-                    FROM provider_docs pd
-                    WHERE pd.provider_minor_version_id = pmv.id
-                ), 0) * 1.0
+                ts_rank(pmv.description_tsvector, sc.query) * 1.5
             )
         END as search_rank,
         COUNT(*) OVER() as total_count
@@ -89,16 +79,13 @@ scored AS (
     WHERE pmv.is_latest = TRUE
       AND (sc.no_search OR
            pmv.display_name_tsvector @@ sc.query OR
-           pmv.description_tsvector @@ sc.query OR
-           EXISTS (SELECT 1 FROM provider_docs pd
-                   WHERE pd.provider_minor_version_id = pmv.id
-                     AND pd.content_tsvector @@ sc.query))
+           pmv.description_tsvector @@ sc.query)
       AND ($2::text[] IS NULL OR pmv.categories ?| $2::text[])
       AND ($3::text[] IS NULL OR pmv.provider = ANY($3::text[]))
 )
 SELECT
     id, provider_name, minor_version, is_latest, display_name, provider, description,
-    categories, logo_path, banner_path, doc_version, created_at, updated_at, total_count
+    categories, has_icon, created_at, updated_at, total_count
 FROM scored
 ORDER BY
     search_rank DESC,
@@ -112,8 +99,8 @@ WITH provider_counts AS (
     WHERE is_latest = TRUE
 )
 SELECT pmv.id, pmv.provider_name, pmv.minor_version, pmv.is_latest, pmv.display_name,
-       pmv.provider, pmv.description, pmv.categories, pmv.logo_path, pmv.banner_path,
-       pmv.doc_version, pmv.created_at, pmv.updated_at, pc.total_count
+       pmv.provider, pmv.description, pmv.categories, (pmv.icon IS NOT NULL)::BOOLEAN AS has_icon,
+       pmv.created_at, pmv.updated_at, pc.total_count
 FROM provider_minor_version pmv
 CROSS JOIN provider_counts pc
 WHERE pmv.is_latest = TRUE
@@ -132,8 +119,8 @@ provider_counts AS (
     SELECT COUNT(*) as total_count FROM filtered_providers
 )
 SELECT pmv.id, pmv.provider_name, pmv.minor_version, pmv.is_latest, pmv.display_name,
-       pmv.provider, pmv.description, pmv.categories, pmv.logo_path, pmv.banner_path,
-       pmv.doc_version, pmv.created_at, pmv.updated_at, pc.total_count
+       pmv.provider, pmv.description, pmv.categories, (pmv.icon IS NOT NULL)::BOOLEAN AS has_icon,
+       pmv.created_at, pmv.updated_at, pc.total_count
 FROM provider_minor_version pmv
 CROSS JOIN provider_counts pc
 WHERE pmv.is_latest = TRUE
@@ -180,14 +167,11 @@ INSERT INTO provider_minor_version (
     provider,
     description,
     categories,
-    logo_path,
-    banner_path,
-    docs_checksum,
-    metadata_checksum,
-    docs_index,
-    doc_version
+    icon,
+    models_checksum,
+    metadata_checksum
 ) VALUES (
-    $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13
+    $1, $2, $3, $4, $5, $6, $7, $8, $9, $10
 )
 ON CONFLICT (provider_name, minor_version)
 DO UPDATE SET
@@ -197,16 +181,13 @@ DO UPDATE SET
     provider = CASE WHEN EXCLUDED.provider IS NOT NULL THEN EXCLUDED.provider ELSE provider_minor_version.provider END,
     description = CASE WHEN EXCLUDED.description IS NOT NULL THEN EXCLUDED.description ELSE provider_minor_version.description END,
     categories = CASE WHEN EXCLUDED.categories IS NOT NULL THEN EXCLUDED.categories ELSE provider_minor_version.categories END,
-    logo_path = CASE WHEN EXCLUDED.logo_path IS NOT NULL THEN EXCLUDED.logo_path ELSE provider_minor_version.logo_path END,
-    banner_path = CASE WHEN EXCLUDED.banner_path IS NOT NULL THEN EXCLUDED.banner_path ELSE provider_minor_version.banner_path END,
-    docs_checksum = CASE WHEN EXCLUDED.docs_checksum IS NOT NULL THEN EXCLUDED.docs_checksum ELSE provider_minor_version.docs_checksum END,
+    icon = CASE WHEN EXCLUDED.icon IS NOT NULL THEN EXCLUDED.icon ELSE provider_minor_version.icon END,
+    models_checksum = CASE WHEN EXCLUDED.models_checksum IS NOT NULL THEN EXCLUDED.models_checksum ELSE provider_minor_version.models_checksum END,
     metadata_checksum = CASE WHEN EXCLUDED.metadata_checksum IS NOT NULL THEN EXCLUDED.metadata_checksum ELSE provider_minor_version.metadata_checksum END,
-    docs_index = CASE WHEN EXCLUDED.docs_index IS NOT NULL THEN EXCLUDED.docs_index ELSE provider_minor_version.docs_index END,
-    doc_version = CASE WHEN EXCLUDED.doc_version IS NOT NULL THEN EXCLUDED.doc_version ELSE provider_minor_version.doc_version END,
     updated_at = NOW()
 RETURNING id, provider_name, minor_version, is_latest, display_name, provider, description,
-         categories, logo_path, banner_path,
-         docs_checksum, metadata_checksum, docs_index, doc_version,
+         categories, (icon IS NOT NULL)::BOOLEAN AS has_icon,
+         models_checksum, metadata_checksum,
          created_at, updated_at;
 
 -- name: InsertProviderPatchVersion :one
@@ -311,8 +292,8 @@ ORDER BY ppv.provider_name, ppv.major_version DESC, ppv.minor_version DESC, ppv.
 -- DELETE OPERATIONS (for rollback functionality)
 -- =============================================================================
 
--- name: DeleteProviderDocsByVersionID :exec
-DELETE FROM provider_docs
+-- name: DeleteProviderModelsByVersionID :exec
+DELETE FROM provider_models
 WHERE provider_minor_version_id = $1;
 
 

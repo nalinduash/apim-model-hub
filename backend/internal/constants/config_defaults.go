@@ -25,10 +25,6 @@ const (
 	// CORS Configuration Defaults
 	DefaultCORSMaxAgeHours = 12 // Default CORS max age in hours
 
-	// Storage Configuration Defaults
-	DefaultStorageRetryAttempts = 3 // Default Azure storage retry attempts
-	DefaultStorageRetryDelay    = 2 // Default retry delay in seconds
-
 	// Provider Configuration Defaults
 	DefaultProviderHTTPTimeout         = 30  // Default HTTP timeout in seconds
 	DefaultProviderSyncTimeout         = 300 // Default sync timeout in seconds (5 minutes)

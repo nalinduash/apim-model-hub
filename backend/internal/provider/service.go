@@ -26,24 +26,21 @@ import (
 	"github.com/wso2/modelhub/internal/constants"
 	"github.com/wso2/modelhub/internal/errs"
 	"github.com/wso2/modelhub/internal/logging"
-	"github.com/wso2/modelhub/internal/url"
 )
 
 // Service implements business logic for providers
 type Service struct {
 	repo                        Repository
 	logger                      *logging.Logger
-	urlService                  *url.Service
 	providerResolveMaxBatchSize int
 	cfg                         *config.Config
 }
 
 // NewService creates a new provider service
-func NewService(repo Repository, logger *logging.Logger, urlService *url.Service, cfg *config.Config) *Service {
+func NewService(repo Repository, logger *logging.Logger, cfg *config.Config) *Service {
 	return &Service{
 		repo:                        repo,
 		logger:                      logger,
-		urlService:                  urlService,
 		providerResolveMaxBatchSize: cfg.Provider.ProviderResolveMaxBatchSize,
 		cfg:                         cfg,
 	}
@@ -142,25 +139,15 @@ func (s *Service) GetProviderDefinition(ctx context.Context, name, version strin
 	return []byte(definitionYAML), nil
 }
 
-// DocsIndexInfo represents documentation index information
-type DocsIndexInfo struct {
-	DocsIndex   *DocsIndex
-	StoragePath string
-	DocVersion  int32
-}
-
-// GetDocsIndex retrieves the documentation index for a provider version
-// Returns the docs_index along with the relative storage path and base URL
-func (s *Service) GetDocsIndex(ctx context.Context, name, version string) (*DocsIndexInfo, error) {
-	// Optimized: fetch only docs_index column (not entire row)
-	docsIndexInfo, err := s.repo.GetDocsIndex(ctx, name, version)
+// GetProviderIcon retrieves the icon of a provider version
+func (s *Service) GetProviderIcon(ctx context.Context, name, version string) ([]byte, error) {
+	// Optimized: fetch only icon column (not entire row)
+	icon, err := s.repo.GetProviderIcon(ctx, name, version)
 	if err != nil {
 		return nil, err
 	}
 
-	docsIndexInfo.StoragePath = s.urlService.GenerateDocsStoragePath(name, version, docsIndexInfo.DocVersion)
-
-	return docsIndexInfo, nil
+	return icon, nil
 }
 
 // getAllowedCategories returns the combined list of allowed categories
@@ -384,21 +371,6 @@ func (s *Service) ResolveProviderVersions(ctx context.Context, requests []*Provi
 	return response, nil
 }
 
-// GenerateAssetURL converts a relative asset path to a complete asset URL
-func (s *Service) GenerateAssetURL(provider *ProviderVersion, relativePath *string) *string {
-	if relativePath == nil || *relativePath == "" {
-		return nil
-	}
-
-	if s.urlService == nil {
-		// Fallback to relative path if URL service not available
-		return relativePath
-	}
-
-	fullURL := s.urlService.GenerateAssetURL(provider.ProviderName, provider.Version, provider.DocVersion, *relativePath)
-	return &fullURL
-}
-
 // New methods for two-table architecture logic
 
 // ReleaseProviderVersion handles PROVIDER RELEASE flow (definition storage)
@@ -483,14 +455,14 @@ func (s *Service) UpsertProviderMinorVersionTx(ctx context.Context, tx pgx.Tx, v
 	return s.repo.UpsertProviderMinorVersionTx(ctx, tx, version)
 }
 
-// DeleteProviderDocsByVersionIDTx removes all documentation for a specific version within an existing transaction
-func (s *Service) DeleteProviderDocsByVersionIDTx(ctx context.Context, tx pgx.Tx, versionID int32) error {
-	return s.repo.DeleteProviderDocsByVersionIDTx(ctx, tx, versionID)
+// DeleteProviderModelsByVersionIDTx removes all models for a specific version within an existing transaction
+func (s *Service) DeleteProviderModelsByVersionIDTx(ctx context.Context, tx pgx.Tx, versionID int32) error {
+	return s.repo.DeleteProviderModelsByVersionIDTx(ctx, tx, versionID)
 }
 
-// UpsertProviderDocTx creates or updates a documentation page within an existing transaction
-func (s *Service) UpsertProviderDocTx(ctx context.Context, tx pgx.Tx, doc *ProviderDoc) (*ProviderDoc, error) {
-	return s.repo.UpsertProviderDocTx(ctx, tx, doc)
+// UpsertProviderModelTx creates or updates a model within an existing transaction
+func (s *Service) UpsertProviderModelTx(ctx context.Context, tx pgx.Tx, model *ProviderModel) (*ProviderModel, error) {
+	return s.repo.UpsertProviderModelTx(ctx, tx, model)
 }
 
 // AcquireAdvisoryLock acquires a transaction-scoped advisory lock to prevent concurrent access to the same provider version

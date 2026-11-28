@@ -10,6 +10,7 @@
 package handlers
 
 import (
+	"fmt"
 	"strconv"
 	"strings"
 
@@ -21,6 +22,7 @@ import (
 	"github.com/wso2/modelhub/internal/http/middleware"
 	"github.com/wso2/modelhub/internal/logging"
 	"github.com/wso2/modelhub/internal/provider"
+	"github.com/wso2/modelhub/internal/validation"
 )
 
 // ProviderHandler handles provider-related HTTP requests
@@ -206,21 +208,21 @@ func (h *ProviderHandler) GetProviderDefinition(c *gin.Context) {
 	c.Data(constants.HTTPStatusOK, "text/yaml", definition)
 }
 
-// GetAllDocs handles GET /providers/{name}/versions/{version}/docs
-// Returns the documentation index with relative storage paths
-func (h *ProviderHandler) GetDocs(c *gin.Context) {
+// GetProviderIcon handles GET /providers/{name}/versions/{version}/icon
+// Returns the icon image published with the provider version
+func (h *ProviderHandler) GetProviderIcon(c *gin.Context) {
 	name := c.Param("name")
 	version := c.Param("version")
 
-	h.logger.Info("Get documentation index request received",
+	h.logger.Info("Get provider icon request received",
 		zap.String("method", c.Request.Method),
 		zap.String("path", c.Request.URL.Path),
 		zap.String("provider_name", name),
 		zap.String("version", version))
 
-	docsIndexInfo, err := h.service.GetDocsIndex(c.Request.Context(), name, version)
+	icon, err := h.service.GetProviderIcon(c.Request.Context(), name, version)
 	if err != nil {
-		h.logger.Error("Failed to get documentation index",
+		h.logger.Error("Failed to get provider icon",
 			zap.String("provider_name", name),
 			zap.String("version", version),
 			zap.Error(err))
@@ -228,14 +230,17 @@ func (h *ProviderHandler) GetDocs(c *gin.Context) {
 		return
 	}
 
-	response := toDocsIndexResponseDTO(docsIndexInfo)
-
-	h.logger.Info("Get documentation index completed successfully",
+	h.logger.Info("Get provider icon completed successfully",
 		zap.String("provider_name", name),
-		zap.String("version", version),
-		zap.Bool("has_index", docsIndexInfo.DocsIndex != nil))
+		zap.String("version", version))
 
-	middleware.SendSuccess(c, response)
+	// Return raw image without envelope; SVG icons are detected as text
+	contentType := validation.DetectMimeType(icon)
+	if !strings.HasPrefix(contentType, "image/") {
+		contentType = "image/svg+xml"
+	}
+	c.Header("X-Content-Type-Options", "nosniff")
+	c.Data(constants.HTTPStatusOK, contentType, icon)
 }
 
 // GetCategories handles GET /providers/categories
@@ -356,18 +361,10 @@ func (h *ProviderHandler) toProviderDTO(v *provider.ProviderVersion) dto.Provide
 		desc = *v.Description
 	}
 
-	logoURL := ""
-	if v.LogoPath != nil {
-		if generated := h.service.GenerateAssetURL(v, v.LogoPath); generated != nil {
-			logoURL = *generated
-		}
-	}
-
-	bannerURL := ""
-	if v.BannerPath != nil {
-		if generated := h.service.GenerateAssetURL(v, v.BannerPath); generated != nil {
-			bannerURL = *generated
-		}
+	iconURL := ""
+	if v.HasIcon {
+		// Relative, so it resolves against wherever the API is mounted
+		iconURL = fmt.Sprintf("providers/%s/versions/%s/icon", v.ProviderName, v.Version)
 	}
 
 	return dto.ProviderDTO{
@@ -377,72 +374,9 @@ func (h *ProviderHandler) toProviderDTO(v *provider.ProviderVersion) dto.Provide
 		Description: desc,
 		Provider:    v.Provider,
 		Categories:  v.Categories,
-		LogoURL:     logoURL,
-		BannerURL:   bannerURL,
+		IconURL:     iconURL,
 		IsLatest:    v.IsLatest,
 	}
-}
-
-// toDocsIndexResponseDTO converts service DocsIndexInfo to DTO
-func toDocsIndexResponseDTO(info *provider.DocsIndexInfo) dto.DocsIndexResponseDTO {
-	if info == nil || info.DocsIndex == nil {
-		return dto.DocsIndexResponseDTO{}
-	}
-
-	response := dto.DocsIndexResponseDTO{
-		Provider:    info.DocsIndex.Provider,
-		Version:     info.DocsIndex.Version,
-		Entry:       info.DocsIndex.Entry,
-		Navigation:  convertDocsPages(info.DocsIndex.Navigation),
-		StoragePath: info.StoragePath,
-	}
-
-	return response
-}
-
-// convertDocsPages recursively converts DocsPage slices from domain to DTO with depth limit
-func convertDocsPages(pages []provider.DocsPage) []dto.DocsPageDTO {
-	return convertDocsPagesWithDepth(pages, 0, constants.MaxNavigationDepth)
-}
-
-// convertDocsPagesWithDepth recursively converts DocsPage slices with depth protection
-func convertDocsPagesWithDepth(pages []provider.DocsPage, currentDepth int, maxDepth int) []dto.DocsPageDTO {
-	if len(pages) == 0 {
-		return nil
-	}
-
-	if currentDepth >= maxDepth {
-		// Prevent excessive recursion, treat remaining as files without children
-		result := make([]dto.DocsPageDTO, 0, len(pages))
-		for _, page := range pages {
-			pageDTO := dto.DocsPageDTO{
-				Type:  page.Type,
-				Title: page.Title,
-				Path:  page.Path,
-				// Children omitted to prevent deep recursion
-			}
-			result = append(result, pageDTO)
-		}
-		return result
-	}
-
-	result := make([]dto.DocsPageDTO, 0, len(pages))
-	for _, page := range pages {
-		pageDTO := dto.DocsPageDTO{
-			Type:  page.Type,
-			Title: page.Title,
-			Path:  page.Path,
-		}
-
-		// Recursively convert children with depth check
-		if len(page.Children) > 0 {
-			pageDTO.Children = convertDocsPagesWithDepth(page.Children, currentDepth+1, maxDepth)
-		}
-
-		result = append(result, pageDTO)
-	}
-
-	return result
 }
 
 // parseCommaSeparatedValues parses comma-separated values from query parameters

@@ -45,6 +45,7 @@ var ValidMimeTypes = map[string][]string{
 	".md":   {"text/markdown", "text/plain"},
 	".yaml": {"application/x-yaml", "text/plain"},
 	".yml":  {"application/x-yaml", "text/plain"},
+	".json": {"application/json", "text/plain"},
 	".zip":  {"application/zip"},
 }
 

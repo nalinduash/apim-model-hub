@@ -50,33 +50,6 @@ type PaginationDTO struct {
 	Total  int `json:"total"`
 }
 
-// DocsAllResponseDTO contains all documentation pages as an array
-type DocsAllResponseDTO []DocsSingleResponseDTO
-
-// DocsSingleResponseDTO represents a single documentation page
-type DocsSingleResponseDTO struct {
-	Page    string `json:"page"`
-	Format  string `json:"format"`
-	Content string `json:"content"`
-}
-
-// DocsIndexResponseDTO represents the documentation index with storage information
-type DocsIndexResponseDTO struct {
-	Provider    string        `json:"provider"`
-	Version     string        `json:"version"`
-	Entry       string        `json:"entry"`
-	Navigation  []DocsPageDTO `json:"navigation"`
-	StoragePath string        `json:"storagePath,omitempty"` // Storage URL for the provider docs
-}
-
-// DocsPageDTO represents a single documentation page or folder in the index
-type DocsPageDTO struct {
-	Type     string        `json:"type,omitempty"` // "file" or "folder"
-	Title    string        `json:"title"`
-	Path     string        `json:"path,omitempty"`     // Relative path for files
-	Children []DocsPageDTO `json:"children,omitempty"` // For folders
-}
-
 // ProviderMetadataDTO represents provider metadata
 type ProviderMetadataDTO struct {
 	DisplayName string   `json:"displayName" binding:"required"`
@@ -129,7 +102,6 @@ type ProviderDTO struct {
 	Description string   `json:"description,omitempty"`
 	Provider    string   `json:"provider"`
 	Categories  []string `json:"categories"`
-	LogoURL     string   `json:"logoUrl,omitempty"`
-	BannerURL   string   `json:"bannerUrl,omitempty"`
+	IconURL     string   `json:"iconUrl,omitempty"` // Relative to the API's base URL
 	IsLatest    bool     `json:"isLatest"`
 }

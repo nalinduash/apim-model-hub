@@ -16,6 +16,13 @@ const (
 	PatchVersionRegex = `^\d+\.\d+\.\d+$`
 )
 
+// Model statuses (how far a model's pricing has been checked)
+const (
+	ModelStatusUnverified   = "unverified"
+	ModelStatusCrossChecked = "cross-checked"
+	ModelStatusVerified     = "verified"
+)
+
 // Version resolution types
 const (
 	VersionResolutionExact = "exact"

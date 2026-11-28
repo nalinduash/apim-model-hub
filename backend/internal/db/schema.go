@@ -59,14 +59,11 @@ func CreateSchema(pool *pgxpool.Pool, logger *zap.Logger) error {
 		provider VARCHAR(100) NOT NULL,
 		description TEXT,
 		categories JSONB,
-		logo_path VARCHAR(500),
-		banner_path VARCHAR(500),
+		icon BYTEA,
 
-		-- Documentation Checksums and Index
-		docs_checksum VARCHAR(64),
+		-- Models and Metadata Checksums
+		models_checksum VARCHAR(64),
 		metadata_checksum VARCHAR(64),
-		docs_index JSONB,
-		doc_version INTEGER NOT NULL DEFAULT 1,
 
 		-- Search Optimization (generated columns for efficient full-text search)
 		display_name_tsvector tsvector GENERATED ALWAYS AS (to_tsvector('english', display_name)) STORED,
@@ -77,8 +74,7 @@ func CreateSchema(pool *pgxpool.Pool, logger *zap.Logger) error {
 		updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
 		
 		-- Constraints
-		UNIQUE(provider_name, minor_version),
-		UNIQUE(provider_name, minor_version, doc_version)
+		UNIQUE(provider_name, minor_version)
 	);`
 
 	// Provider patch version table with patch-specific data (independent of minor version)
@@ -134,29 +130,32 @@ func CreateSchema(pool *pgxpool.Pool, logger *zap.Logger) error {
 		UNIQUE(provider_name, version)
 	);`
 
-	// Provider documentation table (references provider_minor_version directly)
-	providerDocsTable := `
-	CREATE TABLE IF NOT EXISTS provider_docs (
+	// Provider models table (references provider_minor_version directly)
+	providerModelsTable := `
+	CREATE TABLE IF NOT EXISTS provider_models (
 		-- Primary Key
 		id SERIAL PRIMARY KEY,
-		
+
 		-- Foreign Key to Minor Version
 		provider_minor_version_id INTEGER NOT NULL REFERENCES provider_minor_version(id) ON DELETE CASCADE,
-		
-		-- Documentation Content
-		page VARCHAR(50) NOT NULL,
-		content_url VARCHAR(1000) NOT NULL,
-		extracted_text TEXT NOT NULL, -- Plain text extracted from markdown for search
-		
-		-- Search Optimization (generated search vector)
-		content_tsvector tsvector GENERATED ALWAYS AS (to_tsvector('english', extracted_text)) STORED,
-		
+
+		-- Model Identity
+		model_name VARCHAR(255) NOT NULL,
+
+		-- Model Metadata
+		status VARCHAR(20) NOT NULL,
+		source VARCHAR(255),
+		checked_on VARCHAR(40),
+		deprecation_date VARCHAR(40),
+		successor VARCHAR(255),
+		pricing JSONB NOT NULL DEFAULT '{}'::JSONB, -- The gateway's model_prices.json entry, as published
+
 		-- Audit Timestamps
 		created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
 		updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-		
+
 		-- Constraints
-		UNIQUE(provider_minor_version_id, page)
+		UNIQUE(provider_minor_version_id, model_name)
 	);`
 
 	// ==============================================================================
@@ -175,9 +174,9 @@ func CreateSchema(pool *pgxpool.Pool, logger *zap.Logger) error {
 			BEFORE UPDATE ON provider_patch_version 
 			FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();`,
 
-		`DROP TRIGGER IF EXISTS update_provider_docs_updated_at ON provider_docs;
-		 CREATE TRIGGER update_provider_docs_updated_at 
-			BEFORE UPDATE ON provider_docs 
+		`DROP TRIGGER IF EXISTS update_provider_models_updated_at ON provider_models;
+		 CREATE TRIGGER update_provider_models_updated_at
+			BEFORE UPDATE ON provider_models  
 			FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();`,
 	}
 
@@ -229,16 +228,12 @@ func CreateSchema(pool *pgxpool.Pool, logger *zap.Logger) error {
 			ON provider_patch_version (provider_name, major_version DESC, minor_version DESC, patch_version DESC);`,
 
 		// ------------------------------------------------------------------------------
-		// Provider Documentation Indexes
+		// Provider Models Indexes
 		// ------------------------------------------------------------------------------
 
-		// Page lookup within provider
-		`CREATE INDEX IF NOT EXISTS idx_provider_docs_page
-			ON provider_docs (provider_minor_version_id, page);`,
-
-		// Full-text search on documentation content
-		`CREATE INDEX IF NOT EXISTS idx_provider_docs_search
-			ON provider_docs USING gin(content_tsvector);`,
+		// Model lookup within provider
+		`CREATE INDEX IF NOT EXISTS idx_provider_models_name
+			ON provider_models (provider_minor_version_id, model_name);`,
 	}
 
 	// Execute function creation
@@ -251,9 +246,9 @@ func CreateSchema(pool *pgxpool.Pool, logger *zap.Logger) error {
 	}
 
 	// Execute table creation
-	tables := []string{providerMinorVersionTable, providerPatchVersionTable, providerDocsTable}
+	tables := []string{providerMinorVersionTable, providerPatchVersionTable, providerModelsTable}
 	for i, tableSQL := range tables {
-		tableNames := []string{"provider_minor_version", "provider_patch_version", "provider_docs"}
+		tableNames := []string{"provider_minor_version", "provider_patch_version", "provider_models"}
 		logger.Info("Creating table", zap.String("table", tableNames[i]))
 		if _, err := pool.Exec(ctx, tableSQL); err != nil {
 			return fmt.Errorf("failed to create table %s: %w", tableNames[i], err)

@@ -12,27 +12,8 @@ package provider
 import (
 	"database/sql/driver"
 	"encoding/json"
-	"fmt"
 	"time"
-
-	"github.com/wso2/modelhub/internal/errs"
 )
-
-// DocsIndex represents the navigation structure for documentation
-type DocsIndex struct {
-	Provider   string     `json:"provider"`
-	Version    string     `json:"version"`
-	Entry      string     `json:"entry"`
-	Navigation []DocsPage `json:"navigation"`
-}
-
-// DocsPage represents a single documentation page or folder
-type DocsPage struct {
-	Type     string     `json:"type,omitempty"` // "file" or "folder"
-	Title    string     `json:"title"`
-	Path     string     `json:"path,omitempty"`     // For files
-	Children []DocsPage `json:"children,omitempty"` // For folders
-}
 
 // ProviderMinorVersion represents a minor version with shared metadata
 type ProviderMinorVersion struct {
@@ -46,14 +27,12 @@ type ProviderMinorVersion struct {
 	Provider    string
 	Description *string
 	Categories  StringArray
-	LogoPath    *string
-	BannerPath  *string
+	Icon        []byte
+	HasIcon     bool
 
-	// Documentation checksums and index
-	DocsChecksum     *string
+	// Models and metadata checksums
+	ModelsChecksum   *string
 	MetadataChecksum *string
-	DocsIndex        *DocsIndex
-	DocVersion       int32
 
 	CreatedAt time.Time
 	UpdatedAt time.Time
@@ -90,13 +69,11 @@ type ProviderVersion struct {
 	Provider    string
 	Description *string
 	Categories  StringArray
-	LogoPath    *string
-	BannerPath  *string
+	HasIcon     bool
 
-	// Documentation checksums and index
-	DocsChecksum     *string
+	// Models and metadata checksums
+	ModelsChecksum   *string
 	MetadataChecksum *string
-	DocVersion       int32
 
 	// For API compatibility - definition is fetched from latest patch version
 	DefinitionYAML string `json:"definition_yaml,omitempty"`
@@ -105,13 +82,17 @@ type ProviderVersion struct {
 	UpdatedAt time.Time
 }
 
-// ProviderDoc represents a documentation page
-type ProviderDoc struct {
+// ProviderModel represents a model of a provider version
+type ProviderModel struct {
 	ID                     int32
 	ProviderMinorVersionID int32
-	Page                   string
-	ContentURL             string
-	ExtractedText          *string // Plain text extracted from markdown for search
+	Name                   string
+	Status                 string
+	Source                 *string
+	CheckedOn              *string
+	DeprecationDate        *string
+	Successor              *string
+	Pricing                map[string]any // The gateway's model_prices.json entry, as published
 	CreatedAt              time.Time
 	UpdatedAt              time.Time
 }
@@ -141,92 +122,6 @@ func (s StringArray) Value() (driver.Value, error) {
 		return json.Marshal([]string{})
 	}
 	return json.Marshal(s)
-}
-
-// Scan implements the sql.Scanner interface for DocsIndex
-func (d *DocsIndex) Scan(value interface{}) error {
-	if value == nil {
-		*d = DocsIndex{}
-		return nil
-	}
-
-	bytes, ok := value.([]byte)
-	if !ok {
-		*d = DocsIndex{}
-		return nil
-	}
-
-	if err := json.Unmarshal(bytes, d); err != nil {
-		return errs.NewValidationError("failed to unmarshal docs_index", map[string]any{"error": err.Error()})
-	}
-
-	// Validate schema after unmarshal
-	if err := d.Validate(); err != nil {
-		return err
-	}
-
-	return nil
-}
-
-// Validate checks if DocsIndex has required fields and valid structure
-func (d *DocsIndex) Validate() *errs.AppError {
-	if d.Provider == "" {
-		return errs.NewValidationError("docs_index.provider is required", nil)
-	}
-	if d.Version == "" {
-		return errs.NewValidationError("docs_index.version is required", nil)
-	}
-	// Entry can be empty if there are no docs
-	// Navigation can be nil (treated as empty)
-	if d.Navigation != nil {
-		// Validate navigation structure
-		for i, page := range d.Navigation {
-			if err := validateDocsPage(page, fmt.Sprintf("navigation[%d]", i)); err != nil {
-				return err
-			}
-		}
-	}
-
-	return nil
-}
-
-// validateDocsPage recursively validates a DocsPage and its children
-func validateDocsPage(page DocsPage, path string) *errs.AppError {
-	if page.Title == "" {
-		return errs.NewValidationError("title is required", map[string]any{"path": path})
-	}
-
-	// Type should be "file" or "folder" if specified
-	if page.Type != "" && page.Type != "file" && page.Type != "folder" {
-		return errs.NewValidationError("type must be 'file' or 'folder'", map[string]any{
-			"path": path,
-			"type": page.Type,
-		})
-	}
-
-	// If type is file, path should be specified
-	if page.Type == "file" && page.Path == "" {
-		return errs.NewValidationError("path is required for file type", map[string]any{"path": path})
-	}
-
-	// If type is folder, should have children
-	if page.Type == "folder" && len(page.Children) == 0 {
-		return errs.NewValidationError("children is required for folder type", map[string]any{"path": path})
-	}
-
-	// Validate children recursively
-	for i, child := range page.Children {
-		if err := validateDocsPage(child, fmt.Sprintf("%s.children[%d]", path, i)); err != nil {
-			return err
-		}
-	}
-
-	return nil
-}
-
-// Value implements the driver.Valuer interface for DocsIndex
-func (d DocsIndex) Value() (driver.Value, error) {
-	return json.Marshal(d)
 }
 
 // ProviderFilters holds filter criteria for listing providers

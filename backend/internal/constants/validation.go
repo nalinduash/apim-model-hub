@@ -29,6 +29,7 @@ const (
 	MaxDisplayNameLength  = 100  // Maximum display name length
 	MaxDescriptionLength  = 1500 // Maximum description length
 	MaxProviderLength     = 100  // Maximum provider name length
+	MaxModelNameLength    = 255  // Maximum model name length
 
 	// Version Component Limits
 	MinVersionComponents   = 1 // Minimum version components (major only)

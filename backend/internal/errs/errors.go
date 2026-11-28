@@ -19,8 +19,7 @@ type Code string
 const (
 	CodeProviderVersionNotFound    Code = "PROVIDER_VERSION_NOT_FOUND"
 	CodeProviderDefinitionNotFound Code = "PROVIDER_DEFINITION_NOT_FOUND"
-	CodeDocNotFound                Code = "DOC_NOT_FOUND"
-	CodeDocsIndexNotFound          Code = "DOCS_INDEX_NOT_FOUND"
+	CodeProviderIconNotFound       Code = "PROVIDER_ICON_NOT_FOUND"
 	CodeValidationError            Code = "VALIDATION_ERROR"
 	CodeConflictError              Code = "CONFLICT_ERROR"
 	CodeSyncFetchFailed            Code = "SYNC_FETCH_FAILED"

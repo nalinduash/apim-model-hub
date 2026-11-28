@@ -28,16 +28,9 @@ type ProviderCreationRequest struct {
 	ProviderName string
 	Version      string // minor version (x.x)
 	Metadata     ProviderMetadataRequest
-	DocsZip      FileData
-	RequestID    string // for temp blob naming
-}
-
-// DocumentationCreationRequest represents a domain-level documentation request
-type DocumentationCreationRequest struct {
-	ProviderName  string
-	Version       string              // minor version (x.x)
-	Documentation map[string]FileData // key: doc type
-	Assets        map[string]FileData // key: asset path
+	ModelsFile   FileData
+	IconFile     *FileData // optional; nil keeps the stored icon
+	RequestID    string    // for request tracing
 }
 
 // ProviderMetadataRequest represents metadata for provider creation
@@ -47,8 +40,17 @@ type ProviderMetadataRequest struct {
 	Provider    string   `json:"provider"`
 	Description string   `json:"description"`
 	Categories  []string `json:"categories"`
-	LogoPath    string   `json:"logoPath"`
-	BannerPath  string   `json:"bannerPath"`
+}
+
+// ProviderModelRequest represents one model in models.json
+type ProviderModelRequest struct {
+	Name            string         `json:"name"`
+	Status          string         `json:"status"`
+	Source          string         `json:"source"`
+	CheckedOn       string         `json:"checkedOn"`
+	DeprecationDate string         `json:"deprecationDate"`
+	Successor       string         `json:"successor"`
+	Pricing         map[string]any `json:"pricing"` // The gateway's model_prices.json entry
 }
 
 // SyncResult represents the result of a sync operation
@@ -89,21 +91,37 @@ func (r *ProviderCreationRequest) Validate() *errs.AppError {
 		return err
 	}
 
-	// Validate docs zip file
-	if err := r.validateDocsZipFile(); err != nil {
+	// Validate models file
+	if err := r.validateModelsFile(); err != nil {
 		return err
 	}
 
 	return nil
 }
 
-// validateDocsZipFile validates the docs zip file
-func (r *ProviderCreationRequest) validateDocsZipFile() *errs.AppError {
-	if r.DocsZip.Filename == "" {
-		return errs.NewValidationError("docs zip file is required", nil)
+// validateModelsFile validates the models file
+func (r *ProviderCreationRequest) validateModelsFile() *errs.AppError {
+	if r.ModelsFile.Filename == "" {
+		return errs.NewValidationError("models file is required", nil)
 	}
-	if r.DocsZip.Content == "" {
-		return errs.NewValidationError("docs zip file content cannot be empty", nil)
+	if r.ModelsFile.Content == "" {
+		return errs.NewValidationError("models file content cannot be empty", nil)
+	}
+	return nil
+}
+
+// Validate validates a model of models.json
+func (m *ProviderModelRequest) Validate() *errs.AppError {
+	if err := provider.ValidateModelName(m.Name); err != nil {
+		return err
+	}
+	if err := provider.ValidateModelStatus(m.Status); err != nil {
+		return err
+	}
+	if m.Pricing == nil {
+		return errs.NewValidationError("model pricing is required", map[string]any{
+			"model": m.Name,
+		})
 	}
 	return nil
 }

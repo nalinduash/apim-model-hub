@@ -12,14 +12,12 @@ package constants
 const (
 	// File Size Limits (in bytes using bit-shift for clarity)
 
-	// ZIP Archive Limits
-	MaxZipTotalSize = 50 << 20 // 50MB total uncompressed ZIP size limit
-	MaxZipFileSize  = 10 << 20 // 10MB per individual file in ZIP
-	MaxZipFileCount = 1000     // Maximum number of files in ZIP archive
-	MaxDocsZipSize  = 20 << 20 // 20MB maximum for documentation ZIP files
+	// Provider File Limits
+	MaxModelsFileSize = 20 << 20 // 20MB maximum for models JSON files
+	MaxIconSize       = 1 << 20  // 1MB maximum for provider icons
 
 	// Multipart Form Limits
-	ProviderCreationMultipartLimit = 100 << 20 // 100MB for provider creation (docs zip)
+	ProviderCreationMultipartLimit = 100 << 20 // 100MB for provider creation (models file and icon)
 	ProviderReleaseMultipartLimit  = 10 << 20  // 10MB for provider release (definition file)
 
 	// Provider File Limits (consolidating from provider package)

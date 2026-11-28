@@ -63,7 +63,7 @@ func SetupRouter(
 	apiV1.GET("/providers/:name/versions", validationMW.ValidateProviderName(), validationMW.ValidatePagination(), providerHandler.ListProviderVersions)
 	apiV1.GET("/providers/:name/versions/:version", validationMW.ValidateProviderName(), validationMW.ValidateMinorVersion(), providerHandler.GetProviderVersionDetail)
 	apiV1.GET("/providers/:name/versions/:version/definition", validationMW.ValidateProviderName(), validationMW.ValidateMinorVersion(), providerHandler.GetProviderDefinition)
-	apiV1.GET("/providers/:name/versions/:version/docs", validationMW.ValidateProviderName(), validationMW.ValidateMinorVersion(), providerHandler.GetDocs)
+	apiV1.GET("/providers/:name/versions/:version/icon", validationMW.ValidateProviderName(), validationMW.ValidateMinorVersion(), providerHandler.GetProviderIcon)
 
 	// Internal routes under /api/v1/internal
 	internal := apiV1.Group("/internal")

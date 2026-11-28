@@ -16,7 +16,7 @@
  * under the License.
  */
 
-import { FilterState, ProvidersListParams } from './types';
+import { FilterState, Model, ProvidersListParams } from './types';
 import { PAGINATION_DEFAULTS } from './constants';
 
 /**
@@ -188,7 +188,61 @@ export function generateRoute(
 export const routes = {
   providerDetail: (providerName: string) =>
     generateRoute('/providers/:name', { name: providerName }),
+  // The model name may hold "/", so it is encoded whole and matched as the rest of the path
+  modelDetail: (providerName: string, modelName: string) =>
+    `/models/${encodeURIComponent(providerName)}/${encodeURIComponent(modelName)}`,
 };
+
+/**
+ * Reads a numeric field of a model's pricing entry
+ */
+export function getPricingNumber(
+  model: Model,
+  field: string
+): number | undefined {
+  const value = model.pricing[field];
+  return typeof value === 'number' ? value : undefined;
+}
+
+/**
+ * Converts a per-token price to the per-million-tokens price providers publish
+ */
+export function toPricePerMillion(
+  perToken: number | undefined
+): number | undefined {
+  return perToken === undefined ? undefined : perToken * 1_000_000;
+}
+
+/**
+ * Formats US dollars, with enough digits for small prices
+ */
+export function formatUsd(value: number | undefined): string {
+  if (value === undefined) return '—';
+  return new Intl.NumberFormat('en-US', {
+    style: 'currency',
+    currency: 'USD',
+    minimumFractionDigits: 2,
+    maximumFractionDigits: value !== 0 && Math.abs(value) < 0.01 ? 6 : 4,
+  }).format(value);
+}
+
+/**
+ * Formats a token count compactly, e.g. 128000 -> "128K"
+ */
+export function formatTokens(value: number | undefined): string {
+  if (value === undefined) return '—';
+  return new Intl.NumberFormat('en-US', {
+    notation: 'compact',
+    maximumFractionDigits: 1,
+  }).format(value);
+}
+
+/**
+ * Turns a pricing field into a label, e.g. "input_cost_per_token" -> "Input cost per token"
+ */
+export function toFieldLabel(field: string): string {
+  return capitalize(field.replace(/_/g, ' '));
+}
 
 /**
  * Provider docs are authored with repo-relative links of the canonical shape

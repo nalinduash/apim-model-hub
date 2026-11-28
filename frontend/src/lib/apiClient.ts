@@ -20,6 +20,8 @@ import {
   BaseResponse,
   PaginatedResponse,
   Provider,
+  Model,
+  ModelsListParams,
   DocsIndexData,
   ProvidersListParams,
   ProviderVersionsParams,
@@ -256,6 +258,25 @@ class ModelHubApiClient {
 
       throw new ApiError(0, 'UNKNOWN_ERROR', MESSAGES.ERROR_UNKNOWN);
     }
+  }
+
+  /**
+   * List the models of every provider's latest version with filtering, sorting and pagination
+   */
+  async listModels(
+    params: ModelsListParams = {}
+  ): Promise<PaginatedResponse<Model[]>> {
+    const queryString = this.buildQueryString(params);
+    return this.fetchWithError(`/models${queryString}`);
+  }
+
+  /**
+   * Get a model of a provider's latest version (the model name may hold "/")
+   */
+  async getModel(provider: string, name: string): Promise<BaseResponse<Model>> {
+    const encodedProvider = encodeURIComponent(provider);
+    const encodedName = name.split('/').map(encodeURIComponent).join('/');
+    return this.fetchWithError(`/models/${encodedProvider}/${encodedName}`);
   }
 
   /**

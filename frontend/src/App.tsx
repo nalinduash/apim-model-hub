@@ -29,6 +29,7 @@ import { ErrorBoundary } from '@/components/common/ErrorBoundary';
 import { AppLayout } from '@/components/layout/AppLayout';
 import { HomePage } from '@/pages/HomePage';
 import { ProviderDetailPage } from '@/pages/ProviderDetailPage';
+import { ModelsPage } from '@/pages/ModelsPage';
 import { CustomPolicyGuidePage } from '@/pages/PolicyDevelopmentGuidePage';
 
 export function App() {
@@ -53,6 +54,7 @@ export function App() {
                   path={ROUTES.PROVIDER_DETAIL}
                   element={<ProviderDetailPage />}
                 />
+                <Route path={ROUTES.MODELS} element={<ModelsPage />} />
                 <Route
                   path={ROUTES.POLICY_GUIDE}
                   element={<CustomPolicyGuidePage />}

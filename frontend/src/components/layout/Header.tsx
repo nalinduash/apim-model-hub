@@ -32,7 +32,10 @@ import ChoreoLabsLogoWhite from '@/images/Logo/ChoreoLabs-White.svg';
 import ChoreoLabsLogoNavy from '@/images/Logo/ChoreoLabs-Navy.svg';
 import { useTheme as useColorMode } from '@/contexts/ThemeContext';
 
-const navigationItems: { label: string; path: string }[] = [];
+const navigationItems: { label: string; path: string }[] = [
+  { label: 'Providers', path: ROUTES.HOME },
+  { label: 'Models', path: ROUTES.MODELS },
+];
 
 export function Header() {
   const theme = useTheme();

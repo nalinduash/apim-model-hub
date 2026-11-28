@@ -110,8 +110,18 @@ export function HomePage() {
                 </Typography>
                 <Stack
                   direction="row"
+                  spacing={2}
                   justifyContent={{ xs: 'center', md: 'flex-start' }}
                 >
+                  <Button
+                    component={RouterLink}
+                    to={ROUTES.MODELS}
+                    size="large"
+                    variant="outlined"
+                    color="inherit"
+                  >
+                    Browse Models
+                  </Button>
                   <Button
                     component={RouterLink}
                     to={ROUTES.POLICY_GUIDE}

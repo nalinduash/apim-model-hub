@@ -94,6 +94,22 @@ export interface DocsPage {
   children?: DocsPage[];
 }
 
+// Model types - match API spec Model schema
+export type ModelStatus = 'unverified' | 'cross-checked' | 'verified';
+export type ModelSort = 'name' | 'inputCost' | 'outputCost' | 'contextWindow';
+export type SortOrder = 'asc' | 'desc';
+
+export interface Model {
+  provider: string;
+  name: string;
+  status: ModelStatus;
+  source?: string;
+  checkedOn?: string;
+  deprecationDate?: string;
+  successor?: string;
+  pricing: Record<string, unknown>; // The gateway's model_prices.json entry
+}
+
 // Health check
 export interface HealthData {
   status: string;
@@ -119,6 +135,16 @@ export interface ProvidersListParams {
   hostingTypes?: string;
   wireFormat?: string;
   wireFormats?: string;
+  offset?: number;
+  limit?: number;
+}
+
+export interface ModelsListParams {
+  search?: string;
+  provider?: string;
+  status?: string;
+  sort?: ModelSort;
+  order?: SortOrder;
   offset?: number;
   limit?: number;
 }

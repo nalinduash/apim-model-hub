@@ -26,5 +26,7 @@ export const ROUTES = {
   HOME: '/',
   PROVIDERS: '/providers',
   PROVIDER_DETAIL: '/providers/:name',
+  MODELS: '/models',
+  MODEL_DETAIL: '/models/:provider/*',
   POLICY_GUIDE: '/policy-development-guide',
 } as const;

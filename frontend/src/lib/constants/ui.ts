@@ -29,6 +29,28 @@ export const TIMING = {
   CACHE_DURATION: 5 * 60 * 1000, // 5 minutes
 } as const;
 
+// Model statuses, in the order the status filter lists them
+export const MODEL_STATUSES = [
+  'unverified',
+  'cross-checked',
+  'verified',
+] as const;
+
+export const MODEL_STATUS_LABELS = {
+  unverified: 'Unverified',
+  'cross-checked': 'Cross-checked',
+  verified: 'Verified',
+} as const;
+
+// What each status means, shown on hover
+export const MODEL_STATUS_HINTS = {
+  unverified:
+    'Imported from the gateway pricing file. Nobody has checked it against the provider yet.',
+  'cross-checked':
+    'Agrees with an independent price list. Both could still share an old value.',
+  verified: "A person checked the price on the provider's own pricing page.",
+} as const;
+
 // Pagination defaults
 export const PAGINATION_DEFAULTS = {
   OFFSET: 0,

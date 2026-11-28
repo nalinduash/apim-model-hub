@@ -97,7 +97,7 @@ src/
 │   ├── ModelsPage.tsx
 │   ├── ModelDetailPage.tsx
 │   ├── ComparePage.tsx
-│   └── CustomPolicyGuidePage.tsx
+│   └── ProviderDevelopmentGuidePage.tsx
 ├── App.tsx            # Main component
 └── main.tsx           # Entry point
 ```

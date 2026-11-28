@@ -375,7 +375,7 @@ function MarkdownRendererWithAnchors({ content }: { content: string }) {
   );
 }
 
-export function CustomPolicyGuidePage() {
+export function CustomProviderGuidePage() {
   const [content, setContent] = React.useState<string>('');
   const [isLoading, setIsLoading] = React.useState(true);
   const [error, setError] = React.useState<string | null>(null);
@@ -389,13 +389,13 @@ export function CustomPolicyGuidePage() {
         setIsLoading(true);
         setError(null);
         const modules = import.meta.glob(
-          '/src/content/policy-hub-contributor-guide.md',
+          '/src/content/model-hub-contributor-guide.md',
           {
             as: 'raw',
           }
         );
 
-        const loader = modules['/src/content/policy-hub-contributor-guide.md'];
+        const loader = modules['/src/content/model-hub-contributor-guide.md'];
         if (!loader) {
           throw new Error('Guide markdown not found');
         }
@@ -430,8 +430,8 @@ export function CustomPolicyGuidePage() {
       {/* Breadcrumb */}
       <Breadcrumb
         items={[
-          { label: 'Policy Hub', path: ROUTES.HOME },
-          { label: 'Policy Guide', current: true },
+          { label: 'Model Hub', path: ROUTES.HOME },
+          { label: 'Provider Guide', current: true },
         ]}
       />
 
@@ -446,7 +446,7 @@ export function CustomPolicyGuidePage() {
             fontSize: { xs: '1.5rem', sm: '2rem', md: '2.125rem' },
           }}
         >
-          Policy Development Guide
+          Provider Development Guide
         </Typography>
 
         <Typography
@@ -458,14 +458,14 @@ export function CustomPolicyGuidePage() {
             lineHeight: { xs: 1.5, md: 1.6 },
           }}
         >
-          Learn how to create, package, and publish policies for the WSO2 API
-          Platform
+          Learn how to define, validate, and publish LLM providers and models
+          for the WSO2 AI Gateway
         </Typography>
         {/* 
         <Alert severity="info" sx={{ mb: { xs: 3, md: 4 } }}>
           <Typography variant="body2" sx={{ fontSize: { xs: '0.875rem', md: '1rem' } }}>
-            This guide provides comprehensive instructions for developing custom
-            policies. For questions or support, visit our{' '}
+            This guide provides comprehensive instructions for defining custom
+            providers. For questions or support, visit our{' '}
             <Link
               href="https://stackoverflow.com/questions/tagged/wso2"
               target="_blank"

@@ -19,8 +19,8 @@
 import { Box } from '@wso2/oxygen-ui';
 
 /*
- * "Policy file → validation hub → Policy Hub catalog". Orange packets carry the policy across, the hub
- * rings while it validates, and the new catalog card lights up when the policy lands.
+ * "Provider file → validation hub → Model Hub catalog". Orange packets carry the provider across, the hub
+ * rings while it validates, and the new catalog card lights up when the provider lands.
  */
 
 const W = 1200;
@@ -334,7 +334,7 @@ const field = buildField();
 const specks = buildSpecks();
 const ringDots = buildRing();
 
-/** Illustration: a policy file is validated and published into the Policy Hub catalog. */
+/** Illustration: a provider file is validated and published into the Model Hub catalog. */
 export function ContributeIllustration() {
   const animate = !reducedMotion();
 
@@ -370,7 +370,7 @@ export function ContributeIllustration() {
       <svg
         viewBox={`0 ${VY} ${W} ${VH}`}
         role="img"
-        aria-label="A policy file is validated and published to the Policy Hub catalog"
+        aria-label="A provider file is validated and published to the Model Hub catalog"
         fontFamily="inherit"
       >
         <defs>
@@ -458,7 +458,7 @@ export function ContributeIllustration() {
           />
         ))}
 
-        {/* source: policy.yaml */}
+        {/* source: provider.yaml */}
         <Card x={60} y={200} w={380} h={320} rx={22} chrome />
         <text
           x="124"
@@ -468,7 +468,7 @@ export function ContributeIllustration() {
           fill={T3}
           textAnchor="start"
         >
-          policy.yaml
+          provider.yaml
         </text>
         {YAML_BARS.map(([y, w, warm]) => (
           <Bar key={y} x={96} y={y} w={w} warm={warm} />
@@ -547,7 +547,7 @@ export function ContributeIllustration() {
           fill={T2}
           textAnchor="middle"
         >
-          Policy Hub
+          Model Hub
         </text>
         {CELLS.map((c, i) => {
           const last = i === 3;

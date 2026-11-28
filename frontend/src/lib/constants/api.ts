@@ -29,5 +29,5 @@ export const ROUTES = {
   MODELS: '/models',
   MODEL_DETAIL: '/models/:provider/*',
   COMPARE: '/compare',
-  POLICY_GUIDE: '/policy-development-guide',
+  PROVIDER_GUIDE: '/provider-development-guide',
 } as const;

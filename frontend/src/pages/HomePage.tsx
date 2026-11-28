@@ -124,12 +124,12 @@ export function HomePage() {
                   </Button>
                   <Button
                     component={RouterLink}
-                    to={ROUTES.POLICY_GUIDE}
+                    to={ROUTES.PROVIDER_GUIDE}
                     size="large"
                     variant="contained"
                     endIcon={<ArrowRight />}
                   >
-                    Contribute Policies
+                    Contribute Providers
                   </Button>
                 </Stack>
               </Box>
@@ -206,7 +206,7 @@ export function HomePage() {
                     fontSize: { xs: '2rem', md: '3rem' },
                   }}
                 >
-                  Built a policy worth sharing?
+                  Using a provider the Hub lacks?
                 </Typography>
                 <Typography
                   sx={{
@@ -218,18 +218,18 @@ export function HomePage() {
                     mb: 4,
                   }}
                 >
-                  Follow our step-by-step guide to create, validate, and publish
-                  your own policy. Share reusable governance and security
-                  controls with your teams.
+                  Follow our step-by-step guide to define, validate, and publish
+                  a provider and its models. Share the providers and prices
+                  your teams rely on.
                 </Typography>
                 <Button
                   component={RouterLink}
-                  to={ROUTES.POLICY_GUIDE}
+                  to={ROUTES.PROVIDER_GUIDE}
                   variant="contained"
                   size="large"
                   endIcon={<ArrowRight />}
                 >
-                  Go to Policy Guide
+                  Go to Provider Guide
                 </Button>
               </Box>
             </Grid>

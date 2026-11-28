@@ -32,7 +32,7 @@ import { ProviderDetailPage } from '@/pages/ProviderDetailPage';
 import { ModelsPage } from '@/pages/ModelsPage';
 import { ModelDetailPage } from '@/pages/ModelDetailPage';
 import { ComparePage } from '@/pages/ComparePage';
-import { CustomPolicyGuidePage } from '@/pages/PolicyDevelopmentGuidePage';
+import { CustomProviderGuidePage } from '@/pages/ProviderDevelopmentGuidePage';
 
 export function App() {
   // Derived from the <base> tag index.html injects at runtime, so the mount
@@ -63,8 +63,8 @@ export function App() {
                 />
                 <Route path={ROUTES.COMPARE} element={<ComparePage />} />
                 <Route
-                  path={ROUTES.POLICY_GUIDE}
-                  element={<CustomPolicyGuidePage />}
+                  path={ROUTES.PROVIDER_GUIDE}
+                  element={<CustomProviderGuidePage />}
                 />
               </Routes>
             </AppLayout>

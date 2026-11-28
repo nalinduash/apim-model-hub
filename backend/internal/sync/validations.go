@@ -14,9 +14,9 @@ import (
 
 	"github.com/gin-gonic/gin"
 
-	"github.com/wso2/policyhub/internal/constants"
-	"github.com/wso2/policyhub/internal/errs"
-	"github.com/wso2/policyhub/internal/validation"
+	"github.com/wso2/modelhub/internal/constants"
+	"github.com/wso2/modelhub/internal/errs"
+	"github.com/wso2/modelhub/internal/validation"
 )
 
 // ValidatePolicyCreationRequest validates the request for policy creation

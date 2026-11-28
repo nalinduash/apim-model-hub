@@ -17,8 +17,8 @@ import (
 
 	"go.uber.org/zap"
 
-	"github.com/wso2/policyhub/internal/constants"
-	"github.com/wso2/policyhub/internal/logging"
+	"github.com/wso2/modelhub/internal/constants"
+	"github.com/wso2/modelhub/internal/logging"
 )
 
 // CleanupTask represents a cleanup task for old document versions

@@ -16,10 +16,10 @@ import (
 	"github.com/gin-gonic/gin"
 	"go.uber.org/zap"
 
-	"github.com/wso2/policyhub/internal/constants"
-	"github.com/wso2/policyhub/internal/errs"
-	"github.com/wso2/policyhub/internal/logging"
-	"github.com/wso2/policyhub/internal/policy"
+	"github.com/wso2/modelhub/internal/constants"
+	"github.com/wso2/modelhub/internal/errs"
+	"github.com/wso2/modelhub/internal/logging"
+	"github.com/wso2/modelhub/internal/policy"
 )
 
 // ValidationMiddleware provides common request validation

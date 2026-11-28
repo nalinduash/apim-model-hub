@@ -16,8 +16,8 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 	"go.uber.org/zap"
 
-	"github.com/wso2/policyhub/internal/config"
-	"github.com/wso2/policyhub/internal/logging"
+	"github.com/wso2/modelhub/internal/config"
+	"github.com/wso2/modelhub/internal/logging"
 )
 
 // DB wraps the database connection

@@ -15,8 +15,8 @@ import (
 	"github.com/gin-gonic/gin"
 	"github.com/google/uuid"
 
-	"github.com/wso2/policyhub/internal/errs"
-	"github.com/wso2/policyhub/internal/http/dto"
+	"github.com/wso2/modelhub/internal/errs"
+	"github.com/wso2/modelhub/internal/http/dto"
 )
 
 // ErrorHandler is a middleware that handles errors and formats responses

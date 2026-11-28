@@ -16,8 +16,8 @@ import (
 	"strings"
 
 	"github.com/joho/godotenv"
-	"github.com/wso2/policyhub/internal/constants"
-	"github.com/wso2/policyhub/internal/errs"
+	"github.com/wso2/modelhub/internal/constants"
+	"github.com/wso2/modelhub/internal/errs"
 )
 
 // Config holds all application configuration

@@ -16,8 +16,8 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/wso2/policyhub/internal/constants"
-	"github.com/wso2/policyhub/internal/errs"
+	"github.com/wso2/modelhub/internal/constants"
+	"github.com/wso2/modelhub/internal/errs"
 )
 
 // DetectMimeType detects the MIME type from the buffer

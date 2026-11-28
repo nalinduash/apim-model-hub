@@ -14,8 +14,8 @@ import (
 
 	"github.com/gin-gonic/gin"
 
-	"github.com/wso2/policyhub/internal/http/dto"
-	"github.com/wso2/policyhub/internal/http/middleware"
+	"github.com/wso2/modelhub/internal/http/dto"
+	"github.com/wso2/modelhub/internal/http/middleware"
 )
 
 // HealthHandler handles health check requests

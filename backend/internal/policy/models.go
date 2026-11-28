@@ -15,7 +15,7 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/wso2/policyhub/internal/errs"
+	"github.com/wso2/modelhub/internal/errs"
 )
 
 // DocsIndex represents the navigation structure for documentation

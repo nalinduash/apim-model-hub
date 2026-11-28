@@ -1,4 +1,4 @@
-module github.com/wso2/policyhub
+module github.com/wso2/modelhub
 
 go 1.25.7
 

@@ -18,10 +18,10 @@ import (
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
-	"github.com/wso2/policyhub/internal/constants"
-	"github.com/wso2/policyhub/internal/db"
-	"github.com/wso2/policyhub/internal/db/sqlc"
-	"github.com/wso2/policyhub/internal/errs"
+	"github.com/wso2/modelhub/internal/constants"
+	"github.com/wso2/modelhub/internal/db"
+	"github.com/wso2/modelhub/internal/db/sqlc"
+	"github.com/wso2/modelhub/internal/errs"
 	"golang.org/x/mod/semver"
 )
 

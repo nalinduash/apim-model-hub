@@ -15,8 +15,8 @@ import (
 	"github.com/gin-gonic/gin"
 	"go.uber.org/zap"
 
-	"github.com/wso2/policyhub/internal/errs"
-	"github.com/wso2/policyhub/internal/logging"
+	"github.com/wso2/modelhub/internal/errs"
+	"github.com/wso2/modelhub/internal/logging"
 )
 
 // Recovery is a middleware that recovers from panics

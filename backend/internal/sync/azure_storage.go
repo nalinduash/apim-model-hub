@@ -27,10 +27,10 @@ import (
 	"github.com/Azure/azure-sdk-for-go/sdk/storage/azdatalake/directory"
 	"github.com/Azure/azure-sdk-for-go/sdk/storage/azdatalake/filesystem"
 	"github.com/Azure/azure-sdk-for-go/sdk/storage/azdatalake/service"
-	"github.com/wso2/policyhub/internal/config"
-	"github.com/wso2/policyhub/internal/errs"
-	"github.com/wso2/policyhub/internal/logging"
-	"github.com/wso2/policyhub/internal/url"
+	"github.com/wso2/modelhub/internal/config"
+	"github.com/wso2/modelhub/internal/errs"
+	"github.com/wso2/modelhub/internal/logging"
+	"github.com/wso2/modelhub/internal/url"
 	"go.uber.org/zap"
 )
 

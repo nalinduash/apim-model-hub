@@ -21,13 +21,13 @@ import (
 
 	"go.uber.org/zap"
 
-	"github.com/wso2/policyhub/internal/config"
-	"github.com/wso2/policyhub/internal/db"
-	httpPkg "github.com/wso2/policyhub/internal/http"
-	"github.com/wso2/policyhub/internal/logging"
-	"github.com/wso2/policyhub/internal/policy"
-	"github.com/wso2/policyhub/internal/sync"
-	"github.com/wso2/policyhub/internal/url"
+	"github.com/wso2/modelhub/internal/config"
+	"github.com/wso2/modelhub/internal/db"
+	httpPkg "github.com/wso2/modelhub/internal/http"
+	"github.com/wso2/modelhub/internal/logging"
+	"github.com/wso2/modelhub/internal/policy"
+	"github.com/wso2/modelhub/internal/sync"
+	"github.com/wso2/modelhub/internal/url"
 )
 
 func main() {

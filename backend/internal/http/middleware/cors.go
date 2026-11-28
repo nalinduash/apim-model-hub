@@ -15,7 +15,7 @@ import (
 	"github.com/gin-contrib/cors"
 	"github.com/gin-gonic/gin"
 
-	"github.com/wso2/policyhub/internal/config"
+	"github.com/wso2/modelhub/internal/config"
 )
 
 // CORS returns a CORS middleware with the given configuration

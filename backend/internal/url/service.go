@@ -14,7 +14,7 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/wso2/policyhub/internal/config"
+	"github.com/wso2/modelhub/internal/config"
 )
 
 // Service is responsible ONLY for Azure Blob URL and path generation

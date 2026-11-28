@@ -12,12 +12,12 @@ package http
 import (
 	"github.com/gin-gonic/gin"
 
-	"github.com/wso2/policyhub/internal/config"
-	"github.com/wso2/policyhub/internal/http/handlers"
-	"github.com/wso2/policyhub/internal/http/middleware"
-	"github.com/wso2/policyhub/internal/logging"
-	"github.com/wso2/policyhub/internal/policy"
-	"github.com/wso2/policyhub/internal/sync"
+	"github.com/wso2/modelhub/internal/config"
+	"github.com/wso2/modelhub/internal/http/handlers"
+	"github.com/wso2/modelhub/internal/http/middleware"
+	"github.com/wso2/modelhub/internal/logging"
+	"github.com/wso2/modelhub/internal/policy"
+	"github.com/wso2/modelhub/internal/sync"
 )
 
 // Router sets up all HTTP routes

@@ -19,8 +19,8 @@ import (
 	"github.com/google/uuid"
 	"go.uber.org/zap"
 
-	"github.com/wso2/policyhub/internal/constants"
-	"github.com/wso2/policyhub/internal/logging"
+	"github.com/wso2/modelhub/internal/constants"
+	"github.com/wso2/modelhub/internal/logging"
 )
 
 // Logger is a middleware that logs HTTP requests

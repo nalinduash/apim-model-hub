@@ -18,12 +18,12 @@ import (
 	"go.uber.org/zap"
 	"gopkg.in/yaml.v3"
 
-	"github.com/wso2/policyhub/internal/constants"
-	"github.com/wso2/policyhub/internal/errs"
-	"github.com/wso2/policyhub/internal/http/dto"
-	"github.com/wso2/policyhub/internal/http/middleware"
-	"github.com/wso2/policyhub/internal/logging"
-	"github.com/wso2/policyhub/internal/sync"
+	"github.com/wso2/modelhub/internal/constants"
+	"github.com/wso2/modelhub/internal/errs"
+	"github.com/wso2/modelhub/internal/http/dto"
+	"github.com/wso2/modelhub/internal/http/middleware"
+	"github.com/wso2/modelhub/internal/logging"
+	"github.com/wso2/modelhub/internal/sync"
 )
 
 // SyncHandler handles sync operations - thin layer that delegates to services

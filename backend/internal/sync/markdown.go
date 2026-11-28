@@ -20,8 +20,8 @@ import (
 	"golang.org/x/text/language"
 	"gopkg.in/yaml.v3"
 
-	"github.com/wso2/policyhub/internal/constants"
-	"github.com/wso2/policyhub/internal/policy"
+	"github.com/wso2/modelhub/internal/constants"
+	"github.com/wso2/modelhub/internal/policy"
 )
 
 var (

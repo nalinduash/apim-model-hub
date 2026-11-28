@@ -102,6 +102,42 @@ func TestParseModels(t *testing.T) {
 	}
 }
 
+func TestParseModelList(t *testing.T) {
+	s := newTestService(t)
+
+	req := validRequest()
+	req.ModelsFile.Content = `{"apiVersion":"modelhub.api-platform.wso2.com/v1alpha1","kind":"ModelList","provider":"openai",` +
+		`"models":[{"name":"gpt-4o","status":"verified","source":"https://openai.com/api/pricing","pricing":{"input_cost_per_token":2.5e-06}}]}`
+	models, err := s.parseModels(req)
+	if err != nil {
+		t.Fatalf("parseModels: %v", err)
+	}
+	if len(models) != 1 || models[0].Name != "gpt-4o" || models[0].Status != "verified" {
+		t.Errorf("models = %+v", models)
+	}
+
+	req.ModelsFile.Content = `{"kind":"ModelList","provider":"openai","models":[]}`
+	if models, err := s.parseModels(req); err != nil || len(models) != 0 {
+		t.Errorf("empty model list = %v, %v", models, err)
+	}
+
+	for name, content := range map[string]string{
+		"other provider":  `{"kind":"ModelList","provider":"anthropic","models":[]}`,
+		"no provider":     `{"kind":"ModelList","models":[]}`,
+		"other kind":      `{"kind":"ProviderDefinition","provider":"openai","models":[]}`,
+		"bad model":       `{"kind":"ModelList","provider":"openai","models":[{"name":"gpt-4o","status":"checked","pricing":{}}]}`,
+		"models not list": `{"kind":"ModelList","provider":"openai","models":{}}`,
+	} {
+		t.Run(name, func(t *testing.T) {
+			req := validRequest()
+			req.ModelsFile.Content = content
+			if _, err := s.parseModels(req); err == nil {
+				t.Error("invalid model list accepted")
+			}
+		})
+	}
+}
+
 func TestChecksumsAndUpdateType(t *testing.T) {
 	s := newTestService(t)
 	req := validRequest()

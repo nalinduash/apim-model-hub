@@ -411,6 +411,12 @@ Run with coverage:
 go test -v -cover ./...
 ```
 
+The publishing tests also run against PostgreSQL when `TEST_DATABASE_URL` is set; each test uses a schema of its own:
+
+```bash
+TEST_DATABASE_URL='postgres://modelhub:modelhub@localhost:5433/modelhub?sslmode=disable' go test ./...
+```
+
 ## 📊 Logging
 
 Structured JSON logging using Zap:

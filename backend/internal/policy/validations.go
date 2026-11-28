@@ -1,0 +1,238 @@
+/*
+ * Copyright (c) 2025, WSO2 LLC. (http://www.wso2.com). All Rights Reserved.
+ *
+ * This software is the property of WSO2 LLC. and its suppliers, if any.
+ * Dissemination of any information or reproduction of any material contained
+ * herein in any form is strictly forbidden, unless permitted by WSO2 expressly.
+ * You may not alter or remove any copyright or other notice from copies of this content.
+ */
+package policy
+
+import (
+	"fmt"
+	"regexp"
+	"strconv"
+	"strings"
+
+	"github.com/wso2/policyhub/internal/constants"
+	"github.com/wso2/policyhub/internal/errs"
+)
+
+var (
+	policyNameRegex   = regexp.MustCompile(PolicyNameRegex)
+	minorVersionRegex = regexp.MustCompile(MinorVersionRegex)
+	patchVersionRegex = regexp.MustCompile(PatchVersionRegex)
+)
+
+func validateNonEmptyMaxLen(value, field string, max int) *errs.AppError {
+	value = strings.TrimSpace(value)
+
+	if value == "" {
+		return errs.NewValidationError(fmt.Sprintf("%s cannot be empty", field), nil)
+	}
+	if len(value) > max {
+		return errs.NewValidationError(
+			fmt.Sprintf("%s too long (max %d characters)", field, max),
+			map[string]any{"maxLength": max},
+		)
+	}
+	return nil
+}
+
+func validateVersionParts(version string) *errs.AppError {
+	parts := strings.Split(version, ".")
+	for _, part := range parts {
+		if err := validateVersionNumber(part); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func validateVersionNumber(part string) *errs.AppError {
+	if len(part) > 1 && part[0] == '0' {
+		return errs.NewValidationError("version numbers cannot have leading zeros", map[string]any{"part": part})
+	}
+
+	n, err := strconv.Atoi(part)
+	if err != nil {
+		return errs.NewValidationError("invalid version number format", map[string]any{"part": part, "error": err.Error()})
+	}
+
+	if n < 0 {
+		return errs.NewValidationError("version numbers cannot be negative", map[string]any{"number": n})
+	}
+
+	if n > constants.MaxVersionNumber {
+		return errs.NewValidationError("version number too large", map[string]any{
+			"number": n,
+			"max":    constants.MaxVersionNumber,
+		})
+	}
+
+	return nil
+}
+
+// ValidatePolicyName validates a policy name
+func ValidatePolicyName(name string) *errs.AppError {
+	name = strings.TrimSpace(name)
+
+	if err := validateNonEmptyMaxLen(name, "policy name", constants.MaxPolicyNameLength); err != nil {
+		return err
+	}
+
+	if !policyNameRegex.MatchString(name) {
+		return errs.NewValidationError(
+			"policy name must contain only alphanumeric characters, hyphens, and underscores",
+			map[string]any{"pattern": PolicyNameRegex},
+		)
+	}
+
+	return nil
+}
+
+// ValidateMinorVersion validates x.x format
+func ValidateMinorVersion(version string) *errs.AppError {
+	version = strings.TrimSpace(version)
+
+	if err := validateNonEmptyMaxLen(version, "minor version", constants.MaxVersionLength); err != nil {
+		return err
+	}
+
+	if !minorVersionRegex.MatchString(version) {
+		return errs.NewValidationError(
+			"minor version must follow x.x format (e.g., 1.2)",
+			map[string]any{"pattern": MinorVersionRegex},
+		)
+	}
+
+	return validateVersionParts(version)
+}
+
+// ValidatePatchVersion validates x.x.x format
+func ValidatePatchVersion(version string) *errs.AppError {
+	version = strings.TrimSpace(version)
+
+	if err := validateNonEmptyMaxLen(version, "patch version", constants.MaxVersionLength); err != nil {
+		return err
+	}
+
+	if !patchVersionRegex.MatchString(version) {
+		return errs.NewValidationError(
+			"patch version must follow x.x.x format (e.g., 1.2.3)",
+			map[string]any{"pattern": PatchVersionRegex},
+		)
+	}
+
+	return validateVersionParts(version)
+}
+
+// ValidateDescription validates description length
+func ValidateDescription(description string) *errs.AppError {
+	if len(description) > constants.MaxDescriptionLength {
+		return errs.NewValidationError(
+			fmt.Sprintf("description too long (max %d characters)", constants.MaxDescriptionLength),
+			map[string]any{"maxLength": constants.MaxDescriptionLength},
+		)
+	}
+	return nil
+}
+
+// ValidateDisplayName validates display name
+func ValidateDisplayName(displayName string) *errs.AppError {
+	return validateNonEmptyMaxLen(
+		displayName,
+		"display name",
+		constants.MaxDisplayNameLength,
+	)
+}
+
+// ValidateProvider validates provider name
+func ValidateProvider(provider string) *errs.AppError {
+	return validateNonEmptyMaxLen(
+		provider,
+		"provider",
+		constants.MaxProviderLength,
+	)
+}
+
+// ValidateCategories validates categories against allowed list
+// Categories CAN be empty
+func ValidateCategories(categories, allowedCategories []string) *errs.AppError {
+	if len(categories) == 0 {
+		return nil
+	}
+
+	allowed := make(map[string]struct{}, len(allowedCategories))
+	for _, a := range allowedCategories {
+		allowed[strings.ToLower(strings.TrimSpace(a))] = struct{}{}
+	}
+
+	for i, c := range categories {
+		c = strings.ToLower(strings.TrimSpace(c))
+		if _, ok := allowed[c]; !ok {
+			return errs.NewValidationError(
+				fmt.Sprintf("category '%s' is not allowed", c),
+				map[string]any{
+					"index":    i,
+					"provided": c,
+					"allowed":  allowedCategories,
+				},
+			)
+		}
+	}
+
+	return nil
+}
+
+// ValidateSearch validates search query
+func ValidateSearch(search string) *errs.AppError {
+	if len(search) > constants.MaxSearchLength {
+		return errs.NewValidationError(
+			fmt.Sprintf("search term too long (max %d characters)", constants.MaxSearchLength),
+			map[string]any{"maxLength": constants.MaxSearchLength},
+		)
+	}
+
+	if strings.Count(search, "%") > constants.MaxWildcardCount {
+		return errs.NewValidationError(
+			"search term contains too many wildcard characters",
+			nil,
+		)
+	}
+
+	return nil
+}
+
+// ValidateVersionResolution validates version resolution strategy
+func ValidateVersionResolution(resolution string) *errs.AppError {
+	if resolution == "" {
+		return nil
+	}
+
+	allowed := []string{
+		VersionResolutionExact,
+		VersionResolutionPatch,
+		VersionResolutionMinor,
+	}
+
+	for _, v := range allowed {
+		if resolution == v {
+			return nil
+		}
+	}
+
+	return errs.NewValidationError(
+		"invalid version resolution strategy",
+		map[string]any{
+			"provided": resolution,
+			"allowed":  allowed,
+		},
+	)
+}
+
+// NormalizeVersion removes leading 'v' and trims spaces
+func NormalizeVersion(version string) string {
+	version = strings.TrimSpace(version)
+	return strings.TrimPrefix(version, "v")
+}

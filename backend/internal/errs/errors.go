@@ -1,0 +1,127 @@
+/*
+ * Copyright (c) 2025, WSO2 LLC. (http://www.wso2.com). All Rights Reserved.
+ *
+ * This software is the property of WSO2 LLC. and its suppliers, if any.
+ * Dissemination of any information or reproduction of any material contained
+ * herein in any form is strictly forbidden, unless permitted by WSO2 expressly.
+ * You may not alter or remove any copyright or other notice from copies of this content.
+ */
+
+package errs
+
+import (
+	"net/http"
+)
+
+// Code represents a machine-readable error code
+type Code string
+
+const (
+	CodePolicyVersionNotFound    Code = "POLICY_VERSION_NOT_FOUND"
+	CodePolicyDefinitionNotFound Code = "POLICY_DEFINITION_NOT_FOUND"
+	CodeDocNotFound              Code = "DOC_NOT_FOUND"
+	CodeDocsIndexNotFound        Code = "DOCS_INDEX_NOT_FOUND"
+	CodeValidationError          Code = "VALIDATION_ERROR"
+	CodeConflictError            Code = "CONFLICT_ERROR"
+	CodeSyncFetchFailed          Code = "SYNC_FETCH_FAILED"
+	CodeInternalServerError      Code = "INTERNAL_SERVER_ERROR"
+	CodeDatabaseError            Code = "DB_ERROR"
+	CodeUploadFailed             Code = "UPLOAD_FAILED"
+)
+
+// AppError represents a structured application error
+type AppError struct {
+	Code       Code           `json:"code"`
+	HTTPStatus int            `json:"-"`
+	Message    string         `json:"message"`
+	Details    map[string]any `json:"details,omitempty"`
+}
+
+// Error implements the error interface
+func (e *AppError) Error() string {
+	return string(e.Code) + ": " + e.Message
+}
+
+// NewValidationError creates a validation error
+func NewValidationError(msg string, details map[string]any) *AppError {
+	return &AppError{
+		Code:       CodeValidationError,
+		HTTPStatus: http.StatusBadRequest,
+		Message:    msg,
+		Details:    details,
+	}
+}
+
+// NewNotFoundError creates a not found error
+func NewNotFoundError(code Code, msg string, details map[string]any) *AppError {
+	return &AppError{
+		Code:       code,
+		HTTPStatus: http.StatusNotFound,
+		Message:    msg,
+		Details:    details,
+	}
+}
+
+// NewConflictError creates a conflict error
+func NewConflictError(code Code, msg string, details map[string]any) *AppError {
+	return &AppError{
+		Code:       code,
+		HTTPStatus: http.StatusConflict,
+		Message:    msg,
+		Details:    details,
+	}
+}
+
+// NewInternalError creates an internal server error
+func NewInternalError(msg string, details map[string]any) *AppError {
+	return &AppError{
+		Code:       CodeInternalServerError,
+		HTTPStatus: http.StatusInternalServerError,
+		Message:    msg,
+		Details:    details,
+	}
+}
+
+// NewDatabaseError creates a database error
+func NewDatabaseError(msg string, details map[string]any) *AppError {
+	return &AppError{
+		Code:       CodeDatabaseError,
+		HTTPStatus: http.StatusInternalServerError,
+		Message:    msg,
+		Details:    details,
+	}
+}
+
+// SanitizeDatabaseError creates a user-friendly database error without internal details
+func SanitizeDatabaseError(operation string) *AppError {
+	return &AppError{
+		Code:       CodeDatabaseError,
+		HTTPStatus: http.StatusInternalServerError,
+		Message:    "A database error occurred while processing your request",
+		Details:    map[string]any{"operation": operation},
+	}
+}
+
+// PolicyVersionNotFound creates a policy version not found error
+func PolicyVersionNotFound(name, version string) *AppError {
+	return NewNotFoundError(
+		CodePolicyVersionNotFound,
+		"Policy version not found",
+		map[string]any{
+			"policyName": name,
+			"version":    version,
+		},
+	)
+}
+
+// PolicyDefinitionNotFound creates a policy definition not found error
+func PolicyDefinitionNotFound(name, version string) *AppError {
+	return NewNotFoundError(
+		CodePolicyDefinitionNotFound,
+		"Policy definition not found",
+		map[string]any{
+			"policyName": name,
+			"version":    version,
+		},
+	)
+}

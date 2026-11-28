@@ -1,0 +1,312 @@
+# Copyright (c) 2025, WSO2 LLC. (http://www.wso2.com). All Rights Reserved.
+#
+# This software is the property of WSO2 LLC. and its suppliers, if any.
+# Dissemination of any information or reproduction of any material contained
+# herein in any form is strictly forbidden, unless permitted by WSO2 expressly.
+# You may not alter or remove any copyright or other notice from copies of this content.
+
+openapi: 3.0.3
+info:
+  title: Policy Hub Internal API v1
+  description: Internal API v1 for Policy Hub synchronization operations.
+  version: 1.0.0
+  contact:
+    name: WSO2
+    url: https://wso2.com
+
+servers:
+  - url: http://localhost:8080/api/v1/internal
+    description: Local development server
+  - url: https://internal.api.policyhub.wso2.com/api/v1/internal
+    description: Internal server
+
+tags:
+  - name: sync
+    description: Internal sync operations
+  - name: health
+    description: Health check operations
+
+paths:
+  /health:
+    get:
+      tags:
+        - health
+      summary: Health check endpoint
+      operationId: healthCheck
+      responses:
+        '200':
+          description: Service is healthy
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HealthResponse'
+        '500':
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /policies/{name}/versions/{version}:
+    post:
+      tags:
+        - sync
+      summary: Create policy version with multipart upload
+      operationId: createPolicyVersion
+      parameters:
+        - name: name
+          in: path
+          required: true
+          description: Policy name
+          schema:
+            type: string
+        - name: version
+          in: path
+          required: true
+          description: Policy version
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PolicySyncRequest'
+      responses:
+        '200':
+          description: Policy synced successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SyncStatusResponse'
+        '400':
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /policies/{name}/versions/{version}/release:
+    post:
+      tags:
+        - sync
+      summary: Release policy version with definition
+      description: Internal endpoint to notify policy module release with definition. Uses patch version (x.x.x) format.
+      operationId: releasePolicyVersion
+      parameters:
+        - name: name
+          in: path
+          required: true
+          description: Policy name
+          schema:
+            type: string
+        - name: version
+          in: path
+          required: true
+          description: Policy version (patch version format x.x.x)
+          schema:
+            type: string
+            pattern: '^\d+\.\d+\.\d+$'
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              properties:
+                definition:
+                  type: string
+                  format: binary
+                  description: Policy definition YAML file
+              required:
+                - definition
+      responses:
+        '200':
+          description: Policy released successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SyncStatusResponse'
+        '400':
+          description: Validation error or invalid request payload
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: Version already exists (immutable)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+components:
+  schemas:
+    ErrorResponse:
+      type: object
+      properties:
+        code:
+          type: integer
+          description: HTTP status code
+          example: 404
+        message:
+          type: string
+          description: Human-readable error message
+          example: "Policy version not found"
+        description:
+          type: string
+          description: Detailed error description
+          example: "Policy version not found"
+        moreInfo:
+          type: string
+          description: Additional information (usually empty)
+          example: ""
+        error:
+          type: array
+          items:
+            type: string
+          description: Additional error details (usually empty)
+          example: []
+      required:
+        - code
+        - message
+        - description
+        - moreInfo
+        - error
+
+    ResponseMeta:
+      type: object
+      properties:
+        trace_id:
+          type: string
+          example: "abc123"
+        timestamp:
+          type: string
+          format: date-time
+        request_id:
+          type: string
+          example: "xyz123"
+      required:
+        - trace_id
+        - timestamp
+        - request_id
+
+    SyncStatusResponse:
+      type: object
+      properties:
+        data:
+          $ref: '#/components/schemas/SyncStatus'
+        meta:
+          $ref: '#/components/schemas/ResponseMeta'
+      required:
+        - data
+        - meta
+
+    HealthResponse:
+      type: object
+      properties:
+        data:
+          type: object
+          properties:
+            status:
+              type: string
+              example: ok
+            timestamp:
+              type: string
+              format: date-time
+          required:
+            - status
+            - timestamp
+        meta:
+          $ref: '#/components/schemas/ResponseMeta'
+      required:
+        - data
+        - meta
+
+    SyncStatus:
+      type: object
+      properties:
+        policyName:
+          type: string
+          example: rate-limit
+        version:
+          type: string
+          example: "1.1"
+        status:
+          type: string
+          enum: [created, updated, released]
+          example: created
+      required:
+        - policyName
+        - version
+        - status
+
+    PolicyMetadata:
+      type: object
+      properties:
+        displayName:
+          type: string
+          example: Rate Limiting Policy
+          maxLength: 100
+        provider:
+          type: string
+          example: WSO2
+          maxLength: 100
+        description:
+          type: string
+          example: Rate limit traffic per minute
+          maxLength: 1000
+        categories:
+          type: array
+          items:
+            type: string
+            maxLength: 50
+          example: ["security", "traffic-control"]
+        logoUrl:
+          type: string
+          format: uri
+          example: https://policyhubstorage.blob.core.windows.net/policies/api-policies-rtest/sample-rate-limiting/1.1/v1/assets/logo.svg
+        bannerUrl:
+          type: string
+          format: uri
+          example: https://policyhubstorage.blob.core.windows.net/policies/api-policies-rtest/sample-rate-limiting/1.1/v1/assets/banner.png
+        version:
+          type: string
+          example: "1.1.0"
+          description: "Version string in semantic versioning format (e.g., '1.1.0')."
+          pattern: '^\d+\.\d+\.\d+$'
+          maxLength: 50
+      required:
+        - displayName
+        - provider
+        - version
+
+    PolicySyncRequest:
+      type: object
+      description: Multipart form-data request for creating/syncing a policy version
+      properties:
+        metadata:
+          type: string
+          description: JSON string representation of PolicyMetadata schema (required for multipart form data)
+          example: '{"displayName":"Sample Rate Limiting","provider":"WSO2","version":"1.1.0","categories":["traffic-management","security"]}'
+          x-json-schema:
+            $ref: '#/components/schemas/PolicyMetadata'
+        docs:
+          type: string
+          format: binary
+          description: Documentation and assets ZIP file containing docs index, markdown files, and assets
+      required:
+        - metadata
+        - docs

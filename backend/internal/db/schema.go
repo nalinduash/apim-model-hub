@@ -1,0 +1,281 @@
+/*
+ * Copyright (c) 2025, WSO2 LLC. (http://www.wso2.com). All Rights Reserved.
+ *
+ * This software is the property of WSO2 LLC. and its suppliers, if any.
+ * Dissemination of any information or reproduction of any material contained
+ * herein in any form is strictly forbidden, unless permitted by WSO2 expressly.
+ * You may not alter or remove any copyright or other notice from copies of this content.
+ */
+
+package db
+
+import (
+	"context"
+	"fmt"
+
+	"github.com/jackc/pgx/v5/pgxpool"
+	"go.uber.org/zap"
+)
+
+// CreateSchema creates the database schema by executing DDL statements directly
+func CreateSchema(pool *pgxpool.Pool, logger *zap.Logger) error {
+	logger.Info("Creating database schema...")
+
+	ctx := context.Background()
+
+	// ==============================================================================
+	// UTILITY FUNCTIONS
+	// ==============================================================================
+
+	// Smart timestamp update function (only updates when data actually changes)
+	timestampFunction := `
+	CREATE OR REPLACE FUNCTION update_updated_at_column()
+	RETURNS TRIGGER AS $$
+	BEGIN
+		IF NEW IS DISTINCT FROM OLD THEN
+			NEW.updated_at = NOW();
+		END IF;
+		RETURN NEW;
+	END;
+	$$ LANGUAGE plpgsql;`
+
+	// ==============================================================================
+	// TABLES
+	// ==============================================================================
+
+	// Policy minor version table with metadata (shared across patch versions)
+	policyMinorVersionTable := `
+	CREATE TABLE IF NOT EXISTS policy_minor_version (
+		-- Primary Key
+		id SERIAL PRIMARY KEY,
+		
+		-- Version Identity
+		policy_name VARCHAR(100) NOT NULL,
+		minor_version VARCHAR(50) NOT NULL CHECK (minor_version ~ '^\d+\.\d+$'),
+		is_latest BOOLEAN DEFAULT FALSE,
+		
+		-- Business Metadata
+		display_name VARCHAR(200) NOT NULL,
+		provider VARCHAR(100) NOT NULL,
+		description TEXT,
+		categories JSONB,
+		logo_path VARCHAR(500),
+		banner_path VARCHAR(500),
+
+		-- Documentation Checksums and Index
+		docs_checksum VARCHAR(64),
+		metadata_checksum VARCHAR(64),
+		docs_index JSONB,
+		doc_version INTEGER NOT NULL DEFAULT 1,
+
+		-- Search Optimization (generated columns for efficient full-text search)
+		display_name_tsvector tsvector GENERATED ALWAYS AS (to_tsvector('english', display_name)) STORED,
+		description_tsvector tsvector GENERATED ALWAYS AS (to_tsvector('english', coalesce(description, ''))) STORED,
+		
+		-- Audit Timestamps
+		created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+		updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+		
+		-- Constraints
+		UNIQUE(policy_name, minor_version),
+		UNIQUE(policy_name, minor_version, doc_version)
+	);`
+
+	// Policy patch version table with patch-specific data (independent of minor version)
+	policyPatchVersionTable := `
+	CREATE TABLE IF NOT EXISTS policy_patch_version (
+		-- Primary Key
+		id SERIAL PRIMARY KEY,
+		
+		-- Policy Identity (independent - no foreign key)
+		policy_name VARCHAR(100) NOT NULL,
+		
+		-- Version Identity (format: major.minor.patch)
+		version VARCHAR(50) NOT NULL CHECK (version ~ '^\d+\.\d+\.\d+$'),
+		
+		-- Policy Definition
+		definition_yaml TEXT NOT NULL,
+		
+		-- Patch-specific Metadata
+		release_date DATE,
+		
+		-- Computed Semantic Version Parts (auto-parsed from version string)
+		major_version INT GENERATED ALWAYS AS (
+			CASE 
+				WHEN version ~ '^\d+\.\d+\.\d+$' THEN split_part(version, '.', 1)::INT 
+				ELSE NULL 
+			END
+		) STORED,
+		minor_version INT GENERATED ALWAYS AS (
+			CASE 
+				WHEN version ~ '^\d+\.\d+\.\d+$' THEN split_part(version, '.', 2)::INT 
+				ELSE NULL 
+			END
+		) STORED,
+		patch_version INT GENERATED ALWAYS AS (
+			CASE 
+				WHEN version ~ '^\d+\.\d+\.\d+$' THEN split_part(version, '.', 3)::INT 
+				ELSE NULL 
+			END
+		) STORED,
+		-- Computed minor version string for efficient joins (e.g., "1.0.1" -> "1.0")
+		minor_version_string VARCHAR(50) GENERATED ALWAYS AS (
+			CASE 
+				WHEN version ~ '^\d+\.\d+\.\d+$' THEN split_part(version, '.', 1) || '.' || split_part(version, '.', 2)
+				ELSE NULL 
+			END
+		) STORED,
+		
+		-- Audit Timestamps
+		created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+		updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+		
+		-- Constraints
+		UNIQUE(policy_name, version)
+	);`
+
+	// Policy documentation table (references policy_minor_version directly)
+	policyDocsTable := `
+	CREATE TABLE IF NOT EXISTS policy_docs (
+		-- Primary Key
+		id SERIAL PRIMARY KEY,
+		
+		-- Foreign Key to Minor Version
+		policy_minor_version_id INTEGER NOT NULL REFERENCES policy_minor_version(id) ON DELETE CASCADE,
+		
+		-- Documentation Content
+		page VARCHAR(50) NOT NULL,
+		content_url VARCHAR(1000) NOT NULL,
+		extracted_text TEXT NOT NULL, -- Plain text extracted from markdown for search
+		
+		-- Search Optimization (generated search vector)
+		content_tsvector tsvector GENERATED ALWAYS AS (to_tsvector('english', extracted_text)) STORED,
+		
+		-- Audit Timestamps
+		created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+		updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+		
+		-- Constraints
+		UNIQUE(policy_minor_version_id, page)
+	);`
+
+	// ==============================================================================
+	// TRIGGERS
+	// ==============================================================================
+
+	triggers := []string{
+		// Auto-update triggers for all tables with updated_at columns
+		`DROP TRIGGER IF EXISTS update_policy_minor_version_updated_at ON policy_minor_version;
+		 CREATE TRIGGER update_policy_minor_version_updated_at 
+			BEFORE UPDATE ON policy_minor_version 
+			FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();`,
+
+		`DROP TRIGGER IF EXISTS update_policy_patch_version_updated_at ON policy_patch_version;
+		 CREATE TRIGGER update_policy_patch_version_updated_at 
+			BEFORE UPDATE ON policy_patch_version 
+			FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();`,
+
+		`DROP TRIGGER IF EXISTS update_policy_docs_updated_at ON policy_docs;
+		 CREATE TRIGGER update_policy_docs_updated_at 
+			BEFORE UPDATE ON policy_docs 
+			FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();`,
+	}
+
+	// ==============================================================================
+	// INDEXES
+	// ==============================================================================
+
+	indexes := []string{
+		// ------------------------------------------------------------------------------
+		// Policy Minor Version Indexes
+		// ------------------------------------------------------------------------------
+
+		// Unique constraint for latest version per policy (prevents multiple latest)
+		`CREATE UNIQUE INDEX IF NOT EXISTS idx_policy_minor_version_latest_unique
+			ON policy_minor_version (policy_name) WHERE is_latest = TRUE;`,
+
+		// Optimized for listing latest versions
+		`CREATE INDEX IF NOT EXISTS idx_policy_minor_version_latest_list
+			ON policy_minor_version (policy_name, is_latest) WHERE is_latest = TRUE;`,
+
+		// Lookup by policy name and minor version
+		`CREATE INDEX IF NOT EXISTS idx_policy_minor_version_name_version
+			ON policy_minor_version (policy_name, minor_version);`,
+
+		// Chronological ordering
+		`CREATE INDEX IF NOT EXISTS idx_policy_minor_version_created_at
+			ON policy_minor_version (created_at DESC);`,
+
+		// Search and filtering indexes (scoped to latest versions for performance)
+		`CREATE INDEX IF NOT EXISTS idx_policy_minor_version_categories_gin
+			ON policy_minor_version USING gin (categories) WHERE is_latest = TRUE;`,
+
+		`CREATE INDEX IF NOT EXISTS idx_policy_minor_version_provider
+			ON policy_minor_version (provider) WHERE is_latest = TRUE;`,
+
+		// Full-text search indexes
+		`CREATE INDEX IF NOT EXISTS idx_policy_minor_version_display_name_search
+			ON policy_minor_version USING gin(display_name_tsvector) WHERE is_latest = TRUE;`,
+
+		`CREATE INDEX IF NOT EXISTS idx_policy_minor_version_description_search
+			ON policy_minor_version USING gin(description_tsvector) WHERE is_latest = TRUE;`,
+
+		// ------------------------------------------------------------------------------
+		// Policy Patch Version Indexes
+		// ------------------------------------------------------------------------------
+
+		// Primary resolution index (latest patch by policy name)
+		`CREATE INDEX IF NOT EXISTS idx_policy_patch_version_semver
+			ON policy_patch_version (policy_name, major_version DESC, minor_version DESC, patch_version DESC);`,
+
+		// ------------------------------------------------------------------------------
+		// Policy Documentation Indexes
+		// ------------------------------------------------------------------------------
+
+		// Page lookup within policy
+		`CREATE INDEX IF NOT EXISTS idx_policy_docs_page
+			ON policy_docs (policy_minor_version_id, page);`,
+
+		// Full-text search on documentation content
+		`CREATE INDEX IF NOT EXISTS idx_policy_docs_search
+			ON policy_docs USING gin(content_tsvector);`,
+	}
+
+	// Execute function creation
+	functions := []string{timestampFunction}
+	for _, functionSQL := range functions {
+		logger.Info("Creating function")
+		if _, err := pool.Exec(ctx, functionSQL); err != nil {
+			return fmt.Errorf("failed to create function: %w", err)
+		}
+	}
+
+	// Execute table creation
+	tables := []string{policyMinorVersionTable, policyPatchVersionTable, policyDocsTable}
+	for i, tableSQL := range tables {
+		tableNames := []string{"policy_minor_version", "policy_patch_version", "policy_docs"}
+		logger.Info("Creating table", zap.String("table", tableNames[i]))
+		if _, err := pool.Exec(ctx, tableSQL); err != nil {
+			return fmt.Errorf("failed to create table %s: %w", tableNames[i], err)
+		}
+	}
+
+	// Execute trigger creation
+	for _, triggerSQL := range triggers {
+		logger.Info("Creating trigger")
+		if _, err := pool.Exec(ctx, triggerSQL); err != nil {
+			return fmt.Errorf("failed to create trigger: %w", err)
+		}
+	}
+
+	// Execute index creation
+	for _, indexSQL := range indexes {
+		logger.Info("Creating index")
+		if _, err := pool.Exec(ctx, indexSQL); err != nil {
+			return fmt.Errorf("failed to create index: %w", err)
+		}
+	}
+
+	logger.Info("Database schema created successfully")
+	return nil
+}

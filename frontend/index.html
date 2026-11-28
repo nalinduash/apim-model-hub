@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <script>
+      // Sets <base> before config.js and the bundle load, so relative asset
+      // URLs resolve correctly on deep links too. The router derives its
+      // basename from this tag (see App.tsx), so this list is the only place
+      // the proxy mount paths are defined.
+      (function () {
+        var KNOWN_PROXY_BASE_PATHS = [
+        //  '/api-platform/policy-hub',
+          '/api-management/policy-hub',
+        ];
+        var path = window.location.pathname;
+        var href = '/';
+        for (var p of KNOWN_PROXY_BASE_PATHS) {
+          if (path === p || path.indexOf(p + '/') === 0) {
+            href = p + '/';
+            break;
+          }
+        }
+        var base = document.createElement('base');
+        base.href = href;
+        document.head.appendChild(base);
+      })();
+    </script>
+    <script src="./config.js"></script>
+    <link rel="icon" type="image/svg+xml" href="/favicon-navy.svg" media="(prefers-color-scheme: light)" />
+    <link rel="icon" type="image/svg+xml" href="/favicon-white.svg" media="(prefers-color-scheme: dark)" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Choreo Labs | Policy Hub</title>
+    <meta name="description" content="API Management Policy Hub - Discover and explore API management policies" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

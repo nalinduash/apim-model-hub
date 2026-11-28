@@ -1,0 +1,2 @@
+# Ignoring Go TLS Session Resumption Auth Bypass
+CVE-2025-68121

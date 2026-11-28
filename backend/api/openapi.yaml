@@ -1,0 +1,965 @@
+# Copyright (c) 2025, WSO2 LLC. (http://www.wso2.com). All Rights Reserved.
+#
+# This software is the property of WSO2 LLC. and its suppliers, if any.
+# Dissemination of any information or reproduction of any material contained
+# herein in any form is strictly forbidden, unless permitted by WSO2 expressly.
+# You may not alter or remove any copyright or other notice from copies of this content.
+
+openapi: 3.0.3
+info:
+  title: Policy Hub API v1
+  description: |
+    The Policy Hub API v1 is a comprehensive platform for managing and distributing API platform policies.
+    It provides endpoints for discovering, versioning, and retrieving policy definitions, metadata, and documentation.
+    Key features include policy search and filtering, version management, batch retrieval, documentation access,
+    and synchronization with external policy repositories.
+  version: 1.0.0
+  contact:
+    name: WSO2
+    url: https://wso2.com
+
+servers:
+  - url: http://localhost:8080/api/v1
+    description: Local development server
+  - url: https://api.policyhub.wso2.com/api/v1
+    description: Production server
+
+tags:
+  - name: policies
+    description: Policy management operations
+  - name: versions
+    description: Policy version operations
+  - name: docs
+    description: Documentation operations
+  - name: sync
+    description: Internal sync operations
+  - name: health
+    description: Health check operations
+
+paths:
+  /policies:
+    get:
+      tags:
+        - policies
+      summary: List all policies
+      operationId: listPolicies
+      parameters:
+        - name: search
+          in: query
+          description: Free text search across policy name and description
+          required: false
+          schema:
+            type: string
+            maxLength: 255
+        - name: category
+          in: query
+          description: Filter by category (comma-separated for multiple categories)
+          required: false
+          schema:
+            type: string
+        - name: categories
+          in: query
+          description: Filter by categories (comma-separated, alternative to category parameter)
+          required: false
+          schema:
+            type: string
+        - name: provider
+          in: query
+          description: Filter by provider (comma-separated for multiple providers)
+          required: false
+          schema:
+            type: string
+        - name: providers
+          in: query
+          description: Filter by providers (comma-separated, alternative to provider parameter)
+          required: false
+          schema:
+            type: string
+        - name: offset
+          in: query
+          description: Number of items to skip (0-based indexing)
+          required: false
+          schema:
+            type: integer
+            minimum: 0
+            default: 0
+          example: 20
+        - name: limit
+          in: query
+          description: Number of items to return
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 20
+          example: 20
+      responses:
+        '200':
+          description: List of policies
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PoliciesListResponse'
+        '400':
+          description: Invalid query parameters
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /policies/resolve:
+    post:
+      tags:
+        - policies
+      summary: Retrieve multiple policies with strategy-based version selection
+      description: |
+        Resolve endpoint to retrieve multiple policies with strategy-based version selection.
+        Supports exact version matching, latest patch/minor/major version resolution.
+        Maximum 100 policies per request. Version format must be d.d.d (e.g., "1.2.3").
+      operationId: resolvePolicies
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: array
+              items:
+                $ref: '#/components/schemas/PolicyRequestItem'
+              minItems: 1
+              maxItems: 100
+            example:
+              - name: rate-limiting
+                version: "1.1.0"
+                versionResolution: exact
+              - name: jwt-authentication
+                version: "2.1.0"
+                versionResolution: patch
+              - name: cors-policy
+                version: "1.0.0"
+                versionResolution: minor
+      responses:
+        '200':
+          description: Resolve policy retrieval response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ResolvePoliciesResponse'
+        '400':
+          description: Invalid request payload or batch size exceeded
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /policies/categories:
+    get:
+      tags:
+        - policies
+      summary: Get all available categories
+      operationId: getCategories
+      responses:
+        '200':
+          description: List of all categories
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CategoriesResponse'
+
+  /policies/providers:
+    get:
+      tags:
+        - policies
+      summary: Get all available providers
+      operationId: getProviders
+      responses:
+        '200':
+          description: List of all providers
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProvidersResponse'
+        '500':
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /policies/{name}:
+    get:
+      tags:
+        - policies
+      summary: Get policy summary with latest version
+      operationId: getPolicySummary
+      parameters:
+        - name: name
+          in: path
+          required: true
+          description: Policy name
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Policy summary
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PolicyResponse'
+        '404':
+          description: Policy not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /policies/{name}/versions:
+    get:
+      tags:
+        - versions
+      summary: List policy versions
+      operationId: listPolicyVersions
+      parameters:
+        - name: name
+          in: path
+          required: true
+          description: Policy name
+          schema:
+            type: string
+        - name: offset
+          in: query
+          description: Number of items to skip (0-based indexing)
+          required: false
+          schema:
+            type: integer
+            minimum: 0
+            default: 0
+        - name: limit
+          in: query
+          description: Number of items to return
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 20
+      responses:
+        '200':
+          description: List of policy versions
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PolicyVersionsResponse'
+        '400':
+          description: Bad request - invalid parameters
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /policies/{name}/versions/{version}:
+    get:
+      tags:
+        - versions
+      summary: Get policy version metadata
+      operationId: getPolicyVersionDetail
+      parameters:
+        - name: name
+          in: path
+          required: true
+          description: Policy name
+          schema:
+            type: string
+        - name: version
+          in: path
+          required: true
+          description: Policy version (minor version format x.x)
+          schema:
+            type: string
+            pattern: '^\d+\.\d+$'
+      responses:
+        '200':
+          description: Policy version detail
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PolicyResponse'
+        '400':
+          description: Bad request - invalid parameters
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Policy version not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /policies/{name}/versions/{version}/definition:
+    get:
+      tags:
+        - versions
+      summary: Get raw policy definition (YAML format)
+      operationId: getPolicyDefinition
+      parameters:
+        - name: name
+          in: path
+          required: true
+          description: Policy name
+          schema:
+            type: string
+        - name: version
+          in: path
+          required: true
+          description: Policy version (minor version format x.x)
+          schema:
+            type: string
+            pattern: '^\d+\.\d+$'
+      responses:
+        '200':
+          description: Raw policy definition
+          content:
+            text/yaml:
+              schema:
+                type: string
+                description: Raw policy definition in YAML format
+        '400':
+          description: Bad request - invalid parameters
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Policy version not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+
+
+  /policies/{name}/versions/{version}/docs:
+    get:
+      tags:
+        - docs
+      summary: Get documentation index
+      description: Returns the documentation index with navigation structure and storage paths
+      operationId: getDocs
+      parameters:
+        - name: name
+          in: path
+          required: true
+          description: Policy name
+          schema:
+            type: string
+        - name: version
+          in: path
+          required: true
+          description: Policy version (minor version format x.x)
+          schema:
+            type: string
+            pattern: '^\d+\.\d+$'
+      responses:
+        '200':
+          description: Documentation index with storage paths and navigation structure
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DocsIndexResponse'
+        '400':
+          description: Bad request - invalid parameters
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Policy version not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /internal/health:
+    get:
+      tags:
+        - health
+      summary: Health check endpoint
+      description: Returns the health status of the service
+      operationId: healthCheck
+      responses:
+        '200':
+          description: Service health status
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HealthResponse'
+        '500':
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /internal/policies/{name}/versions/{version}:
+    post:
+      tags:
+        - sync
+      summary: Create policy version with multipart upload
+      description: Internal endpoint to create/sync a policy version with multipart upload. Uses minor version (x.x) format. Maps to CreatePolicyVersion handler.
+      operationId: createPolicyVersion
+      parameters:
+        - name: name
+          in: path
+          required: true
+          description: Policy name
+          schema:
+            type: string
+        - name: version
+          in: path
+          required: true
+          description: Policy version (minor version format x.x)
+          schema:
+            type: string
+            pattern: '^\d+\.\d+$'
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PolicySyncRequest'
+      responses:
+        '200':
+          description: Policy synced successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SyncStatusResponse'
+        '400':
+          description: Validation error or invalid request payload
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /internal/policies/{name}/versions/{version}/release:
+    post:
+      tags:
+        - sync
+      summary: Release policy version with definition
+      description: Internal endpoint to notify policy module release with definition. Uses patch version (x.x.x) format. Maps to ReleasePolicyVersion handler.
+      operationId: releasePolicyVersion
+      parameters:
+        - name: name
+          in: path
+          required: true
+          description: Policy name
+          schema:
+            type: string
+        - name: version
+          in: path
+          required: true
+          description: Policy version (patch version format x.x.x)
+          schema:
+            type: string
+            pattern: '^\d+\.\d+\.\d+$'
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              properties:
+                definition:
+                  type: string
+                  format: binary
+                  description: Policy definition YAML file
+              required:
+                - definition
+      responses:
+        '200':
+          description: Policy released successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SyncStatusResponse'
+        '400':
+          description: Validation error or invalid request payload
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: Version already exists (immutable)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+components:
+  schemas:
+    ResponseMeta:
+      type: object
+      properties:
+        trace_id:
+          type: string
+          example: "abc123"
+        timestamp:
+          type: string
+          format: date-time
+        request_id:
+          type: string
+          example: "xyz123"
+      required:
+        - trace_id
+        - timestamp
+        - request_id
+
+    ErrorResponse:
+      type: object
+      properties:
+        code:
+          type: integer
+          description: HTTP status code
+          example: 404
+        message:
+          type: string
+          description: Human-readable error message
+          example: "Policy version not found"
+        description:
+          type: string
+          description: Detailed error description
+          example: "Policy version not found"
+        moreInfo:
+          type: string
+          description: Additional information (usually empty)
+          example: ""
+        error:
+          type: array
+          items:
+            type: string
+          description: Additional error details (usually empty)
+          example: []
+      required:
+        - code
+        - message
+        - description
+        - moreInfo
+        - error
+
+    PoliciesListResponse:
+      type: object
+      properties:
+        count:
+          type: integer
+          example: 1
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/Policy'
+        pagination:
+          $ref: '#/components/schemas/PaginationMeta'
+        meta:
+          $ref: '#/components/schemas/ResponseMeta'
+      required:
+        - count
+        - data
+        - pagination
+        - meta
+
+    CategoriesResponse:
+      type: object
+      properties:
+        data:
+          type: array
+          items:
+            type: string
+          example: ["security", "networking", "compliance", "traffic-control"]
+        meta:
+          $ref: '#/components/schemas/ResponseMeta'
+      required:
+        - data
+        - meta
+
+    ProvidersResponse:
+      type: object
+      properties:
+        data:
+          type: array
+          items:
+            type: string
+          example: ["wso2", "community", "third-party"]
+        meta:
+          $ref: '#/components/schemas/ResponseMeta'
+      required:
+        - data
+        - meta
+
+    PolicyResponse:
+      type: object
+      properties:
+        data:
+          $ref: '#/components/schemas/Policy'
+        meta:
+          $ref: '#/components/schemas/ResponseMeta'
+      required:
+        - data
+        - meta
+
+    PolicyVersionsResponse:
+      type: object
+      properties:
+        count:
+          type: integer
+          example: 1
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/Policy'
+        pagination:
+          $ref: '#/components/schemas/PaginationMeta'
+        meta:
+          $ref: '#/components/schemas/ResponseMeta'
+      required:
+        - count
+        - data
+        - pagination
+        - meta
+
+    ResolvePolicyVersionResponse:
+      type: object
+      properties:
+        policy_name:
+          type: string
+          example: "rate-limiting"
+        version:
+          type: string
+          example: "1.1.0"
+      required:
+        - policy_name
+        - version
+
+    ResolvePoliciesResponse:
+      type: object
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/ResolvePolicyVersionResponse'
+        meta:
+          $ref: '#/components/schemas/ResponseMeta'
+      required:
+        - data
+        - meta
+
+    DocsIndexResponse:
+      type: object
+      properties:
+        data:
+          $ref: '#/components/schemas/DocsIndexResponseDTO'
+        meta:
+          $ref: '#/components/schemas/ResponseMeta'
+      required:
+        - data
+        - meta
+
+    DocsIndexResponseDTO:
+      type: object
+      description: Documentation index with navigation and storage information
+      properties:
+        policy:
+          type: string
+          example: "rate-limit"
+        version:
+          type: string
+          example: "1.1"
+        entry:
+          type: string
+          description: Entry point file path
+          example: "overview.md"
+        navigation:
+          type: array
+          items:
+            $ref: '#/components/schemas/DocsPageDTO'
+        storagePath:
+          type: string
+          description: Base storage URL for documentation files
+          example: "https://storage.example.com/policies/rate-limit/1.1/docs"
+      required:
+        - policy
+        - version
+        - entry
+        - navigation
+
+    DocsPageDTO:
+      type: object
+      description: Documentation page or folder in the navigation structure
+      properties:
+        type:
+          type: string
+          enum: [file, folder]
+          example: "file"
+        title:
+          type: string
+          example: "Overview"
+        path:
+          type: string
+          description: Relative path for files
+          example: "overview.md"
+        children:
+          type: array
+          description: Child pages for folders
+          items:
+            $ref: '#/components/schemas/DocsPageDTO'
+      required:
+        - title
+
+    SyncStatusResponse:
+      type: object
+      properties:
+        data:
+          $ref: '#/components/schemas/SyncStatus'
+        meta:
+          $ref: '#/components/schemas/ResponseMeta'
+      required:
+        - data
+        - meta
+
+    HealthResponse:
+      type: object
+      properties:
+        data:
+          type: object
+          properties:
+            status:
+              type: string
+              example: ok
+            timestamp:
+              type: string
+              format: date-time
+          required:
+            - status
+            - timestamp
+        meta:
+          $ref: '#/components/schemas/ResponseMeta'
+      required:
+        - data
+        - meta
+
+    PaginationMeta:
+      type: object
+      properties:
+        offset:
+          type: integer
+          minimum: 0
+        limit:
+          type: integer
+          minimum: 1
+        total:
+          type: integer
+          minimum: 0
+
+
+
+    Policy:
+      type: object
+      description: Standardized policy object used across all GET endpoints
+      properties:
+        name:
+          type: string
+          example: rate-limit
+        version:
+          type: string
+          example: "1.1"
+        displayName:
+          type: string
+          example: Rate Limiting Policy
+        description:
+          type: string
+          example: Rate limit policy with enhanced schema
+          nullable: true
+        provider:
+          type: string
+          example: WSO2
+        categories:
+          type: array
+          items:
+            type: string
+          example: ["security", "traffic-control"]
+        logoUrl:
+          type: string
+          format: uri
+          example: https://policyhubstorage.blob.core.windows.net/policies/api-policies-rtest/sample-rate-limiting/1.1/v1/assets/logo.svg
+          nullable: true
+        bannerUrl:
+          type: string
+          format: uri
+          example: https://policyhubstorage.blob.core.windows.net/policies/api-policies-rtest/sample-rate-limiting/1.1/v1/assets/banner.png
+          nullable: true
+        isLatest:
+          type: boolean
+          example: true
+
+      required:
+        - name
+        - version
+        - displayName
+        - provider
+        - categories
+        - isLatest
+
+
+
+    PolicyMetadata:
+      type: object
+      properties:
+        displayName:
+          type: string
+          example: Rate Limiting Policy
+          maxLength: 100
+        provider:
+          type: string
+          example: WSO2
+          maxLength: 100
+        description:
+          type: string
+          example: Rate limit traffic per minute
+          maxLength: 1000
+        categories:
+          type: array
+          items:
+            type: string
+            maxLength: 50
+          example: ["security", "traffic-control"]
+        logoPath:
+          type: string
+          description: Storage path for the policy logo (relative to policy version in blob storage)
+          example: "assets/logo.svg"
+        bannerPath:
+          type: string
+          description: Storage path for the policy banner (relative to policy version in blob storage)
+          example: "assets/banner.png"
+        version:
+          type: string
+          example: "1.1.0"
+          description: "Version string in semantic versioning format (e.g., '1.1.0')."
+          pattern: '^\d+\.\d+\.\d+$'
+          maxLength: 50
+      required:
+        - displayName
+        - provider
+        - version
+
+    PolicySyncRequest:
+      type: object
+      description: Multipart form-data request for creating/syncing a policy version
+      properties:
+        metadata:
+          type: string
+          description: JSON string representation of PolicyMetadata schema (required for multipart form data)
+          example: '{"displayName":"Sample Rate Limiting","provider":"WSO2","version":"1.1.0","categories":["traffic-management","security"]}'
+          x-json-schema:
+            $ref: '#/components/schemas/PolicyMetadata'
+        docs:
+          type: string
+          format: binary
+          description: Documentation and assets ZIP file containing docs index, markdown files, and assets
+      required:
+        - metadata
+        - docs
+
+    PolicyRequestItem:
+      type: object
+      properties:
+        name:
+          type: string
+          example: rate-limiting
+          pattern: '^[a-z0-9]+(-[a-z0-9]+)*$'
+          minLength: 3
+          maxLength: 64
+        version:
+          type: string
+          example: "1.1.0"
+          description: "Version string in semantic versioning format (e.g., '1.1.0')."
+          pattern: '^\d+\.\d+\.\d+$'
+          maxLength: 50
+        versionResolution:
+          type: string
+          enum: [exact, patch, minor]
+          example: minor
+          description: |
+            Strategy for version retrieval:
+            - exact: Get the exact version specified in version field
+            - patch: Get latest patch version within major.minor from version
+            - minor: Get latest minor version within major from version
+          default: minor
+      required:
+        - name
+        - version
+
+    SyncStatus:
+      type: object
+      properties:
+        policyName:
+          type: string
+          example: rate-limit
+        version:
+          type: string
+          example: "1.1"
+        status:
+          type: string
+          enum: [created, updated, released]
+          example: created
+      required:
+        - policyName
+        - version
+        - status

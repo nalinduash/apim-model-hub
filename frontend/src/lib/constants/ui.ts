@@ -1,0 +1,37 @@
+/*
+ * Copyright (c) 2026, WSO2 LLC. (https://www.wso2.com).
+ *
+ * WSO2 LLC. licenses this file to you under the Apache License,
+ * Version 2.0 (the "License"); you may not use this file except
+ * in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ * http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing,
+ * software distributed under the License is distributed on an
+ * "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY
+ * KIND, either express or implied.  See the License for the
+ * specific language governing permissions and limitations
+ * under the License.
+ */
+
+// UI limits for filter components
+export const UI_LIMITS = {
+  MAX_CATEGORIES_VISIBLE: 10,
+  MAX_PROVIDERS_VISIBLE: 5,
+} as const;
+
+// Timing constants
+export const TIMING = {
+  DEBOUNCE_DELAY: 300,
+  API_TIMEOUT: 10000,
+  CACHE_DURATION: 5 * 60 * 1000, // 5 minutes
+} as const;
+
+// Pagination defaults
+export const PAGINATION_DEFAULTS = {
+  OFFSET: 0,
+  LIMIT: 20,
+  MAX_LIMIT: 100,
+} as const;

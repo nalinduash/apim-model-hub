@@ -22,7 +22,6 @@ import {
   Provider,
   Model,
   ModelsListParams,
-  DocsIndexData,
   ProvidersListParams,
   ProviderVersionsParams,
   ApiError,
@@ -280,17 +279,79 @@ class ModelHubApiClient {
   }
 
   /**
-   * Get documentation index for a provider version
+   * Get raw gateway template YAML (the LlmProviderTemplate the gateway imports)
    */
-  async getDocsIndex(
+  async getProviderGatewayTemplate(
     name: string,
     version: string
-  ): Promise<BaseResponse<DocsIndexData>> {
+  ): Promise<string> {
     const encodedName = encodeURIComponent(name);
     const encodedVersion = encodeURIComponent(version);
-    return this.fetchWithError(
-      `/providers/${encodedName}/versions/${encodedVersion}/docs`
+    return this.fetchText(
+      `/providers/${encodedName}/versions/${encodedVersion}/templates/gateway`,
+      'text/yaml'
     );
+  }
+
+  /**
+   * Get raw platform template JSON (the template AI Workspace imports)
+   */
+  async getProviderPlatformTemplate(
+    name: string,
+    version: string
+  ): Promise<string> {
+    const encodedName = encodeURIComponent(name);
+    const encodedVersion = encodeURIComponent(version);
+    const template = await this.fetchText(
+      `/providers/${encodedName}/versions/${encodedVersion}/templates/platform`,
+      'application/json'
+    );
+    return JSON.stringify(JSON.parse(template), null, 2);
+  }
+
+  /**
+   * Fetch a raw document (not wrapped in the response envelope) as text
+   */
+  private async fetchText(endpoint: string, accept: string): Promise<string> {
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), this.timeout);
+
+    try {
+      const response = await fetch(`${this.baseUrl}${endpoint}`, {
+        signal: controller.signal,
+        headers: {
+          Accept: accept,
+        },
+      });
+
+      clearTimeout(timeoutId);
+
+      if (!response.ok) {
+        const errorData = await response.json().catch(() => ({}));
+        throw new ApiError(
+          response.status,
+          errorData.code?.toString() || 'HTTP_ERROR',
+          errorData.message || `HTTP ${response.status}: ${response.statusText}`
+        );
+      }
+
+      return await response.text();
+    } catch (error) {
+      clearTimeout(timeoutId);
+
+      if (error instanceof ApiError) {
+        throw error;
+      }
+
+      if (error instanceof Error) {
+        if (error.name === 'AbortError') {
+          throw new ApiError(408, 'TIMEOUT', MESSAGES.ERROR_TIMEOUT);
+        }
+        throw new ApiError(0, 'NETWORK_ERROR', MESSAGES.ERROR_NETWORK);
+      }
+
+      throw new ApiError(0, 'UNKNOWN_ERROR', MESSAGES.ERROR_UNKNOWN);
+    }
   }
 
   /**

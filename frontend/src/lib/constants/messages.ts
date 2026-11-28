@@ -21,8 +21,8 @@ export const MESSAGES = {
   PROVIDER_NOT_FOUND: 'Provider not found',
   MODEL_NOT_FOUND: 'Model not found',
   VERSION_NOT_FOUND: 'Version not found',
-  DOCS_NOT_AVAILABLE: 'Documentation not available',
-  ERROR_LOADING_DOCS: 'Error loading documentation',
+  TEMPLATE_NOT_AVAILABLE: 'Template not available',
+  ERROR_LOADING_DETAILS: 'Error loading provider details',
   ERROR_NETWORK:
     'We’re sorry - due to an issue on our end, this feature isn’t available right now. Please try again in a little while.',
   ERROR_TIMEOUT: 'The request timed out. Please try again.',

@@ -78,22 +78,6 @@ export interface Certification {
   since?: string;
 }
 
-// Documentation types
-export interface DocsIndexData {
-  provider: string;
-  version: string;
-  entry: string;
-  navigation: DocsPage[];
-  storagePath: string;
-}
-
-export interface DocsPage {
-  type?: 'file' | 'folder';
-  title: string;
-  path?: string;
-  children?: DocsPage[];
-}
-
 // Model types - match API spec Model schema
 export type ModelStatus = 'unverified' | 'cross-checked' | 'verified';
 export type ModelSort = 'name' | 'inputCost' | 'outputCost' | 'contextWindow';

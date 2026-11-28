@@ -36,7 +36,7 @@ import { ProviderHeader } from '@/components/providers/ProviderHeader';
 import { HeroBackground } from '@/components/common/HeroBackground';
 import { RelatedProviders } from '@/components/providers/RelatedProviders';
 import { TableOfContents } from '@/components/providers/TableOfContents';
-import { DocsTabView } from '@/components/providers/DocsTabView';
+import { ProviderTabView } from '@/components/providers/ProviderTabView';
 import { LoadingSkeleton } from '@/components/common/LoadingSkeleton';
 import { ErrorDisplay } from '@/components/common/ErrorDisplay';
 
@@ -196,10 +196,9 @@ function ProviderDetailContent({ name }: { name: string }) {
 
               {currentVersion && (
                 <Box sx={{ mt: 1.5 }}>
-                  <DocsTabView
+                  <ProviderTabView
                     key={`${name}@${currentVersion}`}
-                    providerName={name}
-                    version={currentVersion}
+                    provider={selectedVersionDetail}
                   />
                 </Box>
               )}
@@ -230,7 +229,7 @@ function ProviderDetailContent({ name }: { name: string }) {
                   },
                 })}
               >
-                <TableOfContents containerId="provider-docs" />
+                <TableOfContents containerId="provider-details" />
                 <RelatedProviders provider={selectedVersionDetail} />
               </CardContent>
             </Card>

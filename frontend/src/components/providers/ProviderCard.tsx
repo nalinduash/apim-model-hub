@@ -157,16 +157,6 @@ export function ProviderCard({
                 >
                   {provider.version}
                 </Typography>
-                <Typography
-                  sx={{
-                    fontSize: '0.7rem',
-                    color: 'text.secondary',
-                    fontWeight: 600,
-                    whiteSpace: 'nowrap',
-                  }}
-                >
-                  {`${provider.modelCount} models`}
-                </Typography>
               </Box>
             </Box>
           </Box>
@@ -192,8 +182,18 @@ export function ProviderCard({
             </Box>
           )}
 
-          {/* Hosting and Wire Format Section */}
+          {/* Models, Hosting and Wire Format Section */}
           <Box sx={{ mt: 'auto' }}>
+            <Typography
+              sx={{
+                fontSize: '0.7rem',
+                color: 'text.secondary',
+                fontWeight: 600,
+                mb: 1,
+              }}
+            >
+              {`${provider.modelCount} models`}
+            </Typography>
             <CategoryChips
               categories={[provider.hosting, provider.wireFormat]}
             />

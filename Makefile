@@ -1,4 +1,4 @@
-.PHONY: help setup full-setup start backend-setup frontend-setup backend-run frontend-dev backend-test frontend-build backend-docker-up backend-docker-down backend-docker-clean docker-clean clean backend-deps backend-sqlc backend-build backend-lint backend-dev frontend-install frontend-lint frontend-preview
+.PHONY: help setup full-setup start backend-setup frontend-setup backend-run frontend-dev backend-test frontend-build backend-populate backend-docker-up backend-docker-down backend-docker-clean docker-clean clean backend-deps backend-sqlc backend-build backend-lint backend-dev frontend-install frontend-lint frontend-preview
 
 help: ## Show this help message
 	@echo 'Usage: make [target]'
@@ -8,7 +8,7 @@ help: ## Show this help message
 
 setup: backend-setup frontend-setup ## Setup both backend and frontend
 
-full-setup: backend-setup frontend-setup ## Full setup with sample data
+full-setup: backend-setup backend-populate frontend-setup ## Full setup with sample data
 
 start: ## Start both backend and frontend servers
 	@echo "Starting backend and frontend..."
@@ -31,6 +31,9 @@ backend-test: ## Run backend tests
 
 frontend-build: ## Build frontend for production
 	cd frontend && npm run build
+
+backend-populate: ## Load sample providers and models into the database
+	cd backend && make populate-data
 
 backend-docker-up: ## Start backend Docker containers
 	cd backend && make docker-up

@@ -36,6 +36,10 @@ docker-up: ## Start docker containers with database setup
 	@echo "Model Hub database ready!"
 	@echo "Run 'make run' to start the server"
 
+populate-data: ## Load sample providers and models into the database
+	@docker-compose exec postgres psql -U modelhub -d modelhub -f /tmp/populate-data.sql
+	@echo "Sample data loaded"
+
 docker-down: ## Stop docker containers
 	docker-compose down
 

@@ -10,7 +10,8 @@ setup: backend-setup frontend-setup ## Setup both backend and frontend
 
 full-setup: backend-setup backend-populate frontend-setup ## Full setup with sample data
 
-start: ## Start both backend and frontend servers
+start: ## Start DB, backend and frontend servers
+	@if ! (cd backend && docker-compose ps --services --filter status=running | grep -qx postgres); then echo "Database is not running, starting it..."; $(MAKE) backend-docker-up; fi
 	@echo "Starting backend and frontend..."
 	make backend-run & make frontend-dev
 

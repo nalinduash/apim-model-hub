@@ -131,9 +131,9 @@ model-hub/
     provider.yaml   ProviderDefinition: the template spec plus catalog fields
     models.json     ModelList: the provider's models and their prices
     icon.png        optional, PNG only
-  catalog/          loading, validation, projections and the publish bundle
+  catalog/          loading, validation, projections and the publish files
   reconcile/        the pricing comparison with LiteLLM
-  cmd/              validate, build-catalog, reconcile, seed
+  cmd/              validate, publish-files, reconcile, seed
   testdata/         snapshots of today's templates and pricing file
 ```
 
@@ -308,7 +308,7 @@ The publish step sets the level. A definition file cannot claim one.
 
 Maintainers publish merged definitions; contributors never call the Hub directly.
 
-1. `go run ./cmd/build-catalog -out dist` writes the publish bundle: the catalog, the pricing file and the icons.
+1. `go run ./cmd/publish-files -name <name> -version <X.Y> -out dist/<name>-<X.Y>` writes the files for one provider version: `provider.yaml`, `gateway-template.yaml` and `platform-template.json` for release, and `metadata.json`, `models.json` and `icon.png` (when present) for publishing. It refuses to write anything if any provider fails validation. The Release Provider and Publish Provider workflows run it.
 2. Each provider version is published to the Hub's internal API in two stages:
    - **Release** (`POST /api/v1/internal/providers/{name}/versions/{X.Y.Z}/release`): the definition, the gateway template and the platform template
    - **Publish** (`POST /api/v1/internal/providers/{name}/versions/{X.Y}`): the metadata, `models.json` and the icon

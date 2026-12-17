@@ -26,10 +26,21 @@ interface ProviderAvatarProps extends Omit<
   name: string;
 }
 
-/** Rounded Oxygen UI Avatar showing a provider's initial. Uses the theme's default avatar colours. */
-export function ProviderAvatar({ name, ...props }: ProviderAvatarProps) {
+/** Rounded Oxygen UI Avatar showing a provider's logo on a white tile, or its initial when there is no logo. */
+export function ProviderAvatar({ name, sx, ...props }: ProviderAvatarProps) {
   return (
-    <Avatar variant="rounded" {...props}>
+    <Avatar
+      variant="rounded"
+      sx={[
+        // White tile behind logos so dark icons stay visible in dark mode; the img is absent when it fails, so the letter fallback keeps theme colours.
+        {
+          '&:has(img)': { bgcolor: 'common.white' },
+          '& img': { objectFit: 'contain', p: '12%', boxSizing: 'border-box' },
+        },
+        ...(Array.isArray(sx) ? sx : [sx]),
+      ]}
+      {...props}
+    >
       {name.charAt(0).toUpperCase()}
     </Avatar>
   );

@@ -89,7 +89,7 @@ export function ModelCard({
             <ProviderAvatar
               name={provider?.displayName ?? model.provider}
               src={provider ? apiClient.getIconUrl(provider) : undefined}
-              sx={{ width: 36, height: 36, flexShrink: 0, fontWeight: 600 }}
+              sx={{ width: 44, height: 44, flexShrink: 0, fontWeight: 600 }}
             />
             <Box sx={{ flex: 1, minWidth: 0 }}>
               <Typography
@@ -110,10 +110,12 @@ export function ModelCard({
                 </Typography>
               )}
             </Box>
-            <StatusChip status={model.status} />
+            {model.status !== 'unverified' && (
+              <StatusChip status={model.status} />
+            )}
           </Box>
 
-          <Stack direction="row" spacing={3} sx={{ mt: 1.5, pl: 6 }}>
+          <Stack direction="row" spacing={3} sx={{ mt: 1.5, pl: 7 }}>
             {stats.map(stat => (
               <Box key={stat.label}>
                 <Typography
